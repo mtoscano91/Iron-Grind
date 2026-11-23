@@ -1,7 +1,7 @@
 # Story 004: Repeat-Request Cache and Rate Limit
 
 > **Epic**: NPC Shop
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Logic
 > **Estimate**: 4 h (raised from 3 h at `/story-readiness` 2026-11-23: tickets, `Abandon`, eviction rules)
@@ -50,14 +50,14 @@
 
 ## Acceptance Criteria
 
-- [ ] **AC-1 Hit**: after `TryBegin(c, T, r)` → `New` and `Complete` with `(resultType, body)`, a second `TryBegin(c, T, r)` within 300 s returns `Hit` with the same message type and the same body bytes; the caller does not run the handler — no gold, inventory or store change. Any number of further hits return the same reply.
-- [ ] **AC-2 Key parts**: `(c, Buy, 1)` and `(c, Sell, 1)` are distinct entries; `(c1, Buy, 1)` and `(c2, Buy, 1)` are distinct. The cache never compares against a hardcoded message id — `messageType` is the caller-supplied envelope value (A1).
-- [ ] **AC-3 In flight**: a `TryBegin` of a key whose entry is still in flight (Buy waiting on `BeginPurchase`) returns `InFlight`; the handler is not run again and no reply is sent; the client receives the one result when the original completes. After `Complete` the key returns `Hit`.
-- [ ] **AC-4 Window and reset**: the window starts at the entry's first `TryBegin` (`New`). At `+299.9 s` the key returns `Hit`; at `+300 s` the entry is forgotten and `TryBegin` returns `New` (runs again). `ClearCharacter(c)` (wired to `SessionOpened`; the client counter restarts at 0 — epic open item 7) drops c's entries at once, other characters untouched. Rejection results (`Rejected*` other than the cache's own `RateLimited`) are cached through `Complete` exactly like successes.
-- [ ] **AC-5 Rate limit**: from one character, 10 new keys within 1 s → `New`; the 11th new key before the oldest is 1.0 s old → `RateLimited` (caller sends `RejectedRateLimited(requestId)`), nothing stored, not counted; Buy and Sell share the one window; duplicates (`Hit` / `InFlight`) neither count nor get rate-limited; another character is unaffected; once the oldest accepted request is 1.0 s old, a new key passes again.
-- [ ] **AC-6 Ticket and failure**: `Abandon(ticket)` removes the in-flight entry so the next `TryBegin` of the key returns `New`. A stale ticket — the entry was cleared by `ClearCharacter` / `NotifySessionEnded`, expired, or replaced by a newer entry for the same key — makes `Complete` and `Abandon` no-ops: in particular, after `ClearCharacter(c)` and a new `TryBegin(c, Buy, 1)`, completing the **old** ticket does not cache its result under the new entry. `Complete` with a body over 32 bytes throws `ArgumentException`.
-- [ ] **AC-7 Bound**: at most 32 entries per character. A `New` key at the cap evicts the oldest **completed** entry (expired entries are purged first, without warning); an in-flight entry is never evicted. If all 32 are in flight, `TryBegin` returns `RateLimited`, stores nothing, and logs a warning. Evicting a completed entry younger than 300 s logs one warning per character, then no more until that character's entries are next cleared. `NotifySessionEnded(c)` drops all c's entries and rate-limit history.
-- [ ] **AC-8 No allocation**: after a warm-up (character's first entry), `TryBegin` (all four results), `Complete`, `Abandon` and `ClearCharacter` allocate no managed memory (each slot owns a fixed 32-byte buffer; per-character state is pooled or reused).
+- [x] **AC-1 Hit**: after `TryBegin(c, T, r)` → `New` and `Complete` with `(resultType, body)`, a second `TryBegin(c, T, r)` within 300 s returns `Hit` with the same message type and the same body bytes; the caller does not run the handler — no gold, inventory or store change. Any number of further hits return the same reply.
+- [x] **AC-2 Key parts**: `(c, Buy, 1)` and `(c, Sell, 1)` are distinct entries; `(c1, Buy, 1)` and `(c2, Buy, 1)` are distinct. The cache never compares against a hardcoded message id — `messageType` is the caller-supplied envelope value (A1).
+- [x] **AC-3 In flight**: a `TryBegin` of a key whose entry is still in flight (Buy waiting on `BeginPurchase`) returns `InFlight`; the handler is not run again and no reply is sent; the client receives the one result when the original completes. After `Complete` the key returns `Hit`.
+- [x] **AC-4 Window and reset**: the window starts at the entry's first `TryBegin` (`New`). At `+299.9 s` the key returns `Hit`; at `+300 s` the entry is forgotten and `TryBegin` returns `New` (runs again). `ClearCharacter(c)` (wired to `SessionOpened`; the client counter restarts at 0 — epic open item 7) drops c's entries at once, other characters untouched. Rejection results (`Rejected*` other than the cache's own `RateLimited`) are cached through `Complete` exactly like successes.
+- [x] **AC-5 Rate limit**: from one character, 10 new keys within 1 s → `New`; the 11th new key before the oldest is 1.0 s old → `RateLimited` (caller sends `RejectedRateLimited(requestId)`), nothing stored, not counted; Buy and Sell share the one window; duplicates (`Hit` / `InFlight`) neither count nor get rate-limited; another character is unaffected; once the oldest accepted request is 1.0 s old, a new key passes again.
+- [x] **AC-6 Ticket and failure**: `Abandon(ticket)` removes the in-flight entry so the next `TryBegin` of the key returns `New`. A stale ticket — the entry was cleared by `ClearCharacter` / `NotifySessionEnded`, expired, or replaced by a newer entry for the same key — makes `Complete` and `Abandon` no-ops: in particular, after `ClearCharacter(c)` and a new `TryBegin(c, Buy, 1)`, completing the **old** ticket does not cache its result under the new entry. `Complete` with a body over 32 bytes throws `ArgumentException`.
+- [x] **AC-7 Bound**: at most 32 entries per character. A `New` key at the cap evicts the oldest **completed** entry (expired entries are purged first, without warning); an in-flight entry is never evicted. If all 32 are in flight, `TryBegin` returns `RateLimited`, stores nothing, and logs a warning. Evicting a completed entry younger than 300 s logs one warning per character, then no more until that character's entries are next cleared. `NotifySessionEnded(c)` drops all c's entries and rate-limit history.
+- [x] **AC-8 No allocation**: after a warm-up (character's first entry), `TryBegin` (all four results), `Complete`, `Abandon` and `ClearCharacter` allocate no managed memory (each slot owns a fixed 32-byte buffer; per-character state is pooled or reused).
 
 ---
 
@@ -100,7 +100,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/NpcShop/NpcShop_RequestCache_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 54 tests, all passing (full EditMode `!Database` 8802/8802, 2026-11-23)
 
 ---
 
@@ -108,3 +108,16 @@
 
 - Depends on: Story 002 (`NpcInteractionSessionTracker.SessionOpened`, Complete), Story 003 (`RejectedRateLimited` codec, `BuyRequest` / `SellRequest` / result type ids, Complete)
 - Unlocks: Stories 005, 006
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-11-23
+**Criteria**: 8/8 passing (all automated)
+**Deviations** (advisory):
+- Added at `/code-review`: the all-in-flight warning logs once per character until its entries are cleared (those rejections are not counted, so an unthrottled log could be flooded; ADR-014 Decision 4a); a clock step back lets rate-limited requests through (oldest recorded time in the future) and keeps entries (never expired early).
+- QA case AC-4 names `RejectedInsufficientGold`; the Story 003 message is `RejectedInsufficientFunds` (the test uses it).
+**Test Evidence**: Logic — `tests/EditMode/NpcShop/NpcShop_RequestCache_tests.cs`, 54 tests (incl. SessionOpened → ClearCharacter wiring and the Story 002 re-entrancy follow-up)
+**Code Review**: Complete (`/code-review` 2026-11-23: CHANGES REQUIRED → all fixed); lean mode, QL-TEST-COVERAGE and LP-CODE-REVIEW skipped
+**Follow-up for Stories 005/006**: wire `ShopRequestCache.ClearCharacter` to `NpcInteractionSessionTracker.SessionOpened`, and call `NotifySessionEnded` on both the cache and the tracker (logout / disconnected-session expiry) — no story names this yet. Per-character cache state is freed only by `NotifySessionEnded`.
