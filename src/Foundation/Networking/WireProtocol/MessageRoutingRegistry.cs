@@ -259,6 +259,37 @@ namespace IronGrind.Networking
             AddPriority(RejectedNotInTownHub.MessageTypeId, nameof(RejectedNotInTownHub), DesignPillar.Infrastructure,
                 MessageDirection.ServerToOwningClient, "Session validation failure response to OpenNPCInteraction; releases the client's pending state.");
 
+            // NPC Shop Story 003: buy / sell requests, results and the 10 shared-schema rejections, R-OD priority path
+            // (not cap-exempt). 0xE180-0xE18D; the rejections release the client's pending transaction by requestId.
+            AddPriority(BuyRequest.MessageTypeId, nameof(BuyRequest), DesignPillar.EarnedPower,
+                MessageDirection.ClientToServer, "Gold-for-item purchase (CR-SHOP-5); deduplicated on (charId, messageType, requestId) per ADR-001 A1.");
+            AddPriority(BuyResult.MessageTypeId, nameof(BuyResult), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Purchase success with the authoritative gold balance; the client applies no balance change until it arrives.");
+            AddPriority(SellRequest.MessageTypeId, nameof(SellRequest), DesignPillar.EarnedPower,
+                MessageDirection.ClientToServer, "Item-for-gold sale (CR-SHOP-7); deduplicated on (charId, messageType, requestId) per ADR-001 A1.");
+            AddPriority(SellResult.MessageTypeId, nameof(SellResult), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Sale success with gold earned and the authoritative gold balance.");
+            AddPriority(RejectedNoNPCSession.MessageTypeId, nameof(RejectedNoNPCSession), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: no open NPC session; releases the pending transaction.");
+            AddPriority(RejectedInvalidQuantity.MessageTypeId, nameof(RejectedInvalidQuantity), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: quantity out of range; releases the pending transaction.");
+            AddPriority(RejectedItemNotInCatalog.MessageTypeId, nameof(RejectedItemNotInCatalog), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: item not in the catalog; releases the pending transaction.");
+            AddPriority(RejectedInsufficientFunds.MessageTypeId, nameof(RejectedInsufficientFunds), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: not enough gold; releases the pending transaction.");
+            AddPriority(RejectedInventoryFull.MessageTypeId, nameof(RejectedInventoryFull), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: bag full, gold already refunded (ADR-001); releases the pending transaction.");
+            AddPriority(RejectedRateLimited.MessageTypeId, nameof(RejectedRateLimited), DesignPillar.Infrastructure,
+                MessageDirection.ServerToOwningClient, "Shop rejection: request rate limit exceeded (ADR-001); releases the pending transaction.");
+            AddPriority(RejectedInvalidSlot.MessageTypeId, nameof(RejectedInvalidSlot), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: slot index outside the bag; releases the pending transaction.");
+            AddPriority(RejectedItemMismatch.MessageTypeId, nameof(RejectedItemMismatch), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: slot holds a different item (stale client view); releases the pending transaction.");
+            AddPriority(RejectedSlotLocked.MessageTypeId, nameof(RejectedSlotLocked), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: slot locked; releases the pending transaction.");
+            AddPriority(RejectedUnsellable.MessageTypeId, nameof(RejectedUnsellable), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Shop rejection: item has no sell price; releases the pending transaction.");
+
             // Auto-Attack Combat Story 006: the auto-attack toggle, a persistent server state change (R-OD priority path).
             AddPriority(SetAutoAttack.MessageTypeId, nameof(SetAutoAttack), DesignPillar.Infrastructure,
                 MessageDirection.ClientToServer, "Persistent server state change (auto-attack toggle, auto-attack-combat.md Rule 1); " +

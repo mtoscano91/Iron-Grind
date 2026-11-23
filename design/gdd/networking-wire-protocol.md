@@ -2,7 +2,7 @@
 
 > **Status**: Approved (Pass 4 lean, 2026-05-12; ghost session amendment 2026-05-14; wire schema additions 2026-05-17; Zone Instancing amendment 2026-05-29; CSP amendment 2026-06-14). **TD-046 amendment 2026-10-09 (Enhancement message set, inventory sync messages) — lean re-review 2026-10-09: NEEDS REVISION (2 blocking, see the review log); revision applied 2026-10-09; lean verify 2026-10-09: APPROVED (0 blocking, 2 recommended — see the review log); both recommended items (R1, R2) applied 2026-10-09 — wording only**
 > **Author**: Manuel Toscano + agents
-> **Last Updated**: 2026-11-11 (`EntityState.isInCombat` defined: auto-attack engaged — quick spec `zone-entity-state-source-2026-11-11.md`). Previous: 2026-11-11 (`SessionHandshake` C→S body fixed: 24 bytes, MessageTypeID 0xE136, decode rules; OQ-NC-SER-2 partially resolved — quick spec `session-handshake-schema-2026-11-11.md`). Previous: 2026-11-04 (Skill System Story 009: `SkillCastResult` 0x0309 and `SkillCooldownUpdate` 0x030A MessageTypeIDs recorded; no schema, size or enum change). Previous: 2026-11-02 (Skill System `/create-epics`: `SkillCooldownUpdate` and `SkillCooldownSnapshot` entries carry `cooldownExpiryTick` instead of `ticksRemaining`, and no update is sent on expiry, matching `skill-system.md` CR-SK-12 / CR-SK-23 (2026-06-20); sizes unchanged). Previous: 2026-10-30 (`HitCheckResult` added to the R-U batch — MessageTypeID `0x0306`, 13-byte body, 17 bytes in batch; existing schemas, sizes and enums unchanged; the serialization and overflow lists gain the new entry; Hit Detection `/create-stories`). Previous: 2026-10-29 (`MovementIntentMessage` note: MessageTypeID `0x0211` recorded; a received `facingAngle` outside 0–3599 is wrapped modulo 3600, not dropped; no schema, size or enum change; Movement Story 002 readiness). Previous: 2026-10-28 (Path 1 list names `AppearanceChangedEvent` — already R-OD P1 in networking-channel-contract.md CCR-3; no schema, size or enum change; Equipment Story 009 readiness). Previous: 2026-10-26 (Path 1 list names `EquipRequest` and `EquipResult` — already R-OD P1 in networking-channel-contract.md CCR-3; no schema, size or enum change; Equipment Story 008 readiness). Previous: 2026-10-23 (`ZoneEntryAck` added — new C→S zone-entry message; no existing schema, size or enum changed; same day: `ZoneFullResponse` note lists a fourth case, `Other` on entry stall — no schema change). Previous: 2026-10-09 (TD-046 revision after the lean re-review — no schema field, message size or enum value changed: a duplicate `EnhancementAttemptRequest` is dropped with no response; the CR-ENH-11 hold also covers `InventoryFullSync`; `EnhancementRequestReceived` is sent after CR-ENH-15 step 4 succeeds; CR-NET-7.3 names the nullable-ID exception; AC-NC-31, AC-NC-35, AC-NC-41 and AC-NC-43 revised; AC-NC-47 to AC-NC-49 and OQ-NC-SER-5 added (numbered from 47: AC-NC-45 and AC-NC-46 exist in networking-core.md). Lean verify done the same day: APPROVED.) Same day, earlier: 2026-10-09 (TD-046 amendment: `EnhancementAttemptRequest` is slot based — `{requestId, itemSlotIndex, scrollSlotIndex}`, 6-byte body; `EnhancementRequestReceived` `{requestId, itemSlotIndex}`, 5-byte body; the "TBD" `EnhancementOutcomeBroadcast` placeholder is replaced by `EnhancementAttemptResult` (owner only, cap-exempt) and `ServerBroadcast_Enhancement9` (+9 only, all connected clients, not cap-exempt); `CancelEnhancement`, `EnhancementPreviewRequest`, `EnhancementStateUpdate`, `EnhancementPreviewRejected`, `InventorySlotUpdate`, `InventoryFullSync` and the `EnhancementResultCode` enum block added; AC-NC-35 renamed to the new message; AC-NC-40 to AC-NC-44 added.) Same day, earlier: 2026-10-09 (`RttProbeEcho` gains the 4-byte `probeSequence` body already defined by networking-channel-contract.md CCR-3 and EC-CCR-3 — propagation fix, 18 bytes standalone; F-NET-7 echo row ~1.8 bytes/s; no status change, no re-review by user decision). Previously: 2026-10-03 (`BagFullPickupBlocked` note: also sent for the auction winner grace, loot-table-system.md CR-LT-9.1; `remainingTicks` is then the grace remaining; no schema or size change); 2026-10-03 (`GoldTransactionReason` enum block: `AuctionBid = 9` added; `CompensatingRefund = 8` listed — it was in the registry and the code but missing here; no schema or size change); 2026-10-01 (TD-045 amendment: `MoveResult` gains per-slot enhancement-level bytes (22-byte body); `EquipRequest` gains `inventorySlot` (10-byte body) — an ItemID alone cannot distinguish same-type items at different enhancement levels; `EquipResult` gains `slotEnhancementLevel` (12-byte body); `EquipFailReason` comments aligned with the rewritten equipment-system.md CR-EQS-8.) Previous: 2026-06-14 (CSP amendment: `SelfPositionUpdate` added to R-U batch — per-tick authoritative self-position delivery for client-side prediction reconciliation. Resolves CR-CSP-7 data-source gap. Channel: R-U (not U-U) — reconciliation most critical under packet loss. Body: 10B; batch: 14B; Scenario C R-U batch 332B (no overflow; 180B headroom). F-NET-1/F-NET-2 updated. Prior: Zone Instancing amendment 2026-05-29; OQ-CUS-1 amendment 2026-06-11.)
+> **Last Updated**: 2026-11-23 (NPC Shop Story 003: MessageTypeIDs `0xE180`–`0xE18D` recorded beside `BuyRequest`, `BuyResult`, `SellRequest`, `SellResult` and the 10 shared-schema rejections; the section intro states the ADR-001 A1 dedup key `(charId, messageType, requestId)`; no schema, size or enum change). Previous: 2026-11-11 (`EntityState.isInCombat` defined: auto-attack engaged — quick spec `zone-entity-state-source-2026-11-11.md`). Previous: 2026-11-11 (`SessionHandshake` C→S body fixed: 24 bytes, MessageTypeID 0xE136, decode rules; OQ-NC-SER-2 partially resolved — quick spec `session-handshake-schema-2026-11-11.md`). Previous: 2026-11-04 (Skill System Story 009: `SkillCastResult` 0x0309 and `SkillCooldownUpdate` 0x030A MessageTypeIDs recorded; no schema, size or enum change). Previous: 2026-11-02 (Skill System `/create-epics`: `SkillCooldownUpdate` and `SkillCooldownSnapshot` entries carry `cooldownExpiryTick` instead of `ticksRemaining`, and no update is sent on expiry, matching `skill-system.md` CR-SK-12 / CR-SK-23 (2026-06-20); sizes unchanged). Previous: 2026-10-30 (`HitCheckResult` added to the R-U batch — MessageTypeID `0x0306`, 13-byte body, 17 bytes in batch; existing schemas, sizes and enums unchanged; the serialization and overflow lists gain the new entry; Hit Detection `/create-stories`). Previous: 2026-10-29 (`MovementIntentMessage` note: MessageTypeID `0x0211` recorded; a received `facingAngle` outside 0–3599 is wrapped modulo 3600, not dropped; no schema, size or enum change; Movement Story 002 readiness). Previous: 2026-10-28 (Path 1 list names `AppearanceChangedEvent` — already R-OD P1 in networking-channel-contract.md CCR-3; no schema, size or enum change; Equipment Story 009 readiness). Previous: 2026-10-26 (Path 1 list names `EquipRequest` and `EquipResult` — already R-OD P1 in networking-channel-contract.md CCR-3; no schema, size or enum change; Equipment Story 008 readiness). Previous: 2026-10-23 (`ZoneEntryAck` added — new C→S zone-entry message; no existing schema, size or enum changed; same day: `ZoneFullResponse` note lists a fourth case, `Other` on entry stall — no schema change). Previous: 2026-10-09 (TD-046 revision after the lean re-review — no schema field, message size or enum value changed: a duplicate `EnhancementAttemptRequest` is dropped with no response; the CR-ENH-11 hold also covers `InventoryFullSync`; `EnhancementRequestReceived` is sent after CR-ENH-15 step 4 succeeds; CR-NET-7.3 names the nullable-ID exception; AC-NC-31, AC-NC-35, AC-NC-41 and AC-NC-43 revised; AC-NC-47 to AC-NC-49 and OQ-NC-SER-5 added (numbered from 47: AC-NC-45 and AC-NC-46 exist in networking-core.md). Lean verify done the same day: APPROVED.) Same day, earlier: 2026-10-09 (TD-046 amendment: `EnhancementAttemptRequest` is slot based — `{requestId, itemSlotIndex, scrollSlotIndex}`, 6-byte body; `EnhancementRequestReceived` `{requestId, itemSlotIndex}`, 5-byte body; the "TBD" `EnhancementOutcomeBroadcast` placeholder is replaced by `EnhancementAttemptResult` (owner only, cap-exempt) and `ServerBroadcast_Enhancement9` (+9 only, all connected clients, not cap-exempt); `CancelEnhancement`, `EnhancementPreviewRequest`, `EnhancementStateUpdate`, `EnhancementPreviewRejected`, `InventorySlotUpdate`, `InventoryFullSync` and the `EnhancementResultCode` enum block added; AC-NC-35 renamed to the new message; AC-NC-40 to AC-NC-44 added.) Same day, earlier: 2026-10-09 (`RttProbeEcho` gains the 4-byte `probeSequence` body already defined by networking-channel-contract.md CCR-3 and EC-CCR-3 — propagation fix, 18 bytes standalone; F-NET-7 echo row ~1.8 bytes/s; no status change, no re-review by user decision). Previously: 2026-10-03 (`BagFullPickupBlocked` note: also sent for the auction winner grace, loot-table-system.md CR-LT-9.1; `remainingTicks` is then the grace remaining; no schema or size change); 2026-10-03 (`GoldTransactionReason` enum block: `AuctionBid = 9` added; `CompensatingRefund = 8` listed — it was in the registry and the code but missing here; no schema or size change); 2026-10-01 (TD-045 amendment: `MoveResult` gains per-slot enhancement-level bytes (22-byte body); `EquipRequest` gains `inventorySlot` (10-byte body) — an ItemID alone cannot distinguish same-type items at different enhancement levels; `EquipResult` gains `slotEnhancementLevel` (12-byte body); `EquipFailReason` comments aligned with the rewritten equipment-system.md CR-EQS-8.) Previous: 2026-06-14 (CSP amendment: `SelfPositionUpdate` added to R-U batch — per-tick authoritative self-position delivery for client-side prediction reconciliation. Resolves CR-CSP-7 data-source gap. Channel: R-U (not U-U) — reconciliation most critical under packet loss. Body: 10B; batch: 14B; Scenario C R-U batch 332B (no overflow; 180B headroom). F-NET-1/F-NET-2 updated. Prior: Zone Instancing amendment 2026-05-29; OQ-CUS-1 amendment 2026-06-11.)
 > **Parent**: networking-core.md
 
 ## Overview
@@ -1145,7 +1145,7 @@ AppearanceChangedEvent {
 
 #### NPC Shop System Messages
 
-All NPC Shop messages are R-OD (priority path). Wire schemas are body-only; prepend the 10-byte CR-NET-7.1 envelope (+ 4-byte `SenderEntityID` for client→server messages). Per ADR-001 (`docs/architecture/ADR-001-purchase-transaction-integrity.md`), `BuyRequest` and `SellRequest` carry `requestId: uint` — the server deduplicates on `(SenderEntityID, requestId)` within `SESSION_TTL_SECONDS`. `BuyResult` and `SellResult` are success-only; all failure cases use dedicated rejection messages. Rejection messages for `BuyRequest`/`SellRequest` carry `requestId` for client correlation. `CloseNPCInteraction` is fire-and-forget (no server response). Defined in `design/gdd/npc-shop.md`.
+All NPC Shop messages are R-OD (priority path). Wire schemas are body-only; prepend the 10-byte CR-NET-7.1 envelope (+ 4-byte `SenderEntityID` for client→server messages). Per ADR-001 (`docs/architecture/ADR-001-purchase-transaction-integrity.md`), `BuyRequest` and `SellRequest` carry `requestId: uint` — the server deduplicates on `(charId, messageType, requestId)` within `SESSION_TTL_SECONDS` (ADR-001 Amendment A1: `messageType` keeps a `BuyRequest` and a `SellRequest` with the same `requestId` apart; `charId` is the sender character resolved from `SenderEntityID`). `BuyResult` and `SellResult` are success-only; all failure cases use dedicated rejection messages. Rejection messages for `BuyRequest`/`SellRequest` carry `requestId` for client correlation. `CloseNPCInteraction` is fire-and-forget (no server response). Defined in `design/gdd/npc-shop.md`. MessageTypeIDs (NPC Shop Story 003): `BuyRequest`, `BuyResult`, `SellRequest`, `SellResult` and the 10 shared-schema rejections take the contiguous block `0xE180`–`0xE18D`, each id beside its message below; `0xE114`–`0xE11F` stays free for later shop messages.
 
 ---
 
@@ -1182,7 +1182,7 @@ CloseNPCInteraction {
 
 ---
 
-**BuyRequest** (R-OD, client → server, 9-byte body; 23 bytes standalone):
+**BuyRequest** (MessageTypeID `0xE180`; R-OD, client → server, 9-byte body; 23 bytes standalone):
 ```
 BuyRequest {
     uint requestId; // 4 bytes — monotonically increasing per-session counter; reset to 0 at
@@ -1197,7 +1197,7 @@ BuyRequest {
 
 ---
 
-**BuyResult** (R-OD, server → client, 13-byte body; 23 bytes standalone):
+**BuyResult** (MessageTypeID `0xE181`; R-OD, server → client, 13-byte body; 23 bytes standalone):
 ```
 BuyResult {
     uint requestId;      // 4 bytes — correlates to originating BuyRequest
@@ -1212,7 +1212,7 @@ BuyResult {
 
 ---
 
-**SellRequest** (R-OD, client → server, 10-byte body; 24 bytes standalone):
+**SellRequest** (MessageTypeID `0xE182`; R-OD, client → server, 10-byte body; 24 bytes standalone):
 ```
 SellRequest {
     uint requestId; // 4 bytes — monotonically increasing per-session counter; shares namespace
@@ -1227,7 +1227,7 @@ SellRequest {
 
 ---
 
-**SellResult** (R-OD, server → client, 17-byte body; 27 bytes standalone):
+**SellResult** (MessageTypeID `0xE183`; R-OD, server → client, 17-byte body; 27 bytes standalone):
 ```
 SellResult {
     uint requestId;      // 4 bytes — correlates to originating SellRequest
@@ -1259,16 +1259,16 @@ RejectedNotInTownHub {
 The following 10 rejection messages share an identical wire schema. Each carries only a `requestId` to correlate with the rejected `BuyRequest` or `SellRequest`. The message type (dispatched by `MessageTypeID`) identifies the specific failure reason.
 
 ```
-RejectedNoNPCSession        |
-RejectedInvalidQuantity     |
-RejectedItemNotInCatalog    |  {
-RejectedInsufficientFunds   |      uint requestId; // 4 bytes — echoes BuyRequest.requestId or SellRequest.requestId
-RejectedInventoryFull       |  }
-RejectedRateLimited         |
-RejectedInvalidSlot         |
-RejectedItemMismatch        |
-RejectedSlotLocked          |
-RejectedUnsellable          |
+RejectedNoNPCSession (0xE184)        |
+RejectedInvalidQuantity (0xE185)     |
+RejectedItemNotInCatalog (0xE186)    |  {
+RejectedInsufficientFunds (0xE187)   |      uint requestId; // 4 bytes — echoes BuyRequest.requestId or SellRequest.requestId
+RejectedInventoryFull (0xE188)       |  }
+RejectedRateLimited (0xE189)         |
+RejectedInvalidSlot (0xE18A)         |
+RejectedItemMismatch (0xE18B)        |
+RejectedSlotLocked (0xE18C)          |
+RejectedUnsellable (0xE18D)          |
 ```
 
 *Standalone: 10 + 4 = 14 bytes each. The client uses `requestId` to release the pending transaction UI state (spinner dismissed, interaction re-enabled). See npc-shop.md CR-SHOP-5 and CR-SHOP-7 for the validation step each rejection maps to. `RejectedInventoryFull` indicates net gold effect is zero — compensating `AddGold(CompensatingRefund)` executed server-side before this message is sent (ADR-001).*
