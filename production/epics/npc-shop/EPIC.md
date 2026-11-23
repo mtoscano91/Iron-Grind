@@ -106,4 +106,4 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 
 ## Next Step
 
-Stories 001 (2026-11-20), 003, 002, 004, 005 and 006 (2026-11-23) Complete. Next: `/story-readiness production/epics/npc-shop/story-007-buy-failure-and-refund-paths.md` — settle the two Story 006 review decisions in its Implementation Notes (gold debited with no record; timed-out `BeginPurchase` committing late). Reuse `tests/EditMode/NpcShop/NpcShopTestDoubles.cs`. Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is in Story 009 AC-3.
+Stories 001 (2026-11-20), 003, 002, 004, 005 and 006 (2026-11-23) Complete. Story 007 readiness done (2026-11-23, READY after fixes: D1–D5, AC-7, AC-8). Next: `/dev-story production/epics/npc-shop/story-007-buy-failure-and-refund-paths.md`. Reuse `tests/EditMode/NpcShop/NpcShopTestDoubles.cs`. Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is in Story 009 AC-3.
