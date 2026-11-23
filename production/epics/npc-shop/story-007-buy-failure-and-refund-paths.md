@@ -38,7 +38,7 @@
 
 ## Implementation Notes
 
-- Extend Story 006's per-call state object with the failure branches; no shared mutable state between characters.
+- Extend Story 006's per-call state object with the failure branches; no shared mutable state between characters. These branches replace Story 006 AC-5b (interim: error log + `Abandon`, no reply); its AC-5b tests are rewritten here.
 - Zone change mid-buy: the session flag is read only at step a; the async continuation must not re-check it (refund obligation survives session closure).
 - Test seam: a fake `ICharacterPersistence` whose purchase methods return scripted results per call (`DatabaseError`, `OutcomeUnknown` then `Success`), plus the real in-memory store for AC-1.
 
