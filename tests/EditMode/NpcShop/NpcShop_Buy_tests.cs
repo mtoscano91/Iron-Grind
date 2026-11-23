@@ -25,7 +25,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
     /// scripted purchase store (npc-shop.md CR-SHOP-2, CR-SHOP-5, F-NS-1; TR-shop-003; ADR-001 A2; AC-NS-03, 07 to 14,
     /// 31, 32, 34, 37). Covers the cache flow (AC-0), the pre-gold rejections (AC-1, AC-2), the happy path and its
     /// write order (AC-3), the F-NS-1 vectors (AC-4), async completion and the <c>CompletePurchase</c> retry (AC-5),
-    /// the interim failure branches (AC-5b), infinite stock and session replace (AC-6) and the gold sync event (AC-7).
+    /// the failure branches before anything durable (the rest moved to Story 007), infinite stock and session replace (AC-6) and the gold sync event (AC-7).
     /// </summary>
     [TestFixture]
     internal sealed class NpcShop_Buy_Tests
@@ -51,14 +51,10 @@ namespace IronGrind.Tests.EditMode.NpcShop
 
         private static readonly CharacterID Player = new CharacterID(2001u);
         private static readonly Regex MalformedWarning = new Regex("InboundMessageMalformed");
-        private static readonly Regex BeginFailedError = new Regex("BuyBeginPurchaseFailed");
-        private static readonly Regex GrantFailedError = new Regex("BuyGrantFailed");
         private static readonly Regex CompleteFailedError = new Regex("BuyCompletePurchaseFailed");
         private static readonly Regex BeginThrewError = new Regex("BuyBeginPurchaseThrew");
         private static readonly Regex SpendFailedError = new Regex("BuySpendFailed");
-        private static readonly Regex GoldStateMissingError = new Regex("BuyGoldStateMissing");
         private static readonly Regex CurrencyNotRegisteredError = new Regex(@"\[CurrencySystem\] TrySpendGold: .* is not a registered character");
-        private static readonly Regex CallbackThrewError = new Regex(@"\[TickCompletionQueue\] Completion callback threw");
 
         private readonly List<ItemDefinition> _definitions = new List<ItemDefinition>();
         private readonly List<GoldSyncEventArgs> _goldEvents = new List<GoldSyncEventArgs>();
@@ -733,74 +729,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
             Assert.AreEqual(RICH - 3 * HP_SMALL_PRICE, _persistence.Begins[1].GoldBalance);
         }
 
-        // ---- AC-5b: interim failure branches (Story 007 replaces) ----
-
-        [TestCase(PendingPurchaseResult.DatabaseError)]
-        [TestCase(PendingPurchaseResult.OutcomeUnknown)]
-        public void test_buy_begin_purchase_failure_logs_error_no_reply_and_entry_abandoned(PendingPurchaseResult failure)
-        {
-            // Arrange
-            _persistence.AutoBeginPurchaseId = null;
-            Buy(70u, HP_SMALL, 1);
-            LogAssert.Expect(LogType.Error, BeginFailedError);
-
-            // Act
-            _persistence.FinishBegin(0, failure, 0L);
-            DrainAll();
-
-            // Assert
-            Assert.AreEqual(0, _outbox.Messages.Count, "no reply");
-            Assert.IsFalse(PickupCalled, "no grant");
-            Assert.AreEqual(0, _persistence.Completes.Count);
-
-            // A repeat runs again (abandoned, not in flight).
-            _persistence.AutoBeginPurchaseId = FIRST_PURCHASE_ID;
-            Buy(70u, HP_SMALL, 1);
-            Assert.AreEqual(2, _persistence.Begins.Count);
-            DrainAll();
-            Assert.AreEqual(70u, ReadResult(OnlyMessage()).RequestId, "the retry ran to a result");
-        }
-
-        [Test]
-        public void test_buy_begin_purchase_faulted_task_logs_error_no_reply_and_entry_abandoned()
-        {
-            // Arrange
-            _persistence.AutoBeginPurchaseId = null;
-            Buy(72u, HP_SMALL, 1);
-            LogAssert.Expect(LogType.Error, BeginFailedError);
-
-            // Act
-            _persistence.Begins[0].Source.SetException(new InvalidOperationException("connection lost"));
-            DrainAll();
-
-            // Assert
-            Assert.AreEqual(0, _outbox.Messages.Count);
-            Assert.IsFalse(PickupCalled);
-            _persistence.AutoBeginPurchaseId = FIRST_PURCHASE_ID;
-            Buy(72u, HP_SMALL, 1);
-            DrainAll();
-            Assert.AreEqual(72u, ReadResult(OnlyMessage()).RequestId, "the retry ran");
-        }
-
-        [Test]
-        public void test_buy_pickup_throws_in_completion_abandons_entry()
-        {
-            // Arrange
-            _inventory.PickupException = new InvalidOperationException("bag corrupted");
-            LogAssert.Expect(LogType.Error, CallbackThrewError);
-
-            // Act
-            Buy(73u, HP_SMALL, 1);
-            DrainAll();
-
-            // Assert
-            Assert.AreEqual(0, _outbox.Messages.Count, "no reply");
-            Assert.AreEqual(0, _persistence.Completes.Count, "not granted, the record stays");
-            _inventory.PickupException = null;
-            Buy(73u, HP_SMALL, 1);
-            DrainAll();
-            Assert.AreEqual(73u, ReadResult(OnlyMessage()).RequestId, "the entry was abandoned, the retry ran");
-        }
+        // ---- Failure branches before anything durable (the rest: NpcShop_BuyFailure_tests.cs, Story 007) ----
 
         [Test]
         public void test_buy_spend_failure_other_than_funds_logs_error_no_reply_and_entry_abandoned()
@@ -824,23 +753,6 @@ namespace IronGrind.Tests.EditMode.NpcShop
         }
 
         [Test]
-        public void test_buy_gold_state_missing_logs_error_no_record_no_reply()
-        {
-            // Arrange
-            _service = new NpcShopService(_sessions, _inventory, _items, _currency, new MissingCurrencyState(), _catalog,
-                _persistence, _completions, _cache, _outbox);
-            LogAssert.Expect(LogType.Error, GoldStateMissingError);
-
-            // Act
-            Buy(75u, HP_SMALL, 1);
-
-            // Assert
-            Assert.AreEqual(0, _outbox.Messages.Count, "no reply");
-            Assert.AreEqual(0, _persistence.Begins.Count, "no record written");
-            Assert.AreEqual(RICH - HP_SMALL_PRICE, Balance, "the debit stands (Story 007 territory)");
-        }
-
-        [Test]
         public void test_buy_session_ends_before_begin_completes_still_grants_and_replies()
         {
             // Arrange
@@ -857,27 +769,6 @@ namespace IronGrind.Tests.EditMode.NpcShop
             Assert.AreEqual(76u, ReadResult(OnlyMessage()).RequestId);
             Assert.AreEqual(2, CountOf(HP_SMALL));
             Assert.AreEqual(88L, _persistence.Completes[0].PurchaseId);
-        }
-
-        [Test]
-        public void test_buy_grant_failure_logs_error_no_reply_and_entry_abandoned()
-        {
-            // Arrange
-            _inventory.FailPickup = true;
-            LogAssert.Expect(LogType.Error, GrantFailedError);
-
-            // Act
-            Buy(71u, HP_SMALL, 1);
-            DrainAll();
-
-            // Assert
-            Assert.AreEqual(0, _outbox.Messages.Count, "no reply");
-            Assert.AreEqual(0, _persistence.Completes.Count, "the record stays for Story 007 / 008");
-
-            _inventory.FailPickup = false;
-            Buy(71u, HP_SMALL, 1);
-            DrainAll();
-            Assert.AreEqual(71u, ReadResult(OnlyMessage()).RequestId, "the retry ran");
         }
 
         // ---- AC-6: infinite stock and session replace ----
