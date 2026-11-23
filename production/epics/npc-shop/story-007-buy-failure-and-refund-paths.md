@@ -39,6 +39,7 @@
 ## Implementation Notes
 
 - Extend Story 006's per-call state object with the failure branches; no shared mutable state between characters. These branches replace Story 006 AC-5b (interim: error log + `Abandon`, no reply); its AC-5b tests are rewritten here.
+- Also from Story 006 code review (2026-11-23), decide at readiness: (1) `BuyGoldStateMissing` and `BuyBeginPurchaseThrew` leave gold debited in memory with no durable record, so reconnect reconciliation cannot refund them — refund in memory on the spot? (2) a `BeginPurchase` that times out (`TickTaskStatus.TimedOut`) may still commit later; after the entry is abandoned a retry would debit again — the `OutcomeUnknown` retry with the same `requestId` (idempotent store key) should cover it; confirm.
 - Zone change mid-buy: the session flag is read only at step a; the async continuation must not re-check it (refund obligation survives session closure).
 - Test seam: a fake `ICharacterPersistence` whose purchase methods return scripted results per call (`DatabaseError`, `OutcomeUnknown` then `Success`), plus the real in-memory store for AC-1.
 

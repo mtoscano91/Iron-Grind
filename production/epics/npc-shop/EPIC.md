@@ -98,7 +98,7 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | 003 | [Shop wire messages](story-003-shop-wire-messages.md) | Logic | Complete (2026-11-23) | ADR-014, ADR-001 A1 |
 | 004 | [Repeat-request cache and rate limit](story-004-request-dedup-and-rate-limit.md) | Logic | Complete | ADR-001 |
 | 005 | [Sell transaction](story-005-sell-transaction.md) | Integration | Complete (2026-11-23) | ADR-001, ADR-014 |
-| 006 | [Buy transaction — happy path and rejections](story-006-buy-transaction.md) | Integration | Ready | ADR-001 A2, ADR-006, ADR-011 |
+| 006 | [Buy transaction — happy path and rejections](story-006-buy-transaction.md) | Integration | Complete (2026-11-23) | ADR-001 A2, ADR-006, ADR-011 |
 | 007 | [Buy failure and refund paths](story-007-buy-failure-and-refund-paths.md) | Integration | Ready | ADR-001 A2 |
 | 008 | [Reconnect purchase refunds](story-008-reconnect-purchase-refunds.md) | Integration | Ready | ADR-001, ADR-011 |
 | 009 | [Zone composition wiring](story-009-zone-composition-wiring.md) | Integration | Ready | ADR-014 |
@@ -106,4 +106,4 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 
 ## Next Step
 
-Stories 001 (2026-11-20), 003, 002, 004 and 005 (2026-11-23) Complete. Next: `/story-readiness production/epics/npc-shop/story-006-buy-transaction.md` (suggested order … → 005 → 006 → 007 → …). `NpcShopService` (Story 005) is the class buy joins. Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is in Story 009 AC-3.
+Stories 001 (2026-11-20), 003, 002, 004, 005 and 006 (2026-11-23) Complete. Next: `/story-readiness production/epics/npc-shop/story-007-buy-failure-and-refund-paths.md` — settle the two Story 006 review decisions in its Implementation Notes (gold debited with no record; timed-out `BeginPurchase` committing late). Reuse `tests/EditMode/NpcShop/NpcShopTestDoubles.cs`. Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is in Story 009 AC-3.

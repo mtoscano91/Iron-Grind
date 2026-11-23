@@ -1,7 +1,7 @@
 # Story 006: Buy Transaction — Happy Path and Rejections
 
 > **Epic**: NPC Shop
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: 5 h
@@ -29,15 +29,15 @@
 
 ## Acceptance Criteria
 
-- [ ] **AC-0 Cache flow** (Story 004, same as Story 005 AC-0): `HandleBuy(in InboundRequestContext, ReadOnlySpan<byte>)`. A body `BuyRequest.TryRead` rejects → `InboundMessageMalformed` warning, no reply, no cache call. Otherwise `ShopRequestCache.TryBegin(charId, BuyRequest.MessageTypeId, requestId, …)` first: Hit → the cached reply re-enqueued; InFlight → nothing; RateLimited → `RejectedRateLimited`, not cached. On New, every reply (rejection or `BuyResult`) goes through `Complete` then `IClientMessageOutbox.Enqueue(clientId, …, isCapExempt: true)`. The entry stays InFlight from `TryBegin` until the async completion on a later tick. An exception before `Track` returns → `Abandon` + rethrow.
-- [ ] **AC-1 Rejections before gold**: in order, with zero `TrySpendGold` and zero store calls for any of them: no session (`INpcInteractionSessions.IsActive` false) → `RejectedNoNPCSession` (AC-NS-09); `quantity < 1` or `quantity > ValidatedNpcShopCatalog.QuantityCap` (default 99; tested with 0 and 100) → `RejectedInvalidQuantity` (AC-NS-10, AC-NS-11); item not in catalog (`TryGetEntry` false, e.g. Iron Sword) → `RejectedItemNotInCatalog` (AC-NS-12, AC-NS-31). Gold, bag and store unchanged. **AC-NS-37 (negative quantity)**: met by the wire type — `BuyRequest.Quantity` is a `byte` (Story 003), so a negative value cannot be sent — plus the `< 1` check; no separate test.
-- [ ] **AC-2 Funds**: balance 0 buying 1 HP Small → `RejectedInsufficientFunds`, balance 0 (AC-NS-13); balance `price × qty − 1` → `RejectedInsufficientFunds`, unchanged (AC-NS-14, separate test). The store is not called.
-- [ ] **AC-3 Happy path**: open session, enough gold, bag room → `ICurrencyService.TrySpendGold(charId, totalCost (F-NS-1), entry.Reason)` → `ICurrencyStateRestore.TryGetState(charId, out balance, out version)` → `ICharacterPersistence.BeginPurchase(charId, record, balance, version, ct)` with `record = new CharacterPersistence.PendingPurchaseRecord(id: 0, charId, requestId, itemId, quantity, totalCost, PendingPurchaseState.GoldDebited)`, tracked through `ITickCompletionQueue.Track` → on the completing tick, on `PendingPurchaseResult.Success`: `IInventoryService.Pickup(charId, itemId, quantity)` → on `PickupResult.Success`: `BuyResult(requestId, itemId, quantity, newGoldBalance)` completed in the cache and enqueued, then `CompletePurchase(purchaseId, charId, ct)` tracked. Bag holds `quantity` more; record gone after the `CompletePurchase` completion (AC-NS-07).
-- [ ] **AC-4 F-NS-1 vectors**: 1× Bronze Scroll → 90; 99× HP Small → 297; 3× Dark Steel → 1,050; 1× HP Large → 30 (AC-NS-08).
-- [ ] **AC-5 Async and `CompletePurchase` failure** (decision 2026-11-23): `BeginPurchase` completes on a later tick through the tick completion queue; until then no `BuyResult` is sent and a duplicate request gets nothing (InFlight). `BuyResult` is sent as soon as `Pickup` succeeds — it does not wait for `CompletePurchase`. `CompletePurchase` is idempotent (`CharacterPersistenceService.CompletePurchase` remarks): on `DatabaseError` or `OutcomeUnknown` it is retried once with the same arguments; if the retry is not `Success`, one error is logged naming `purchaseId` and `charId`. **Accepted residual risk**: the record stays `GoldDebited`, so the next reconnect (Story 008) refunds `totalCost` while the player keeps the item — a gold duplication bounded by one purchase, visible in the error log.
-- [ ] **AC-5b Interim failure branches** (replaced by Story 007): a `BeginPurchase` result other than `Success`, or a `Pickup` failure, logs one error, calls `Abandon`, sends no reply, and makes no further store or gold call. Tested only for "no `BuyResult`, entry abandoned, one error".
-- [ ] **AC-6 Infinite stock and replace**: after 5 Bronze Scrolls, a 6th buy succeeds (AC-NS-34); after the Story 002 replace test (Enhancement npc → shop npc), a buy succeeds (AC-NS-03 (2)).
-- [ ] **AC-7 Gold sync**: a successful buy raises exactly one `ICurrencyService.OnGoldSync` with `NewBalance = prior − totalCost` and the catalog entry's reason (`ScrollPurchase` or `ItemPurchase`) (AC-NS-32).
+- [x] **AC-0 Cache flow** (Story 004, same as Story 005 AC-0): `HandleBuy(in InboundRequestContext, ReadOnlySpan<byte>)`. A body `BuyRequest.TryRead` rejects → `InboundMessageMalformed` warning, no reply, no cache call. Otherwise `ShopRequestCache.TryBegin(charId, BuyRequest.MessageTypeId, requestId, …)` first: Hit → the cached reply re-enqueued; InFlight → nothing; RateLimited → `RejectedRateLimited`, not cached. On New, every reply (rejection or `BuyResult`) goes through `Complete` then `IClientMessageOutbox.Enqueue(clientId, …, isCapExempt: true)`. The entry stays InFlight from `TryBegin` until the async completion on a later tick. An exception before `Track` returns → `Abandon` + rethrow.
+- [x] **AC-1 Rejections before gold**: in order, with zero `TrySpendGold` and zero store calls for any of them: no session (`INpcInteractionSessions.IsActive` false) → `RejectedNoNPCSession` (AC-NS-09); `quantity < 1` or `quantity > ValidatedNpcShopCatalog.QuantityCap` (default 99; tested with 0 and 100) → `RejectedInvalidQuantity` (AC-NS-10, AC-NS-11); item not in catalog (`TryGetEntry` false, e.g. Iron Sword) → `RejectedItemNotInCatalog` (AC-NS-12, AC-NS-31). Gold, bag and store unchanged. **AC-NS-37 (negative quantity)**: met by the wire type — `BuyRequest.Quantity` is a `byte` (Story 003), so a negative value cannot be sent — plus the `< 1` check; no separate test.
+- [x] **AC-2 Funds**: balance 0 buying 1 HP Small → `RejectedInsufficientFunds`, balance 0 (AC-NS-13); balance `price × qty − 1` → `RejectedInsufficientFunds`, unchanged (AC-NS-14, separate test). The store is not called.
+- [x] **AC-3 Happy path**: open session, enough gold, bag room → `ICurrencyService.TrySpendGold(charId, totalCost (F-NS-1), entry.Reason)` → `ICurrencyStateRestore.TryGetState(charId, out balance, out version)` → `ICharacterPersistence.BeginPurchase(charId, record, balance, version, ct)` with `record = new CharacterPersistence.PendingPurchaseRecord(id: 0, charId, requestId, itemId, quantity, totalCost, PendingPurchaseState.GoldDebited)`, tracked through `ITickCompletionQueue.Track` → on the completing tick, on `PendingPurchaseResult.Success`: `IInventoryService.Pickup(charId, itemId, quantity)` → on `PickupResult.Success`: `BuyResult(requestId, itemId, quantity, newGoldBalance)` completed in the cache and enqueued, then `CompletePurchase(purchaseId, charId, ct)` tracked. Bag holds `quantity` more; record gone after the `CompletePurchase` completion (AC-NS-07).
+- [x] **AC-4 F-NS-1 vectors**: 1× Bronze Scroll → 90; 99× HP Small → 297; 3× Dark Steel → 1,050; 1× HP Large → 30 (AC-NS-08).
+- [x] **AC-5 Async and `CompletePurchase` failure** (decision 2026-11-23): `BeginPurchase` completes on a later tick through the tick completion queue; until then no `BuyResult` is sent and a duplicate request gets nothing (InFlight). `BuyResult` is sent as soon as `Pickup` succeeds — it does not wait for `CompletePurchase`. `CompletePurchase` is idempotent (`CharacterPersistenceService.CompletePurchase` remarks): on `DatabaseError` or `OutcomeUnknown` it is retried once with the same arguments; if the retry is not `Success`, one error is logged naming `purchaseId` and `charId`. **Accepted residual risk**: the record stays `GoldDebited`, so the next reconnect (Story 008) refunds `totalCost` while the player keeps the item — a gold duplication bounded by one purchase, visible in the error log.
+- [x] **AC-5b Interim failure branches** (replaced by Story 007): a `BeginPurchase` result other than `Success`, or a `Pickup` failure, logs one error, calls `Abandon`, sends no reply, and makes no further store or gold call. Tested only for "no `BuyResult`, entry abandoned, one error".
+- [x] **AC-6 Infinite stock and replace**: after 5 Bronze Scrolls, a 6th buy succeeds (AC-NS-34); after the Story 002 replace test (Enhancement npc → shop npc), a buy succeeds (AC-NS-03 (2)).
+- [x] **AC-7 Gold sync**: a successful buy raises exactly one `ICurrencyService.OnGoldSync` with `NewBalance = prior − totalCost` and the catalog entry's reason (`ScrollPurchase` or `ItemPurchase`) (AC-NS-32).
 
 ---
 
@@ -80,7 +80,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/EditMode/NpcShop/NpcShop_Buy_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 50 test cases, passing (full EditMode `!Database` 8900/8900, 2026-11-23)
 
 ---
 
@@ -88,3 +88,17 @@
 
 - Depends on: Stories 001, 002, 003, 004 (all Complete)
 - Unlocks: Stories 007, 009, 010
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-11-23
+**Criteria**: 9/9 passing (AC-0 to AC-7 plus AC-5b, all automated)
+**Deviations** (advisory):
+- `BuyResult.NewGoldBalance` is the balance right after the debit (AC-NS-07: prior − cost), not the balance on the completing tick; pinned by a test. A later gold change reaches the client through its own `GoldSyncEvent`.
+- Interim (until Story 007): `BuyGoldStateMissing` and `BuyBeginPurchaseThrew` leave gold debited in memory with no durable record; a timed-out `BeginPurchase` may commit later. Both recorded as readiness decisions in Story 007.
+- Added at `/code-review`: once the item is granted, `CompletePurchase` always starts (reply in try / finally) and the cache entry is no longer abandoned; `NpcShopService.COMPLETE_PURCHASE_ATTEMPTS = 2`.
+- Scope: `tests/EditMode/Integration/EnhancementSystem/EnhancementTestDoubles.cs` — `RecordingInventoryDecorator.PickupException` test hook; new `tests/EditMode/NpcShop/NpcShopTestDoubles.cs` (`ScriptedPurchasePersistence`, `MissingCurrencyState`, `NpcShopTestCatalog`) for Story 007 reuse.
+**Test Evidence**: Integration — `tests/EditMode/NpcShop/NpcShop_Buy_tests.cs`, 50 test cases
+**Code Review**: Complete (`/code-review` 2026-11-23: CHANGES REQUIRED → all fixed); lean mode, QL-TEST-COVERAGE and LP-CODE-REVIEW skipped

@@ -86,7 +86,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
             _clock = new ManualClock();
             _cache = new ShopRequestCache(() => _clock.Now);
             _outbox = new RecordingClientMessageOutbox();
-            _service = new NpcShopService(_sessions, _inventory, _items, _currency, _cache, _outbox);
+            _service = CreateService(_currency);
         }
 
         [TearDown]
@@ -102,6 +102,13 @@ namespace IronGrind.Tests.EditMode.NpcShop
         }
 
         // ---- helpers ----
+
+        /// <summary>The service over <paramref name="currency"/>; the buy seams are inert stand-ins (Story 006).</summary>
+        private NpcShopService CreateService(CurrencySystem currency)
+        {
+            return new NpcShopService(_sessions, _inventory, _items, currency, currency, NpcShopTestCatalog.Empty(),
+                new ScriptedPurchasePersistence(), new TickCompletionQueue(), _cache, _outbox);
+        }
 
         private void AddItem(uint id, string name, ItemCategory category, int price, bool upgradeable, int stackLimit)
         {
@@ -350,7 +357,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
             // Arrange: the character is already at the cap.
             var currency = new CurrencySystem();
             currency.RegisterCharacter(Player, CurrencySystem.GOLD_CAP);
-            var service = new NpcShopService(_sessions, _inventory, _items, currency, _cache, _outbox);
+            var service = CreateService(currency);
             Give(HP_LARGE, 2);
             var context = new InboundRequestContext(CLIENT, new EntityID(77u), Player, SellRequest.MessageTypeId, 1u, 1u, false);
             Span<byte> body = stackalloc byte[SellRequest.BodySize];
@@ -371,7 +378,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         {
             var currency = new CurrencySystem();
             currency.RegisterCharacter(Player, CurrencySystem.GOLD_CAP - 5u);
-            var service = new NpcShopService(_sessions, _inventory, _items, currency, _cache, _outbox);
+            var service = CreateService(currency);
             Give(HP_LARGE, 1);
             var context = new InboundRequestContext(CLIENT, new EntityID(77u), Player, SellRequest.MessageTypeId, 1u, 1u, false);
             Span<byte> body = stackalloc byte[SellRequest.BodySize];
@@ -447,7 +454,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         {
             // Arrange: the bag knows the character, the currency does not.
             var currency = new CurrencySystem();
-            var service = new NpcShopService(_sessions, _inventory, _items, currency, _cache, _outbox);
+            var service = CreateService(currency);
             Give(HP_SMALL, 5);
             var context = new InboundRequestContext(CLIENT, new EntityID(77u), Player, SellRequest.MessageTypeId, 1u, 1u, false);
             Span<byte> body = stackalloc byte[SellRequest.BodySize];
@@ -492,7 +499,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
             currency.RegisterCharacter(Player, CurrencySystem.GOLD_CAP);
             var events = new List<GoldSyncEventArgs>();
             currency.OnGoldSync += args => events.Add(args);
-            var service = new NpcShopService(_sessions, _inventory, _items, currency, _cache, _outbox);
+            var service = CreateService(currency);
             Give(HP_SMALL, 1);
             var context = new InboundRequestContext(CLIENT, new EntityID(77u), Player, SellRequest.MessageTypeId, 1u, 1u, false);
             Span<byte> body = stackalloc byte[SellRequest.BodySize];
@@ -761,12 +768,19 @@ namespace IronGrind.Tests.EditMode.NpcShop
         [Test]
         public void test_sell_null_argument_throws()
         {
-            Assert.Throws<ArgumentNullException>(() => new NpcShopService(null, _inventory, _items, _currency, _cache, _outbox));
-            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, null, _items, _currency, _cache, _outbox));
-            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, null, _currency, _cache, _outbox));
-            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, null, _cache, _outbox));
-            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, null, _outbox));
-            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, _cache, null));
+            ValidatedNpcShopCatalog catalog = NpcShopTestCatalog.Empty();
+            var persistence = new ScriptedPurchasePersistence();
+            var completions = new TickCompletionQueue();
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(null, _inventory, _items, _currency, _currency, catalog, persistence, completions, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, null, _items, _currency, _currency, catalog, persistence, completions, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, null, _currency, _currency, catalog, persistence, completions, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, null, _currency, catalog, persistence, completions, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, null, catalog, persistence, completions, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, _currency, null, persistence, completions, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, _currency, catalog, null, completions, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, _currency, catalog, persistence, null, _cache, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, _currency, catalog, persistence, completions, null, _outbox));
+            Assert.Throws<ArgumentNullException>(() => new NpcShopService(_sessions, _inventory, _items, _currency, _currency, catalog, persistence, completions, _cache, null));
         }
     }
 }

@@ -85,6 +85,9 @@ namespace IronGrind.Tests.EditMode.Integration.EnhancementSystem
         /// <summary>When set, <see cref="SellItem"/> records the call and throws this exception (NPC Shop Story 005).</summary>
         public Exception SellItemException { get; set; }
 
+        /// <summary>When set, <see cref="Pickup"/> records the call and throws this exception (NPC Shop Story 006).</summary>
+        public Exception PickupException { get; set; }
+
         public event Action<InventoryChangedEventArgs> OnInventoryChanged
         {
             add { _inner.OnInventoryChanged += value; }
@@ -114,6 +117,8 @@ namespace IronGrind.Tests.EditMode.Integration.EnhancementSystem
         public PickupResult Pickup(CharacterID characterId, ItemID itemId, int quantity)
         {
             Calls.Add("Pickup");
+            if (PickupException != null)
+                throw PickupException;
             if (FailPickup)
                 return PickupResult.Fail(PickupFailReason.InventoryFull);
             return _inner.Pickup(characterId, itemId, quantity);
