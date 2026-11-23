@@ -94,7 +94,7 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | [Shop catalog and startup validation](story-001-shop-catalog-and-startup-validation.md) | Logic | Complete (2026-11-20) | ADR-001, ADR-012 |
-| 002 | [Town hub flag and shop session](story-002-town-hub-flag-and-shop-session.md) | Integration | Ready | ADR-014 |
+| 002 | [Town hub flag and shop session](story-002-town-hub-flag-and-shop-session.md) | Integration | Complete (2026-11-23) | ADR-014 |
 | 003 | [Shop wire messages](story-003-shop-wire-messages.md) | Logic | Complete (2026-11-23) | ADR-014, ADR-001 A1 |
 | 004 | [Repeat-request cache and rate limit](story-004-request-dedup-and-rate-limit.md) | Logic | Ready | ADR-001 |
 | 005 | [Sell transaction](story-005-sell-transaction.md) | Integration | Ready | ADR-001, ADR-014 |
@@ -106,4 +106,4 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 
 ## Next Step
 
-Stories 001 (2026-11-20) and 003 (2026-11-23) Complete. Next: `/story-readiness production/epics/npc-shop/story-002-town-hub-flag-and-shop-session.md` (suggested order 001 → 003 → 002 → 004 → …).
+Stories 001 (2026-11-20), 003 and 002 (2026-11-23) Complete. Next: `/story-readiness production/epics/npc-shop/story-004-request-dedup-and-rate-limit.md` (suggested order 001 → 003 → 002 → 004 → 005 → …). Story 004 subscribes to `NpcInteractionSessionTracker.SessionOpened` (Story 002) for the dedup reset; add the re-entrancy test there.

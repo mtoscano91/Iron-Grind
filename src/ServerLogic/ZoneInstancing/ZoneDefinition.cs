@@ -29,6 +29,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         [SerializeField] private bool _townRespawnPointAuthored;
         [SerializeField] private NavMeshData _bakedNavMesh;
         [SerializeField] private ZoneSpawnTable _spawnTable;
+        [SerializeField] private bool _isTownHub;
 
         /// <summary>The template this definition describes.</summary>
         public ZoneTemplateID TemplateId => _templateId;
@@ -50,6 +51,18 @@ namespace IronGrind.ServerLogic.ZoneInstancing
 
         /// <summary>The zone's mob spawn table (Mob Spawning Story 001); null when not assigned.</summary>
         public ZoneSpawnTable SpawnTable => _spawnTable;
+
+        /// <summary>
+        /// True when this zone is a town hub, where NPC interaction sessions (shop, enhancement) may be opened
+        /// (npc-shop.md CR-SHOP-3; enhancement-system.md CR-ENH-16). Default false. NPC Shop Story 002.
+        /// </summary>
+        public bool IsTownHub => _isTownHub;
+
+        /// <summary>Test-only setter for <see cref="IsTownHub"/> (EditMode tests see internals).</summary>
+        internal void SetIsTownHubForTests(bool isTownHub)
+        {
+            _isTownHub = isTownHub;
+        }
 
         /// <summary>Test-only setter for <see cref="SpawnTable"/> (EditMode tests see internals).</summary>
         internal void SetSpawnTableForTests(ZoneSpawnTable table)
