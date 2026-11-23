@@ -79,6 +79,12 @@ namespace IronGrind.Tests.EditMode.Integration.EnhancementSystem
         /// <summary>When true, <see cref="Pickup"/> records the call and returns a failed (inventory full) result without forwarding.</summary>
         public bool FailPickup { get; set; }
 
+        /// <summary>When set, <see cref="SellItem"/> records the call and returns this result without forwarding (NPC Shop Story 005).</summary>
+        public SellItemResult? SellItemOverride { get; set; }
+
+        /// <summary>When set, <see cref="SellItem"/> records the call and throws this exception (NPC Shop Story 005).</summary>
+        public Exception SellItemException { get; set; }
+
         public event Action<InventoryChangedEventArgs> OnInventoryChanged
         {
             add { _inner.OnInventoryChanged += value; }
@@ -174,6 +180,16 @@ namespace IronGrind.Tests.EditMode.Integration.EnhancementSystem
         public SellItemResult SellItem(CharacterID charId, int slotIndex, ItemID itemId, int quantity)
         {
             Calls.Add("SellItem");
+            if (SellItemException != null)
+            {
+                throw SellItemException;
+            }
+
+            if (SellItemOverride.HasValue)
+            {
+                return SellItemOverride.Value;
+            }
+
             return _inner.SellItem(charId, slotIndex, itemId, quantity);
         }
 

@@ -97,7 +97,7 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | 002 | [Town hub flag and shop session](story-002-town-hub-flag-and-shop-session.md) | Integration | Complete (2026-11-23) | ADR-014 |
 | 003 | [Shop wire messages](story-003-shop-wire-messages.md) | Logic | Complete (2026-11-23) | ADR-014, ADR-001 A1 |
 | 004 | [Repeat-request cache and rate limit](story-004-request-dedup-and-rate-limit.md) | Logic | Complete | ADR-001 |
-| 005 | [Sell transaction](story-005-sell-transaction.md) | Integration | Ready | ADR-001, ADR-014 |
+| 005 | [Sell transaction](story-005-sell-transaction.md) | Integration | Complete (2026-11-23) | ADR-001, ADR-014 |
 | 006 | [Buy transaction — happy path and rejections](story-006-buy-transaction.md) | Integration | Ready | ADR-001 A2, ADR-006, ADR-011 |
 | 007 | [Buy failure and refund paths](story-007-buy-failure-and-refund-paths.md) | Integration | Ready | ADR-001 A2 |
 | 008 | [Reconnect purchase refunds](story-008-reconnect-purchase-refunds.md) | Integration | Ready | ADR-001, ADR-011 |
@@ -106,4 +106,4 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 
 ## Next Step
 
-Stories 001 (2026-11-20), 003, 002 and 004 (2026-11-23) Complete. Next: `/story-readiness production/epics/npc-shop/story-005-sell-transaction.md` (suggested order … → 004 → 005 → 006 → …). Story 005 is the first caller of `ShopRequestCache` (Story 004): name where `ClearCharacter` is subscribed to `SessionOpened` and where `NotifySessionEnded` (cache and tracker) is called — no story covers that wiring yet.
+Stories 001 (2026-11-20), 003, 002, 004 and 005 (2026-11-23) Complete. Next: `/story-readiness production/epics/npc-shop/story-006-buy-transaction.md` (suggested order … → 005 → 006 → 007 → …). `NpcShopService` (Story 005) is the class buy joins. Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is in Story 009 AC-3.
