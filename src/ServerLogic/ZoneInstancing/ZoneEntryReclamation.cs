@@ -105,6 +105,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         private readonly IZoneEntryReclaimSessionSink _sessionSink;
         private readonly IServerTickSource _ticks;
         private IZoneReconnectSessionSink _reconnectSession;
+        private IZoneSessionAuthority _sessionAuthority;
         private readonly uint _stallTicks;
         private readonly List<Entering> _entering;
         private readonly Dictionary<uint, EntityID> _acked;
@@ -263,6 +264,18 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         public void SetReconnectSessionSink(IZoneReconnectSessionSink session)
         {
             _reconnectSession = session;
+        }
+
+        /// <summary>
+        /// Registers the session authority (NPC Shop Story 010 D6): when a rebound slot is reverted to its ghost, the ghost's
+        /// connection is granted again, which withdraws the reverted connection's ready flag and ownership. Without one the guard
+        /// chain keeps the reverted connection's state.
+        /// </summary>
+        /// <param name="authority">The authority.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="authority"/> is null.</exception>
+        public void SetSessionAuthority(IZoneSessionAuthority authority)
+        {
+            _sessionAuthority = authority ?? throw new ArgumentNullException(nameof(authority));
         }
 
         /// <summary>
@@ -534,6 +547,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             }
 
             _pool.RevertToGhost(entry.Entity, entry.GhostClientId);
+            _sessionAuthority?.GrantSession(entry.GhostClientId, entry.Entity);
             if (_directory.TryGetCharacterId(entry.ClientId, out CharacterID mapped) && mapped == slot.Character)
             {
                 _directory.Remove(entry.ClientId);

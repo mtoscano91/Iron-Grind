@@ -720,5 +720,56 @@ namespace IronGrind.Tests.EditMode.Gateway
             Assert.AreEqual(1, newClientWarnings, "one warning for the first connection despite two bad handshakes");
             Assert.AreEqual(1, thirdClientWarnings, "a different connection gets its own warning");
         }
+
+        // ----- guard-chain session authority (NPC Shop Story 010 D6) ---------------------------------
+
+        private CrossCuttingRpcGuardChain WireSessionAuthority()
+        {
+            var guardChain = new CrossCuttingRpcGuardChain();
+            var authority = new GuardChainSessionAuthority(guardChain, _wiring.Pool);
+            _wiring.EntryCompletion.SetSessionAuthority(authority);
+            _wiring.Reclamation.SetSessionAuthority(authority);
+            return guardChain;
+        }
+
+        [Test]
+        public void test_token_path_reconnect_moves_guard_chain_authority_to_the_new_client()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WireSessionAuthority();
+            EntityID entity = EnterAckAndGhost();
+            Assert.IsTrue(guardChain.IsLiveOwner(CLIENT, entity), "the fresh entry granted the first client");
+            byte[] rotated = RotateThroughGateway();
+
+            // Act
+            Handshake(NEW_CLIENT, rotated);
+
+            // Assert
+            Assert.IsTrue(guardChain.IsLiveOwner(NEW_CLIENT, entity), "the new connection owns the entity");
+            Assert.IsFalse(guardChain.IsSessionReady(CLIENT), "the replaced connection is no longer session-ready");
+        }
+
+        [Test]
+        public void test_token_path_reconnect_stall_revert_gives_guard_chain_authority_back_to_the_ghost_client()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WireSessionAuthority();
+            EntityID entity = EnterAckAndGhost();
+            Handshake(NEW_CLIENT, RotateThroughGateway());
+            Assert.IsTrue(guardChain.IsLiveOwner(NEW_CLIENT, entity));
+
+            // Act: no ack from the new client; the stall timer reverts the slot to the ghost
+            for (uint i = 0; i < _wiring.Reclamation.StallTicks + 2u; i++)
+            {
+                RunTick();
+            }
+
+            // Assert
+            Assert.IsTrue(_wiring.Pool.TryGetPlayer(entity, out ZonePlayerSlot slot));
+            Assert.AreEqual(CLIENT, slot.ClientId, "precondition: the slot was reverted to the ghost");
+            Assert.IsTrue(guardChain.TryGetEntityOwner(entity, out uint owner));
+            Assert.AreEqual(CLIENT, owner, "ownership is back with the ghost's connection");
+            Assert.IsFalse(guardChain.IsSessionReady(NEW_CLIENT), "the reverted connection keeps no ready flag");
+        }
     }
 }

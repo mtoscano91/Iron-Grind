@@ -49,6 +49,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         private readonly ZoneTickRoster _roster;
         private readonly byte[] _joinedBody = new byte[PlayerJoinedZone.MaxBodySize];
         private IZonePlayerEntryListener _entryListener;
+        private IZoneSessionAuthority _sessionAuthority;
 
         /// <summary>Creates the continuation for one zone.</summary>
         /// <param name="zone">The zone this process hosts; not <see cref="ZoneID.Invalid"/>.</param>
@@ -99,6 +100,24 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             _entryListener = listener;
         }
 
+        /// <summary>
+        /// Registers the session authority (NPC Shop Story 010 D6), called at step 7 right after <c>SessionReady</c>
+        /// and the cooldown snapshot, on admission and on token reconnect (the grant itself withdraws the replaced client's
+        /// ready flag). Set once. Without one, no authority is granted.
+        /// </summary>
+        /// <param name="authority">The authority.</param>
+        /// <exception cref="ArgumentNullException"><paramref name="authority"/> is null.</exception>
+        /// <exception cref="InvalidOperationException">An authority is already set.</exception>
+        public void SetSessionAuthority(IZoneSessionAuthority authority)
+        {
+            if (authority == null)
+                throw new ArgumentNullException(nameof(authority));
+            if (_sessionAuthority != null)
+                throw new InvalidOperationException($"{LOG_PREFIX} the session authority is already set.");
+
+            _sessionAuthority = authority;
+        }
+
         /// <inheritdoc/>
         /// <remarks>Never throws: an exception is logged as an error and the remaining steps are skipped.</remarks>
         public void OnPlayerAdmitted(uint clientId, byte slot, EntityID entityId)
@@ -119,6 +138,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
 
                 _responder.SendSessionReady(clientId);
                 _responder.SendSkillCooldownSnapshot(clientId, entityId);
+                _sessionAuthority?.GrantSession(clientId, entityId);
 
                 if (_party.TryGetFormalParty(player.Character, out PartyID party))
                 {
@@ -170,6 +190,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
 
                 _responder.SendSessionReady(clientId);
                 _responder.SendSkillCooldownSnapshot(clientId, entityId);
+                _sessionAuthority?.GrantSession(clientId, entityId);
                 return true;
             }
             catch (Exception ex)

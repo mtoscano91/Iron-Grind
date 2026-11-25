@@ -3,7 +3,7 @@
 > **Layer**: Feature
 > **GDD**: design/gdd/npc-shop.md
 > **Architecture Module**: NPC Shop (`architecture.md` layer map, Feature), `src/ServerLogic/` (ADR-012)
-> **Status**: In Progress
+> **Status**: Complete (2026-11-25)
 > **Stories**: 10 created 2026-11-19 — see Stories
 > **Manifest Version**: 2026-11-06
 
@@ -102,8 +102,8 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | 007 | [Buy failure and refund paths](story-007-buy-failure-and-refund-paths.md) | Integration | Complete | ADR-001 A2 |
 | 008 | [Reconnect purchase refunds](story-008-reconnect-purchase-refunds.md) | Integration | Complete (2026-11-25) | ADR-001 A2, ADR-011 |
 | 009 | [Zone composition wiring](story-009-zone-composition-wiring.md) | Integration | Complete (2026-11-25) | ADR-014 |
-| 010 | [End-to-end buy and sell](story-010-end-to-end-buy-and-sell.md) | Integration | Ready (after Currency Story 008) | ADR-014, ADR-001 |
+| 010 | [End-to-end buy and sell](story-010-end-to-end-buy-and-sell.md) | Integration | Complete (2026-11-25) | ADR-014, ADR-001 |
 
 ## Next Step
 
-Stories 001 (2026-11-20), 003, 002, 004, 005, 006, 007 (2026-11-23), 008 and 009 (2026-11-25) Complete. Story 009 wired the shop into the zone (catalog at S2, the four requests, session-end listener, shop-backed in-flight query for the reconciler; the Story 008 release gate is met). Story 010 readiness 2026-11-25: NEEDS WORK → user "A, apply the other fixes too": nothing sends `GoldSyncEvent` to clients (Currency Story 005 left the transport open), so new Currency Story 008 (GoldSyncEvent outbound delivery, MCR-4 forced delivery deferred) comes first; Story 010 rewritten (real admission path with the in-memory store, real items and catalog, production town-hub query over a test definition, AC-5 exact refund assertions, bystander AC, expected log lines; 4 h → 6 h). Next: `/dev-story production/epics/currency-system/story-008-goldsyncevent-outbound-delivery.md`, then Story 010.
+All 10 stories Complete (Story 010 on 2026-11-25; Currency Story 008 delivered `GoldSyncEvent` first). Story 010 found that nothing in production granted guard-chain ownership or SessionReady to admitted players, so every entity request was dropped; fixed in that story (D6, `GuardChainSessionAuthority`). Epic complete: server only — the shop UI belongs to the presentation epics.

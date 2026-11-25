@@ -7,6 +7,7 @@ using IronGrind.Currency;
 using IronGrind.LootTableSystem;
 using IronGrind.Networking;
 using IronGrind.ServerLogic.ZoneInstancing;
+using IronGrind.ServerLogic.ZoneServer;
 using IronGrind.Tests.EditMode.Networking;
 using NUnit.Framework;
 using UnityEngine;
@@ -621,6 +622,140 @@ namespace IronGrind.Tests.EditMode.Integration.ZoneInstancing
                 _responder, null, _state, _outbox, _roster));
             Assert.Throws<ArgumentNullException>(() => new ZoneTickRoster(null, new FakeTicks()));
             Assert.Throws<ArgumentNullException>(() => new ZoneTickRoster(_pool, null));
+        }
+
+        // ----- session authority (NPC Shop Story 010 finding: admission never granted guard-chain authority) -----------
+
+        private CrossCuttingRpcGuardChain WithSessionAuthority(out GuardChainSessionAuthority authority)
+        {
+            var guardChain = new CrossCuttingRpcGuardChain();
+            authority = new GuardChainSessionAuthority(guardChain, _pool);
+            _completion.SetSessionAuthority(authority);
+            return guardChain;
+        }
+
+        [Test]
+        public void test_session_authority_admission_grants_the_joiner_ownership_and_session_ready()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WithSessionAuthority(out _);
+
+            // Act
+            EntityID id = Admit(JOINER_CLIENT);
+
+            // Assert
+            Assert.IsTrue(guardChain.IsLiveOwner(JOINER_CLIENT, id), "the joiner owns its entity and is session-ready");
+            Assert.IsFalse(guardChain.IsLiveOwner(EXISTING_CLIENT, id), "no other client owns it");
+        }
+
+        [Test]
+        public void test_session_authority_reconnect_moves_authority_to_the_new_client_and_revokes_the_old_one()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WithSessionAuthority(out _);
+            EntityID id = Allocate(JOINER_CLIENT, JOINER_NAME, JOINER_LEVEL, true, out byte slot, out _);
+            _completion.OnPlayerAdmitted(JOINER_CLIENT, slot, id);
+            Assert.IsTrue(_pool.RebindClient(id, THIRD_CLIENT));
+
+            // Act
+            bool reconnected = _completion.OnPlayerReconnected(THIRD_CLIENT, slot, id);
+
+            // Assert
+            Assert.IsTrue(reconnected);
+            Assert.IsTrue(guardChain.IsLiveOwner(THIRD_CLIENT, id), "the new connection owns the entity");
+            Assert.IsFalse(guardChain.IsSessionReady(JOINER_CLIENT), "the replaced connection is no longer session-ready");
+        }
+
+        [Test]
+        public void test_session_authority_reconnect_revokes_the_old_client_even_without_its_directory_mapping()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WithSessionAuthority(out _);
+            EntityID id = Allocate(JOINER_CLIENT, JOINER_NAME, JOINER_LEVEL, true, out byte slot, out _);
+            _completion.OnPlayerAdmitted(JOINER_CLIENT, slot, id);
+            _directory.Remove(JOINER_CLIENT);
+            Assert.IsTrue(_pool.RebindClient(id, THIRD_CLIENT));
+
+            // Act
+            Assert.IsTrue(_completion.OnPlayerReconnected(THIRD_CLIENT, slot, id));
+
+            // Assert
+            Assert.IsTrue(guardChain.IsLiveOwner(THIRD_CLIENT, id));
+            Assert.IsFalse(guardChain.IsSessionReady(JOINER_CLIENT), "revoked from the guard chain's own owner record");
+        }
+
+        [Test]
+        public void test_session_authority_grant_to_the_same_client_twice_keeps_it_ready()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WithSessionAuthority(out GuardChainSessionAuthority authority);
+            EntityID id = Admit(JOINER_CLIENT);
+
+            // Act
+            authority.GrantSession(JOINER_CLIENT, id);
+
+            // Assert
+            Assert.IsTrue(guardChain.IsLiveOwner(JOINER_CLIENT, id));
+        }
+
+        [Test]
+        public void test_session_authority_slot_release_removes_ownership_and_session_ready()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WithSessionAuthority(out GuardChainSessionAuthority authority);
+            _pool.SetReleaseListener(authority);
+            EntityID id = Admit(JOINER_CLIENT);
+
+            // Act
+            Assert.IsTrue(_pool.ReleasePlayer(id));
+
+            // Assert
+            Assert.IsFalse(guardChain.IsLiveOwner(JOINER_CLIENT, id));
+            Assert.IsFalse(guardChain.IsSessionReady(JOINER_CLIENT));
+        }
+
+        [Test]
+        public void test_session_authority_release_of_an_unknown_entity_changes_nothing()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WithSessionAuthority(out GuardChainSessionAuthority authority);
+            EntityID id = Admit(JOINER_CLIENT);
+
+            // Act
+            authority.BeforeRelease(new EntityID(9999u));
+
+            // Assert
+            Assert.IsTrue(guardChain.IsLiveOwner(JOINER_CLIENT, id));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void test_session_authority_is_not_granted_when_an_earlier_entry_step_throws()
+        {
+            // Arrange
+            CrossCuttingRpcGuardChain guardChain = WithSessionAuthority(out _);
+            _responder.ThrowOnSessionReady = true;
+            LogAssert.Expect(LogType.Error, Rx(@"\[ZoneEntryCompletion\]"));
+
+            // Act
+            EntityID id = Admit(JOINER_CLIENT);
+
+            // Assert
+            Assert.IsFalse(guardChain.IsLiveOwner(JOINER_CLIENT, id));
+            Assert.IsFalse(guardChain.IsSessionReady(JOINER_CLIENT));
+        }
+
+        [Test]
+        public void test_session_authority_set_rejects_null_and_a_second_authority()
+        {
+            // Arrange
+            WithSessionAuthority(out GuardChainSessionAuthority authority);
+
+            // Act / Assert
+            Assert.Throws<ArgumentNullException>(() => _completion.SetSessionAuthority(null));
+            Assert.Throws<InvalidOperationException>(() => _completion.SetSessionAuthority(authority));
+            Assert.Throws<ArgumentNullException>(() => new GuardChainSessionAuthority(null, _pool));
+            Assert.Throws<ArgumentNullException>(() => new GuardChainSessionAuthority(new CrossCuttingRpcGuardChain(), null));
         }
     }
 }

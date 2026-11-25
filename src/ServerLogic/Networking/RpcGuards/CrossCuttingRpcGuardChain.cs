@@ -165,6 +165,15 @@ namespace IronGrind.Networking
             return _entityOwners.Remove(entityId);
         }
 
+        /// <summary>Returns the client registered as owner of <paramref name="entityId"/>, if any. Writes and logs nothing.</summary>
+        /// <param name="entityId">The entity to look up.</param>
+        /// <param name="clientId">The owning client, or 0 when unregistered.</param>
+        /// <returns><see langword="true"/> if <paramref name="entityId"/> is registered.</returns>
+        public bool TryGetEntityOwner(EntityID entityId, out uint clientId)
+        {
+            return _entityOwners.TryGetValue(entityId, out clientId);
+        }
+
         /// <summary>
         /// Marks <paramref name="clientId"/> as having received <c>SessionReady</c> (Cross-Cutting
         /// Constraint 2). Consumer-only method — this story does not own <c>SessionReady</c>'s real

@@ -753,6 +753,9 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// </summary>
         internal CrossCuttingRpcGuardChain GuardChain { get; private set; }
 
+        /// <summary>Grants and removes guard-chain authority over player entities from the zone lifecycle (NPC Shop Story 010); null before S5.</summary>
+        internal GuardChainSessionAuthority SessionAuthority { get; private set; }
+
         /// <summary>The zone's Status Effects service, built at S5 (Story 009); null before S5.</summary>
         internal StatusEffectsService StatusEffects { get; private set; }
 
@@ -2288,13 +2291,18 @@ namespace IronGrind.ServerLogic.ZoneServer
                     movement, new SkillSpawnEntryListener(skill, _owner.ZoneLeveling), _partyEntryListener));
                 // Death and Respawn (Story 008): resets the slot's death state; before Combat, which stays last.
                 // NPC Shop Story 009 D6: the slot release is the session end of the NPC session, cache and shop.
+                // NPC Shop Story 010 D6: admission, reconnect and a reverted reconnect grant guard-chain ownership and SessionReady; release removes them.
+                var sessionAuthority = new GuardChainSessionAuthority(_owner.GuardChain, wiring.Pool);
+                wiring.EntryCompletion.SetSessionAuthority(sessionAuthority);
+                wiring.Reclamation.SetSessionAuthority(sessionAuthority);
+                _owner.SessionAuthority = sessionAuthority;
                 IZoneSlotReleaseListener releaseListeners = deathAndRespawn == null
                     ? new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), _partyReleaseListener,
-                        shopReleaseListener, _owner.AutoAttackCombat)
+                        shopReleaseListener, sessionAuthority, _owner.AutoAttackCombat)
                     : new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), deathAndRespawn, _partyReleaseListener,
-                        shopReleaseListener, _owner.AutoAttackCombat);
+                        shopReleaseListener, sessionAuthority, _owner.AutoAttackCombat);
                 wiring.Pool.SetReleaseListener(releaseListeners);
                 var cycleBroadcast = new CycleTimerBroadcastStep(_owner.AutoAttackCombat, wiring.Pool, sendSeam, outbox);
                 Observe(nameof(CycleTimerBroadcastStep));
