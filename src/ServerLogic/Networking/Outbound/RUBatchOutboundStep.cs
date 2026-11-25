@@ -22,10 +22,15 @@ namespace IronGrind.Networking
     /// <b>Damage events.</b> <see cref="EnqueueDamageEvent"/> keeps up to <see cref="RU_MAX_PENDING_MESSAGES"/> events per
     /// client in a pre-reserved list; <see cref="RUBatchWriter.Write"/> writes them first and applies its own intraclass
     /// cap (oldest dropped, one warning). Beyond the list bound an event is dropped with the once-per-tick warning.
+    /// <see cref="EnqueueGoldSyncEvent"/> (Currency Story 008) works the same way for <see cref="GoldSyncEvent"/>: up to
+    /// <see cref="RU_MAX_PENDING_MESSAGES"/> per client per tick, written in call order in the writer's GoldSyncEvent slot.
+    /// That bound is larger than one batch holds: the batch body is <see cref="RUBatchWriter.MAX_MESSAGE_BODY_BYTES"/> bytes and
+    /// a gold sub-message 17, so above about 29 for one client in one tick the writer evicts the whole GoldSyncEvent category
+    /// (eviction is atomic per category) and logs its overflow. MCR-4 forced delivery is not implemented (Currency Story 008 D5).
     /// </para>
     /// <para>
     /// <b>Never throws.</b> <see cref="Enqueue"/> refuses <see cref="RUBatchCategory.DamageEvent"/> (use
-    /// <see cref="EnqueueDamageEvent"/>), <see cref="RUBatchCategory.GoldSyncEvent"/>, an out-of-range category and a body over
+    /// <see cref="EnqueueDamageEvent"/>), <see cref="RUBatchCategory.GoldSyncEvent"/> (use <see cref="EnqueueGoldSyncEvent"/>), an out-of-range category and a body over
     /// <see cref="RUBatchWriter.MaxSingleOpaqueSubMessagePayloadBytes"/> with one error, so <see cref="RUBatchWriter.Write"/>
     /// cannot throw on the flush. A client unknown to the outbox is dropped silently (a ghost player is routine).
     /// An empty state pool, a full entry table or a full arena drops the message with at most one warning per tick
@@ -51,7 +56,7 @@ namespace IronGrind.Networking
     /// step.Flush(currentTick);   // after the outbox flush, once per tick
     /// </code>
     /// </example>
-    public sealed class RUBatchOutboundStep : IRUBatchCollector, IZoneOutboundStep
+    public sealed class RUBatchOutboundStep : IRUBatchCollector, IGoldSyncEventCollector, IZoneOutboundStep
     {
         /// <summary>Most body bytes one client may have pending at once (a structural wire limit).</summary>
         public const int RU_ARENA_BYTES = 4096;
@@ -66,6 +71,7 @@ namespace IronGrind.Networking
             public readonly byte[] Arena = new byte[RU_ARENA_BYTES];
             public readonly List<PendingSubMessage> Pending = new List<PendingSubMessage>(RU_MAX_PENDING_MESSAGES);
             public readonly List<DamageEvent> DamageEvents = new List<DamageEvent>(RU_MAX_PENDING_MESSAGES);
+            public readonly List<GoldSyncEvent> GoldSyncEvents = new List<GoldSyncEvent>(RU_MAX_PENDING_MESSAGES);
             public readonly ClientBufferSet Buffers = new ClientBufferSet();
             public int Tail;
             public uint ClientId;
@@ -150,6 +156,7 @@ namespace IronGrind.Networking
                     State state = _active[i];
                     state.Pending.Clear();
                     state.DamageEvents.Clear();
+                    state.GoldSyncEvents.Clear();
                     state.Tail = 0;
                     _free[_freeCount] = state;
                     _freeCount++;
@@ -172,7 +179,7 @@ namespace IronGrind.Networking
             {
                 uint sequence = counter.IssueNext();
                 byte[] buffer = state.Buffers.RUBatchBuffer;
-                int bytes = RUBatchWriter.Write(new Span<byte>(buffer), sequence, currentTick, state.DamageEvents, null, state.Pending, state.ClientId);
+                int bytes = RUBatchWriter.Write(new Span<byte>(buffer), sequence, currentTick, state.DamageEvents, state.GoldSyncEvents, state.Pending, state.ClientId);
                 _seam.Send(state.ClientId, new ReadOnlySpan<byte>(buffer, 0, bytes), NetworkChannel.ReliableUnordered);
             }
             catch (Exception ex)
@@ -259,6 +266,42 @@ namespace IronGrind.Networking
                 }
 
                 state.DamageEvents.Add(damageEvent);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{LOG_PREFIX} EnqueueThrew: clientId={clientId} - {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        /// <inheritdoc />
+        public void EnqueueGoldSyncEvent(uint clientId, in GoldSyncEvent goldSyncEvent)
+        {
+            try
+            {
+                if (_flushing)
+                {
+                    Debug.LogError($"{LOG_PREFIX} EnqueueDuringFlush: clientId={clientId} - GoldSyncEvent not queued.");
+                    return;
+                }
+
+                if (!_outbox.TryGetSequenceCounter(clientId, out _))
+                {
+                    return;
+                }
+
+                State state = AcquireState(clientId, GoldSyncEvent.MessageTypeId);
+                if (state == null)
+                {
+                    return;
+                }
+
+                if (state.GoldSyncEvents.Count >= RU_MAX_PENDING_MESSAGES)
+                {
+                    WarnFull(clientId, GoldSyncEvent.MessageTypeId, "gold sync table full");
+                    return;
+                }
+
+                state.GoldSyncEvents.Add(goldSyncEvent);
             }
             catch (Exception ex)
             {

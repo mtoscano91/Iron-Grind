@@ -722,6 +722,9 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The zone's per-tick R-U batch step, built at S5 (Hit Detection Story 003); null before S5.</summary>
         internal RUBatchOutboundStep RUBatch { get; private set; }
 
+        /// <summary>The gold-sync sink subscribed to the zone currency (Currency Story 008); null before S5.</summary>
+        internal GoldSyncOutbound GoldSyncOutbound { get; private set; }
+
         /// <summary>The zone's hit result emitter, built at S5 right after the R-U batch step (Hit Detection Story 004); null before S5.</summary>
         internal HitResultEmitter HitResultEmitter { get; private set; }
 
@@ -2252,6 +2255,10 @@ namespace IronGrind.ServerLogic.ZoneServer
                 var ruBatch = new RUBatchOutboundStep(sendSeam, outbox, wiring.Pool.MaxPlayers);
                 Observe(nameof(RUBatchOutboundStep));
                 _owner.RUBatch = ruBatch;
+                // Currency Story 008: every successful gold mutation goes to the owning client in its next R-U batch.
+                var goldSync = new GoldSyncOutbound(wiring.Pool, ruBatch);
+                _owner.ZoneCurrency.OnGoldSync += goldSync.OnGoldSync;
+                _owner.GoldSyncOutbound = goldSync;
                 _owner.HitResultEmitter = new HitResultEmitter(wiring.Pool, ruBatch, _tickLoop);
                 Observe(nameof(HitResultEmitter));
 
