@@ -49,6 +49,7 @@ This epic is complete when:
 | 005 | GoldSyncEvent Emission | Logic | Complete | ADR-010 |
 | 006 | TransferGold Stub & Compensating Refund | Logic | Complete | ADR-001 |
 | 007 | [Move Currency to the Server Assembly (Group G)](story-007-server-assembly-move.md) | Integration | Complete (2026-10-08) | ADR-012 |
+| 008 | [GoldSyncEvent Outbound Delivery](story-008-goldsyncevent-outbound-delivery.md) | Integration | Ready (added 2026-11-25 at NPC Shop Story 010 readiness) | ADR-010, ADR-014 |
 
 Work through stories in order — each story's `Depends on:` field tells you what must be Done before you can start it.
 

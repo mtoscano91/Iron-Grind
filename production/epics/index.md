@@ -8,7 +8,7 @@ Control Manifest Version: 2026-11-06
 |------|-------|--------|-----|---------|--------|
 | [Character Stats](character-stats/EPIC.md) | Foundation | Character Stats | design/gdd/character-stats.md | 8 stories (001-008 Complete) | Complete |
 | [Item Database](item-database/EPIC.md) | Foundation | Item Database | design/gdd/item-database.md | 4 stories (001-004), all Complete | Complete |
-| [Currency System](currency-system/EPIC.md) | Foundation | Currency System | design/gdd/currency-system.md | 6 stories (001-006), all Complete | Complete |
+| [Currency System](currency-system/EPIC.md) | Foundation | Currency System | design/gdd/currency-system.md | 8 stories (001-008), 7 Complete | In Progress (2026-11-25: Story 008 GoldSyncEvent outbound delivery added; MCR-4 forced delivery still to be written) |
 | [Networking Core](networking-core/EPIC.md) | Foundation | Networking Core (+ 10 sub-contracts) | design/gdd/networking-core.md | 45 stories (001-045), all Complete (045, the zone server host and local verification, 2026-10-22); the Linux IL2CPP headless-build engine-risk gate is still open | Stories Complete |
 | [Authentication](authentication/EPIC.md) | Core | Authentication | design/gdd/authentication.md | 17 stories (001-016 Complete; 017 waits for TD-100 and TD-101) | In Progress |
 | [Gateway](gateway/EPIC.md) | Core | Gateway process (routing, zone link, account map, zone launcher) | design/gdd/zone-instancing.md, design/gdd/authentication.md | 12 stories (2026-11-09), all Complete (2026-11-11) | Complete — TD-100, TD-101 open before Authentication Story 017 |
