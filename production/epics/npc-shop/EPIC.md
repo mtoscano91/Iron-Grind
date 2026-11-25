@@ -106,4 +106,4 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 
 ## Next Step
 
-Stories 001 (2026-11-20), 003, 002, 004, 005, 006, 007 (2026-11-23) and 008 (2026-11-25) Complete. Next: `/story-readiness production/epics/npc-shop/story-009-zone-composition-wiring.md` — AC-4 is now the shop-backed `IPurchaseInFlightQuery` (Story 008 D2) and a release gate; Story 008 already wired `PendingPurchaseReconciler` into admission (`ZoneInstancingWiringOptions.ReconcilePurchases` / `PurchaseInFlight`). Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is AC-3.
+Stories 001 (2026-11-20), 003, 002, 004, 005, 006, 007 (2026-11-23) and 008 (2026-11-25) Complete. Story 009 readiness 2026-11-25: NEEDS WORK → fixes applied, READY (Decisions D1–D7: new `ShopPurchasesInFlight` built before `BuildZoneInstancing`; Open / Close registration moves out of `EnhancementInboundRegistration`; `RpcTypeTag.BuyRequest` / `SellRequest`; missing catalog fails S5; one slot-release listener for session end; estimate 4 h → 8 h). Next: `/dev-story production/epics/npc-shop/story-009-zone-composition-wiring.md`.
