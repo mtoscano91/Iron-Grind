@@ -141,7 +141,8 @@ namespace IronGrind.Tests.EditMode.Integration.EnhancementSystem
         {
             var enhancementHandlers = new EnhancementClientRequestHandlers(_service, _outbox, _dedupLookup, _starter);
             var npcHandlers = new NpcInteractionRequestHandlers(_tracker, _outbox);
-            EnhancementInboundRegistration.Register(dispatcher, enhancementHandlers, npcHandlers);
+            EnhancementInboundRegistration.Register(dispatcher, enhancementHandlers);
+            NpcInteractionInboundRegistration.Register(dispatcher, npcHandlers);
         }
 
         private void OpenSession()
@@ -823,7 +824,7 @@ namespace IronGrind.Tests.EditMode.Integration.EnhancementSystem
         }
 
         [Test]
-        public void Register_FiveTypes_AcceptedWithHeldFalseBoundsAndOwnTags()
+        public void Register_EnhancementAndNpcInteraction_FiveTypesAcceptedWithHeldFalseBoundsAndOwnTags()
         {
             // Arrange
             var recorder = new RecordingDispatcher();

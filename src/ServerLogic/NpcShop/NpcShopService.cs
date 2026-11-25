@@ -80,6 +80,7 @@ namespace IronGrind.ServerLogic.NpcShop
         private readonly ITickCompletionQueue _completions;
         private readonly ShopRequestCache _cache;
         private readonly IClientMessageOutbox _outbox;
+        private readonly ShopPurchasesInFlight _inFlight;
         private readonly HashSet<CharacterID> _unknownItemWarned = new HashSet<CharacterID>();
 
         /// <summary>Creates the service over its seams.</summary>
@@ -93,11 +94,15 @@ namespace IronGrind.ServerLogic.NpcShop
         /// <param name="completions">Hands the purchase writes' results back on the tick (ADR-011).</param>
         /// <param name="cache">The request dedup and rate-limit cache (Story 004).</param>
         /// <param name="outbox">Outbound client messages.</param>
+        /// <param name="inFlight">
+        /// The buys still being handled (Story 009 D1): a buy is added just before its first <c>BeginPurchase</c> and
+        /// removed once its last store write ends. The same instance is the reconciler's in-flight query.
+        /// </param>
         /// <exception cref="ArgumentNullException">Any argument is null.</exception>
         public NpcShopService(INpcInteractionSessions sessions, IInventoryService inventory, IItemDatabase items,
             ICurrencyService currency, ICurrencyStateRestore currencyState, ValidatedNpcShopCatalog catalog,
             ICharacterPersistence persistence, ITickCompletionQueue completions, ShopRequestCache cache,
-            IClientMessageOutbox outbox)
+            IClientMessageOutbox outbox, ShopPurchasesInFlight inFlight)
         {
             _sessions = sessions ?? throw new ArgumentNullException(nameof(sessions));
             _inventory = inventory ?? throw new ArgumentNullException(nameof(inventory));
@@ -109,6 +114,7 @@ namespace IronGrind.ServerLogic.NpcShop
             _completions = completions ?? throw new ArgumentNullException(nameof(completions));
             _cache = cache ?? throw new ArgumentNullException(nameof(cache));
             _outbox = outbox ?? throw new ArgumentNullException(nameof(outbox));
+            _inFlight = inFlight ?? throw new ArgumentNullException(nameof(inFlight));
         }
 
         /// <summary>
@@ -409,7 +415,23 @@ namespace IronGrind.ServerLogic.NpcShop
 
             var purchase = new PurchaseInFlight(ticket, context.ClientId, context.CharacterId, request.RequestId,
                 request.ItemId, request.Quantity, totalCost, balance, version);
+            _inFlight.Add(purchase.CharId, purchase.RequestId);
             BeginPurchaseTracked(purchase);
+        }
+
+        /// <summary>
+        /// The buy's last store write ended (Story 009 D1): it leaves the in-flight set, once. From now on a record that
+        /// is still outstanding is the reconciler's to refund at the next reconnect.
+        /// </summary>
+        private void EndInFlight(PurchaseInFlight purchase)
+        {
+            if (purchase.InFlightEnded)
+            {
+                return;
+            }
+
+            purchase.InFlightEnded = true;
+            _inFlight.Remove(purchase.CharId, purchase.RequestId);
         }
 
         /// <summary>
@@ -501,6 +523,7 @@ namespace IronGrind.ServerLogic.NpcShop
                     Debug.LogError($"{LOG_PREFIX} BuyBeginPurchaseThrew: charId={purchase.CharId} requestId={purchase.RequestId} " +
                         $"itemId={purchase.ItemId} totalCost={purchase.TotalCost} exception={exception.GetType().Name} - " +
                         "nothing was queued; refunded in memory, no reply.");
+                    EndInFlight(purchase);
                     Compensate(purchase.CharId, purchase.RequestId, purchase.TotalCost, "BuyBeginPurchaseThrew");
                     throw;
                 }
@@ -569,6 +592,7 @@ namespace IronGrind.ServerLogic.NpcShop
                     $"purchaseId={purchase.PurchaseId} itemId={purchase.ItemId} quantity={purchase.Quantity} " +
                     $"totalCost={purchase.TotalCost} exception={exception} - grant state unknown; the record stays for " +
                     "the next reconnect. RejectedInventoryFull sent.");
+                EndInFlight(purchase);
                 SendRejection(purchase.ClientId, in purchase.Ticket, RejectedInventoryFull.MessageTypeId, purchase.RequestId);
                 return;
             }
@@ -597,6 +621,7 @@ namespace IronGrind.ServerLogic.NpcShop
             Debug.LogError($"{LOG_PREFIX} BuyBeginPurchaseFailed: charId={purchase.CharId} requestId={purchase.RequestId} " +
                 $"itemId={purchase.ItemId} totalCost={purchase.TotalCost} {outcome} - nothing stored; refunded in memory, " +
                 "RejectedInventoryFull sent.");
+            EndInFlight(purchase);
             Compensate(purchase.CharId, purchase.RequestId, purchase.TotalCost, "BuyBeginPurchaseFailed");
             SendRejection(purchase.ClientId, in purchase.Ticket, RejectedInventoryFull.MessageTypeId, purchase.RequestId);
         }
@@ -619,6 +644,7 @@ namespace IronGrind.ServerLogic.NpcShop
                 $"requestId={purchase.RequestId} itemId={purchase.ItemId} totalCost={purchase.TotalCost} " +
                 $"attempts={purchase.BeginAttempts} last={outcome} - gold stays debited; if the record committed the next " +
                 "reconnect refunds it, otherwise remediate by hand. RejectedInventoryFull sent.");
+            EndInFlight(purchase);
             SendRejection(purchase.ClientId, in purchase.Ticket, RejectedInventoryFull.MessageTypeId, purchase.RequestId);
         }
 
@@ -653,7 +679,21 @@ namespace IronGrind.ServerLogic.NpcShop
         /// </summary>
         private void StartRefund(PurchaseInFlight purchase)
         {
-            if (!_currencyState.TryGetState(purchase.CharId, out uint balance, out uint version))
+            uint balance;
+            uint version;
+            bool readable;
+            try
+            {
+                readable = _currencyState.TryGetState(purchase.CharId, out balance, out version);
+            }
+            catch (Exception exception)
+            {
+                // A throw here would otherwise leave the buy in the in-flight set until restart (Story 009 review).
+                OnRefundFailed(purchase, "gold state read threw " + exception.GetType().Name);
+                return;
+            }
+
+            if (!readable)
             {
                 OnRefundFailed(purchase, "gold state unreadable");
                 return;
@@ -722,6 +762,7 @@ namespace IronGrind.ServerLogic.NpcShop
             }
 
             // Store first done (ADR-001 A2): now credit memory, once.
+            EndInFlight(purchase);
             Compensate(purchase.CharId, purchase.RequestId, purchase.TotalCost, "BuyRefund");
             SendRejection(purchase.ClientId, in purchase.Ticket, RejectedInventoryFull.MessageTypeId, purchase.RequestId);
         }
@@ -741,6 +782,7 @@ namespace IronGrind.ServerLogic.NpcShop
                 $"purchaseId={purchase.PurchaseId} totalCost={purchase.TotalCost} attempts={purchase.RefundAttempts} " +
                 $"last={outcome} - memory not credited; the record (if still outstanding) is refunded at the next reconnect. " +
                 "RejectedInventoryFull sent.");
+            EndInFlight(purchase);
             SendRejection(purchase.ClientId, in purchase.Ticket, RejectedInventoryFull.MessageTypeId, purchase.RequestId);
         }
 
@@ -750,6 +792,7 @@ namespace IronGrind.ServerLogic.NpcShop
             Debug.LogError($"{LOG_PREFIX} CRITICAL BuyRefundFailed: charId={purchase.CharId} requestId={purchase.RequestId} " +
                 $"purchaseId={purchase.PurchaseId} totalCost={purchase.TotalCost} {outcome} - memory not credited, the " +
                 "record stays for the next reconnect. RejectedInventoryFull sent.");
+            EndInFlight(purchase);
             SendRejection(purchase.ClientId, in purchase.Ticket, RejectedInventoryFull.MessageTypeId, purchase.RequestId);
         }
 
@@ -764,6 +807,7 @@ namespace IronGrind.ServerLogic.NpcShop
                 $"requestId={purchase.RequestId} purchaseId={purchase.PurchaseId} totalCost={purchase.TotalCost} " +
                 $"attempt={attempt} exception={exception} - the write may still commit; memory not changed. " +
                 "RejectedInventoryFull sent.");
+            EndInFlight(purchase);
             SendRejection(purchase.ClientId, in purchase.Ticket, RejectedInventoryFull.MessageTypeId, purchase.RequestId);
         }
 
@@ -827,6 +871,7 @@ namespace IronGrind.ServerLogic.NpcShop
             cts.Dispose();
             if (result.Status == TickTaskStatus.Completed && result.Value == CharacterSaveResult.Success)
             {
+                EndInFlight(purchase);
                 return;
             }
 
@@ -846,6 +891,7 @@ namespace IronGrind.ServerLogic.NpcShop
 
             // Accepted residual risk (story 006 AC-5): the record stays GoldDebited, so the next reconnect refunds
             // totalCost while the player keeps the item.
+            EndInFlight(purchase);
             Debug.LogError($"{LOG_PREFIX} BuyCompletePurchaseFailed: purchaseId={purchaseId} charId={purchase.CharId} " +
                 $"requestId={purchase.RequestId} itemId={purchase.ItemId} quantity={purchase.Quantity} " +
                 $"totalCost={purchase.TotalCost} attempts={attempt} last={outcome} - the item was granted and the record " +
@@ -888,6 +934,7 @@ namespace IronGrind.ServerLogic.NpcShop
             public int RefundAttempts;
             public uint RefundBalance;
             public uint RefundVersion;
+            public bool InFlightEnded;
 
             public PurchaseInFlight(ShopRequestTicket ticket, uint clientId, CharacterID charId, uint requestId, uint itemId,
                 int quantity, uint totalCost, uint balanceAfter, uint versionAfter)

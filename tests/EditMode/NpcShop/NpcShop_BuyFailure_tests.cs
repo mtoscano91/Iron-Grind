@@ -88,6 +88,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         private StubNpcSessions _sessions;
         private ManualClock _clock;
         private ShopRequestCache _cache;
+        private ShopPurchasesInFlight _inFlight;
         private RecordingClientMessageOutbox _outbox;
         private ScriptedPurchasePersistence _persistence;
         private TickCompletionQueue _completions;
@@ -115,6 +116,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
             _sessions = new StubNpcSessions();
             _clock = new ManualClock();
             _cache = new ShopRequestCache(() => _clock.Now);
+            _inFlight = new ShopPurchasesInFlight();
             _outbox = new RecordingClientMessageOutbox();
             _persistence = new ScriptedPurchasePersistence { AutoBeginPurchaseId = FIRST_PURCHASE_ID };
             _completions = new TickCompletionQueue();
@@ -149,7 +151,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         private NpcShopService CreateService(INpcInteractionSessions sessions, ICharacterPersistence persistence)
         {
             return new NpcShopService(sessions, _inventory, _items, _currency, _goldState, _catalog, persistence,
-                _completions, _cache, _outbox);
+                _completions, _cache, _outbox, _inFlight);
         }
 
         private void Buy(uint requestId, uint itemId, int quantity)
@@ -783,7 +785,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         {
             // Arrange
             _service = new NpcShopService(_sessions, _inventory, _items, _currency, new MissingCurrencyState(), _catalog,
-                _persistence, _completions, _cache, _outbox);
+                _persistence, _completions, _cache, _outbox, _inFlight);
             LogAssert.Expect(LogType.Error, GoldStateMissingError);
 
             // Act
@@ -897,7 +899,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         {
             // Arrange
             _service = new NpcShopService(_sessions, _inventory, _items, _currency, new MissingCurrencyState(), _catalog,
-                _persistence, _completions, _cache, _outbox);
+                _persistence, _completions, _cache, _outbox, _inFlight);
             _currency.AddGoldFailure = GoldMutationError.CharacterNotFound;
             LogAssert.Expect(LogType.Error, GoldStateMissingError);
             LogAssert.Expect(LogType.Error, CompensationFailedError);
@@ -1186,6 +1188,368 @@ namespace IronGrind.Tests.EditMode.NpcShop
             Assert.AreEqual(0, persistence.LoadOutstandingPurchases(Player, CancellationToken.None).Result.Count);
             Assert.AreEqual(RICH, store.FetchAsync(Player, CancellationToken.None).Result.GoldBalance);
             Assert.AreEqual(RICH, Balance);
+        }
+
+        // ---- Story 009 D1: the in-flight set follows the buy until its last store write ----
+
+        private static readonly Regex CompleteFailedError = new Regex("BuyCompletePurchaseFailed");
+
+        private bool InFlight(uint requestId) => _inFlight.IsInFlight(Player, requestId);
+
+        [Test]
+        public void test_buy_in_flight_set_holds_the_buy_until_complete_purchase_succeeds()
+        {
+            // Arrange / Act: the request tick (BeginPurchase tracked, not drained)
+            Buy(200u, HP_SMALL, 1);
+
+            // Assert
+            Assert.IsTrue(InFlight(200u), "in flight from BeginPurchase on");
+
+            // Act: grant, BuyResult and CompletePurchase started; its result not drained yet
+            Drain();
+
+            // Assert
+            Assert.AreEqual(BuyResult.MessageTypeId, _outbox.Messages[0].MessageTypeId, "BuyResult sent");
+            Assert.AreEqual(1, _persistence.Completes.Count);
+            Assert.IsTrue(InFlight(200u), "still in flight while CompletePurchase is pending");
+
+            // Act
+            DrainAll();
+
+            // Assert
+            Assert.IsFalse(InFlight(200u), "removed after CompletePurchase Success");
+            Assert.AreEqual(0, _inFlight.KeyCount);
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_complete_purchase_attempts_run_out()
+        {
+            // Arrange
+            for (int i = 0; i < NpcShopService.COMPLETE_PURCHASE_ATTEMPTS; i++)
+            {
+                _persistence.CompleteResults.Enqueue(CharacterSaveResult.DatabaseError);
+            }
+
+            LogAssert.Expect(LogType.Error, CompleteFailedError);
+
+            // Act
+            Buy(201u, HP_SMALL, 1);
+            DrainAll();
+
+            // Assert
+            Assert.AreEqual(NpcShopService.COMPLETE_PURCHASE_ATTEMPTS, _persistence.Completes.Count);
+            Assert.IsFalse(InFlight(201u), "the outstanding record is the next reconnect's (Story 006 AC-5)");
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_after_a_successful_refund()
+        {
+            // Arrange
+            FillBag();
+
+            // Act
+            Buy(202u, HP_SMALL, 1);
+            Assert.IsTrue(InFlight(202u));
+            DrainAll();
+
+            // Assert
+            AssertOnlyInventoryFull(202u);
+            Assert.IsFalse(InFlight(202u));
+        }
+
+        [TestCase(CharacterSaveResult.DatabaseError)]
+        [TestCase(CharacterSaveResult.CharacterNotFound)]
+        public void test_buy_in_flight_set_removed_after_a_definite_refund_failure(CharacterSaveResult failure)
+        {
+            // Arrange
+            FillBag();
+            _persistence.RefundResults.Enqueue(failure);
+            LogAssert.Expect(LogType.Error, RefundFailedError);
+
+            // Act
+            Buy(203u, HP_SMALL, 1);
+            DrainAll();
+
+            // Assert
+            Assert.IsFalse(InFlight(203u), "the kept record is refunded at the next reconnect");
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_refund_attempts_run_out()
+        {
+            // Arrange
+            FillBag();
+            for (int i = 0; i < NpcShopService.PURCHASE_WRITE_ATTEMPTS; i++)
+            {
+                _persistence.RefundResults.Enqueue(CharacterSaveResult.OutcomeUnknown);
+            }
+
+            for (int i = 1; i < NpcShopService.PURCHASE_WRITE_ATTEMPTS; i++)
+            {
+                LogAssert.Expect(LogType.Warning, RefundRetryWarning);
+            }
+
+            LogAssert.Expect(LogType.Error, RefundExhaustedError);
+
+            // Act
+            Buy(204u, HP_SMALL, 1);
+            DrainAll();
+
+            // Assert
+            Assert.IsFalse(InFlight(204u));
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_after_a_definite_begin_failure()
+        {
+            // Arrange
+            _persistence.AutoBeginPurchaseId = null;
+            Buy(205u, HP_SMALL, 1);
+            LogAssert.Expect(LogType.Error, BeginFailedError);
+            Assert.IsTrue(InFlight(205u));
+
+            // Act
+            _persistence.FinishBegin(0, PendingPurchaseResult.DatabaseError, 0L);
+            DrainAll();
+
+            // Assert
+            Assert.IsFalse(InFlight(205u));
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_held_across_begin_retries_and_removed_when_they_run_out()
+        {
+            // Arrange
+            _persistence.AutoBeginPurchaseId = null;
+            Buy(206u, HP_SMALL, 1);
+            for (int i = 1; i < NpcShopService.PURCHASE_WRITE_ATTEMPTS; i++)
+            {
+                LogAssert.Expect(LogType.Warning, BeginRetryWarning);
+            }
+
+            LogAssert.Expect(LogType.Error, BeginExhaustedError);
+
+            // Act / Assert
+            for (int i = 0; i < NpcShopService.PURCHASE_WRITE_ATTEMPTS; i++)
+            {
+                Assert.IsTrue(InFlight(206u), "in flight during attempt " + (i + 1));
+                _persistence.FinishBegin(i, PendingPurchaseResult.OutcomeUnknown, 0L);
+                Drain();
+            }
+
+            DrainAll();
+            Assert.IsFalse(InFlight(206u));
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_begin_throws_synchronously()
+        {
+            // Arrange
+            _persistence.BeginException = new InvalidOperationException("no write queue");
+            LogAssert.Expect(LogType.Error, BeginThrewError);
+
+            // Act
+            Assert.Throws<InvalidOperationException>(() => Buy(207u, HP_SMALL, 1));
+
+            // Assert
+            Assert.IsFalse(InFlight(207u));
+            Assert.AreEqual(0, _inFlight.KeyCount);
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_the_grant_throws()
+        {
+            // Arrange
+            _inventory.PickupException = new InvalidOperationException("bag corrupted");
+            LogAssert.Expect(LogType.Error, new Regex("CRITICAL BuyGrantThrew: .*requestId=208 "));
+
+            // Act
+            Buy(208u, HP_SMALL, 1);
+            DrainAll();
+
+            // Assert
+            Assert.IsFalse(InFlight(208u), "the record stays for the next reconnect");
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_two_buys_with_one_request_id_stay_until_both_end()
+        {
+            // Arrange: the client's counter restarts on a new open, so a second buy can reuse request 209
+            _persistence.AutoBeginPurchaseId = null;
+            Buy(209u, HP_SMALL, 1);
+            _cache.ClearCharacter(Player);
+            Buy(209u, HP_SMALL, 1);
+            Assert.AreEqual(2, _persistence.Begins.Count, "two buys started");
+
+            // Act: the first ends
+            _persistence.FinishBegin(0, PendingPurchaseResult.Success, FIRST_PURCHASE_ID);
+            Drain(); // grant, BuyResult, CompletePurchase started
+            Drain(); // CompletePurchase done; the second begin is still pending
+
+            // Assert
+            Assert.IsTrue(InFlight(209u), "the second buy is still in flight");
+
+            // Act: the second ends
+            _persistence.FinishBegin(1, PendingPurchaseResult.Success, FIRST_PURCHASE_ID + 1);
+            DrainAll();
+
+            // Assert
+            Assert.IsFalse(InFlight(209u));
+            Assert.AreEqual(0, _inFlight.KeyCount);
+        }
+
+        // ---- Story 009 review: untracked writes, the refund-time read, a buy ended twice ----
+
+        private static readonly Regex UntrackedError = new Regex("CRITICAL BuyPurchaseWriteUntracked");
+
+        /// <summary>
+        /// The service's completion queue: forwards to the fixture's queue, except that the listed <c>Track</c> calls
+        /// (1-based) throw; with <see cref="RegisterBeforeThrow"/> the call is tracked first, so its callback still runs.
+        /// </summary>
+        private sealed class ScriptedTrackQueue : ITickCompletionQueue
+        {
+            private readonly ITickCompletionQueue _inner;
+            private int _calls;
+
+            public ScriptedTrackQueue(ITickCompletionQueue inner)
+            {
+                _inner = inner;
+            }
+
+            public readonly HashSet<int> ThrowOnCalls = new HashSet<int>();
+
+            public bool RegisterBeforeThrow;
+
+            public int InFlightCount => _inner.InFlightCount;
+
+            public void Track<T>(System.Threading.Tasks.Task<T> task, CancellationTokenSource cancellation,
+                Action<TickTaskResult<T>> onCompletedOnTick)
+            {
+                _calls++;
+                if (!ThrowOnCalls.Contains(_calls))
+                {
+                    _inner.Track(task, cancellation, onCompletedOnTick);
+                    return;
+                }
+
+                if (RegisterBeforeThrow)
+                {
+                    _inner.Track(task, cancellation, onCompletedOnTick);
+                }
+
+                throw new InvalidOperationException("scripted Track failure");
+            }
+
+            public void Drain(uint currentTick) => _inner.Drain(currentTick);
+
+            public void DrainOnShutdown(TimeSpan timeout) => _inner.DrainOnShutdown(timeout);
+        }
+
+        private ScriptedTrackQueue UseScriptedQueue()
+        {
+            var queue = new ScriptedTrackQueue(_completions);
+            _service = new NpcShopService(_sessions, _inventory, _items, _currency, _goldState, _catalog, _persistence,
+                queue, _cache, _outbox, _inFlight);
+            return queue;
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_begin_purchase_is_untracked()
+        {
+            // Arrange
+            ScriptedTrackQueue queue = UseScriptedQueue();
+            queue.ThrowOnCalls.Add(1);
+            LogAssert.Expect(LogType.Error, UntrackedError);
+
+            // Act
+            Buy(210u, HP_SMALL, 1);
+
+            // Assert
+            Assert.IsFalse(InFlight(210u), "the write may still commit; the next reconnect owns the record");
+            AssertOnlyInventoryFull(210u);
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_refund_purchase_is_untracked()
+        {
+            // Arrange
+            FillBag();
+            ScriptedTrackQueue queue = UseScriptedQueue();
+            queue.ThrowOnCalls.Add(2); // 1 = BeginPurchase, 2 = RefundPurchase
+            LogAssert.Expect(LogType.Error, UntrackedError);
+
+            // Act
+            Buy(211u, HP_SMALL, 1);
+            DrainAll();
+
+            // Assert
+            Assert.AreEqual(1, _persistence.Refunds.Count);
+            Assert.IsFalse(InFlight(211u));
+            AssertOnlyInventoryFull(211u);
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_complete_purchase_cannot_be_tracked()
+        {
+            // Arrange
+            ScriptedTrackQueue queue = UseScriptedQueue();
+            queue.ThrowOnCalls.Add(2); // both CompletePurchase attempts
+            queue.ThrowOnCalls.Add(3);
+            LogAssert.Expect(LogType.Error, CompleteFailedError);
+
+            // Act
+            Buy(212u, HP_SMALL, 1);
+            DrainAll();
+
+            // Assert
+            Assert.AreEqual(BuyResult.MessageTypeId, _outbox.Messages[0].MessageTypeId, "granted and answered");
+            Assert.AreEqual(NpcShopService.COMPLETE_PURCHASE_ATTEMPTS, _persistence.Completes.Count);
+            Assert.IsFalse(InFlight(212u));
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_removed_when_the_refund_time_gold_read_throws()
+        {
+            // Arrange
+            FillBag();
+            Buy(213u, HP_SMALL, 1); // the request-tick read succeeds
+            _goldState.ThrowOnRead = new InvalidOperationException("currency broke");
+            LogAssert.Expect(LogType.Error, new Regex(
+                @"CRITICAL BuyRefundFailed: .*requestId=213 .*gold state read threw InvalidOperationException"));
+
+            // Act
+            Assert.DoesNotThrow(DrainAll);
+
+            // Assert
+            Assert.AreEqual(0, _persistence.Refunds.Count, "no refund write without the frozen values");
+            Assert.IsFalse(InFlight(213u), "the key does not leak");
+            AssertOnlyInventoryFull(213u);
+        }
+
+        [Test]
+        public void test_buy_in_flight_set_a_buy_ended_twice_does_not_remove_another_buy_with_its_key()
+        {
+            // Arrange: buy 1's BeginPurchase is tracked and then Track throws (untracked: ended once), so its late
+            // callback still runs and reaches CompletePurchase (a second end). Buy 2 reuses the request id.
+            _persistence.AutoBeginPurchaseId = null;
+            ScriptedTrackQueue queue = UseScriptedQueue();
+            queue.ThrowOnCalls.Add(1);
+            queue.RegisterBeforeThrow = true;
+            LogAssert.Expect(LogType.Error, UntrackedError);
+            Buy(214u, HP_SMALL, 1);
+            Assert.IsFalse(InFlight(214u), "buy 1 ended at the untracked write");
+            _cache.ClearCharacter(Player);
+            Buy(214u, HP_SMALL, 1);
+            Assert.IsTrue(InFlight(214u), "buy 2 in flight");
+
+            // Act: buy 1's late BeginPurchase result, grant and CompletePurchase
+            _persistence.FinishBegin(0, PendingPurchaseResult.Success, FIRST_PURCHASE_ID);
+            Drain();
+            Drain();
+
+            // Assert
+            Assert.AreEqual(1, _persistence.Completes.Count, "buy 1 reached CompletePurchase");
+            Assert.IsTrue(InFlight(214u), "buy 1's second end must not remove buy 2");
         }
     }
 }

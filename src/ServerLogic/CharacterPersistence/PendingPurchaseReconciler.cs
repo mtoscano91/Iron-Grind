@@ -78,6 +78,9 @@ namespace IronGrind.CharacterPersistence
             _inFlight = inFlight ?? NoPurchaseInFlight.Instance;
         }
 
+        /// <summary>The in-flight query in use (test seam: NPC Shop Story 009 checks the composed one).</summary>
+        internal IPurchaseInFlightQuery InFlightQuery => _inFlight;
+
         /// <summary>Number of characters with a run in progress.</summary>
         public int RunningCount => _running.Count;
 

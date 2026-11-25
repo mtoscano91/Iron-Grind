@@ -253,6 +253,60 @@ namespace IronGrind.Tests.EditMode.Networking
                 EditorSceneManager.CloseScene(scene, true);
             }
         }
+
+        // ---------------------------------------------------------------- NPC Shop Story 009: the shop catalog
+
+        private const string SHOP_CATALOG_PATH = "Assets/data/Shop/NpcShopCatalog.asset";
+
+        [Test]
+        public void test_server_scene_host_shop_catalog_is_the_catalog_asset()
+        {
+            var expected = AssetDatabase.LoadAssetAtPath<IronGrind.ServerLogic.NpcShop.NpcShopCatalog>(SHOP_CATALOG_PATH);
+            Assert.IsNotNull(expected, SHOP_CATALOG_PATH);
+
+            Scene scene = EditorSceneManager.OpenScene(SERVER_SCENE_PATH, OpenSceneMode.Additive);
+            try
+            {
+                ZoneServerHost host = null;
+                foreach (GameObject root in scene.GetRootGameObjects())
+                {
+                    host = host != null ? host : root.GetComponentInChildren<ZoneServerHost>(true);
+                }
+
+                Assert.IsNotNull(host, "ZoneServerHost in " + SERVER_SCENE_PATH);
+                SerializedProperty property = new SerializedObject(host).FindProperty("_shopCatalog");
+                Assert.IsNotNull(property, "_shopCatalog");
+                Assert.AreSame(expected, property.objectReferenceValue);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [Test]
+        public void test_class_skill_loader_forwards_the_shop_catalog_of_the_production_chain()
+        {
+            var catalog = AssetDatabase.LoadAssetAtPath<IronGrind.ServerLogic.NpcShop.NpcShopCatalog>(SHOP_CATALOG_PATH);
+            var shop = new ZoneShopCatalogLoader(catalog, new ZoneItemDataLoader(_fixture.Items, null));
+            var loader = new ZoneClassSkillDataLoader(RealSkills(), RealClasses(), shop);
+
+            Assert.IsTrue(loader.LoadAndValidate());
+
+            Assert.IsNotNull(shop.LoadedShopCatalog);
+            Assert.AreSame(shop.LoadedShopCatalog, loader.LoadedShopCatalog);
+            Assert.AreSame(shop.LoadedItemDatabase, loader.LoadedItemDatabase, "the item database still reaches S5");
+        }
+
+        [Test]
+        public void test_class_skill_loader_without_a_shop_rest_loader_has_no_shop_catalog()
+        {
+            var loader = new ZoneClassSkillDataLoader(RealSkills(), RealClasses(), new ZoneItemDataLoader(_fixture.Items, null));
+
+            Assert.IsTrue(loader.LoadAndValidate());
+
+            Assert.IsNull(loader.LoadedShopCatalog);
+        }
     }
 }
 #endif

@@ -183,6 +183,8 @@ namespace IronGrind.Tests.EditMode.Networking
             Comp.ItemDatabaseOverride = EmptyItemDatabase();
             // Enemy AI Story 013: S5 fails without a mob registry, and the recording S2 loaders give none.
             Comp.MobRegistryOverride = EnemyAICompositionFixtures.Registry();
+            // NPC Shop Story 009 D5: S5 fails without a shop catalog, and the recording S2 loaders give none.
+            Comp.NpcShopCatalogOverride = IronGrind.Tests.EditMode.NpcShop.NpcShopTestCatalog.Empty();
             if (realWarmUpAndListener)
             {
                 return;
@@ -230,11 +232,12 @@ namespace IronGrind.Tests.EditMode.Networking
             // Story 019: the real Inventory and Equipment between Character Stats and the store.
             // Story 020: the write queue and the zone locator between the store and Persistence.
             // Party System Story 011: the party registry before Zone Instancing (the wiring takes its presence), the party tick step after Skill.
+            // NPC Shop Story 009: the shop service after the party tick step.
             "TickCompletionQueue", "ServerTickLoop", "CharacterStats", "InventoryService", "EquipmentService", "NpgsqlCharacterRecordStore", "CharacterWriteQueue", "ZoneServerCharacterZoneLocator", "CharacterPersistenceService",
             "CrossZoneRelayAllowlist", "CrossZoneRelayOrigin", "CrossZoneRelayInbox", "CrossZoneRelayReceiver",
             "NpgsqlRelayPublisher", "CrossCuttingRpcGuardChain", "CharacterMutationGate", "InboundRequestDispatcher",
             "ClientMessageOutbox", "PartyRegistry", "ZoneInstancingWiring", "StatusEffectsService",
-            "MovementIntentBuffer", "MovementService", "RUBatchOutboundStep", "HitResultEmitter", "AutoAttackCombatSystem", "SkillSystemService", "PartyTickStep", "CycleTimerBroadcastStep", "PositionBroadcastStep", "ServerWideBroadcaster", "ZoneClientRelayHandler", "ZoneSimulationStep",
+            "MovementIntentBuffer", "MovementService", "RUBatchOutboundStep", "HitResultEmitter", "AutoAttackCombatSystem", "SkillSystemService", "PartyTickStep", "NpcShopService", "CycleTimerBroadcastStep", "PositionBroadcastStep", "ServerWideBroadcaster", "ZoneClientRelayHandler", "ZoneSimulationStep",
             "ZoneTickPipeline", "Seal", "RegisterTickDriven", "CreateInboundTransport"
         };
 

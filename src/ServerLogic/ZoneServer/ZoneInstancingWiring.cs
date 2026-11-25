@@ -172,7 +172,8 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>
         /// Purchases still handled in this process, skipped by the reconciliation (Story 008 D2). Null:
-        /// <see cref="IronGrind.CharacterPersistence.NoPurchaseInFlight"/> (the shop-backed query is composed in Story 009).
+        /// <see cref="IronGrind.CharacterPersistence.NoPurchaseInFlight"/> (test rigs); the composition passes the shop's
+        /// <c>ShopPurchasesInFlight</c> (NPC Shop Story 009 D2).
         /// </summary>
         public IronGrind.CharacterPersistence.IPurchaseInFlightQuery PurchaseInFlight;
 

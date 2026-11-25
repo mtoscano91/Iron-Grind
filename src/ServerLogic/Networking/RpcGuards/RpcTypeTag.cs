@@ -91,5 +91,14 @@ namespace IronGrind.Networking
 
         /// <summary><c>PartyDisbandRequest</c> (Party System Story 008, ADR-014 Decision 1). No rate limit (gap 0).</summary>
         PartyDisbandRequest = 14,
+
+        /// <summary>
+        /// <c>BuyRequest</c> (NPC Shop Story 009, ADR-014 Decision 1). No guard-chain rate limit (gap 0): a held type must
+        /// not carry one (Decision 3); <c>ShopRequestCache</c> enforces the shop's 10 requests per second (Story 004).
+        /// </summary>
+        BuyRequest = 15,
+
+        /// <summary><c>SellRequest</c> (NPC Shop Story 009, ADR-014 Decision 1). No guard-chain rate limit, as <see cref="BuyRequest"/>.</summary>
+        SellRequest = 16,
     }
 }

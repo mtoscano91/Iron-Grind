@@ -478,6 +478,9 @@ namespace IronGrind.Networking
                 // Party System Story 008: leave and disband requests are unlimited too.
                 case RpcTypeTag.PartyLeaveRequest:
                 case RpcTypeTag.PartyDisbandRequest:
+                // NPC Shop Story 009: Buy and Sell are held types (no tag may limit them); the shop cache rate-limits.
+                case RpcTypeTag.BuyRequest:
+                case RpcTypeTag.SellRequest:
                     return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(rpcTypeTag), rpcTypeTag,

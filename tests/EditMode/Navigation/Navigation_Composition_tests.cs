@@ -60,6 +60,8 @@ namespace IronGrind.Tests.EditMode.Navigation
             Comp.ConstructionObserver = Observed.Add;
             Comp.ItemDatabaseOverride = WiRig.EmptyItemDatabase();
             Comp.MobRegistryOverride = EnemyAICompositionFixtures.Registry();
+            // NPC Shop Story 009 D5: S5 fails without a shop catalog, and the recording S2 loaders give none.
+            Comp.NpcShopCatalogOverride = IronGrind.Tests.EditMode.NpcShop.NpcShopTestCatalog.Empty();
             Comp.WarmUpOverride = ct => Task.CompletedTask;
             Comp.ListenerFactoryOverride = (connectionString, receiver) => new WiListener(Log);
             if (!ownConfig)

@@ -4,6 +4,7 @@ using IronGrind.ItemDatabase;
 using IronGrind.LevelingSystem;
 using IronGrind.ServerLogic.EnemyAI;
 using IronGrind.ServerLogic.Navigation;
+using IronGrind.ServerLogic.NpcShop;
 using IronGrind.ServerLogic.ZoneInstancing;
 using IronGrind.SkillSystem;
 using UnityEngine;
@@ -51,6 +52,10 @@ namespace IronGrind.ServerLogic.ZoneServer
         // roster fails S2.
         [SerializeField] private MobRoster _mobRoster;
 
+        // NPC Shop Story 009: the shop catalog, validated at S2 by ZoneShopCatalogLoader against the item database; a
+        // missing or invalid catalog fails S2.
+        [SerializeField] private NpcShopCatalog _shopCatalog;
+
         private ZoneServerComposition _composition;
         private NgoZoneNetwork _network;
         private NavFrameRateProbe _probe;
@@ -76,7 +81,8 @@ namespace IronGrind.ServerLogic.ZoneServer
                     new ZoneDefinitionBoundsValidator(slot),
                     new ZoneMobDataLoader(_mobRoster,
                         new ZoneClassSkillDataLoader(_skillDatabase, _classDatabase,
-                            new ZoneItemDataLoader(_items, new StandInZoneStaticDataLoader()))),
+                            new ZoneShopCatalogLoader(_shopCatalog,
+                                new ZoneItemDataLoader(_items, new StandInZoneStaticDataLoader())))),
                     null, // zone state owner: the Zone Instancing wiring built at S5 (Story 014)
                     null, // gateway registration: the composition builds the real link registration at S5 (Gateway Story 011)
                     new FileZoneConfigSource(),

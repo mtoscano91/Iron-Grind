@@ -236,6 +236,9 @@ namespace IronGrind.Tests.EditMode.NpcShop
             _inner = inner;
         }
 
+        /// <summary>When set, <c>TryGetState</c> throws it (Story 009 review: the refund-time read).</summary>
+        public Exception ThrowOnRead { get; set; }
+
         /// <summary>When true, <c>TryGetState</c> reports the character missing.</summary>
         public bool Missing { get; set; }
 
@@ -245,6 +248,11 @@ namespace IronGrind.Tests.EditMode.NpcShop
         /// <inheritdoc />
         public bool TryGetState(CharacterID charId, out uint balance, out uint version)
         {
+            if (ThrowOnRead != null)
+            {
+                throw ThrowOnRead;
+            }
+
             if (Missing)
             {
                 balance = 0u;

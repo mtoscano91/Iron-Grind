@@ -42,7 +42,7 @@ namespace IronGrind.ServerLogic.ZoneServer
     /// if (!loader.LoadAndValidate()) { /* S-fail */ }
     /// </code>
     /// </example>
-    public sealed class ZoneClassSkillDataLoader : IZoneStaticDataLoader, IZoneClassSkillData, IZoneItemData
+    public sealed class ZoneClassSkillDataLoader : IZoneStaticDataLoader, IZoneClassSkillData, IZoneItemData, IZoneShopCatalogData
     {
         /// <summary>CD-10: lowest auto-allocation per stat per level at MVP.</summary>
         public const int MIN_AUTO_ALLOC = 0;
@@ -86,6 +86,12 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// </summary>
         public IronGrind.ItemDatabase.IItemDatabase LoadedItemDatabase { get; private set; }
 
+        /// <summary>
+        /// The NPC shop catalog of the <c>rest</c> loader when it provides one (<see cref="ZoneShopCatalogLoader"/>, NPC Shop
+        /// Story 009), forwarded so S5 finds it on the outer loaders; null until success or when the rest loader has none.
+        /// </summary>
+        public IronGrind.ServerLogic.NpcShop.ValidatedNpcShopCatalog LoadedShopCatalog { get; private set; }
+
         /// <inheritdoc/>
         public bool LoadAndValidate()
         {
@@ -106,6 +112,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             LoadedClassRegistry = registry;
             LoadedSkillDatabase = _skillDatabase;
             LoadedItemDatabase = (_rest as IZoneItemData)?.LoadedItemDatabase;
+            LoadedShopCatalog = (_rest as IZoneShopCatalogData)?.LoadedShopCatalog;
             return true;
         }
 

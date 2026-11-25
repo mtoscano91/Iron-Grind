@@ -101,9 +101,9 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | 006 | [Buy transaction — happy path and rejections](story-006-buy-transaction.md) | Integration | Complete (2026-11-23) | ADR-001 A2, ADR-006, ADR-011 |
 | 007 | [Buy failure and refund paths](story-007-buy-failure-and-refund-paths.md) | Integration | Complete | ADR-001 A2 |
 | 008 | [Reconnect purchase refunds](story-008-reconnect-purchase-refunds.md) | Integration | Complete (2026-11-25) | ADR-001 A2, ADR-011 |
-| 009 | [Zone composition wiring](story-009-zone-composition-wiring.md) | Integration | Ready | ADR-014 |
+| 009 | [Zone composition wiring](story-009-zone-composition-wiring.md) | Integration | Complete (2026-11-25) | ADR-014 |
 | 010 | [End-to-end buy and sell](story-010-end-to-end-buy-and-sell.md) | Integration | Ready | ADR-014, ADR-001 |
 
 ## Next Step
 
-Stories 001 (2026-11-20), 003, 002, 004, 005, 006, 007 (2026-11-23) and 008 (2026-11-25) Complete. Story 009 readiness 2026-11-25: NEEDS WORK → fixes applied, READY (Decisions D1–D7: new `ShopPurchasesInFlight` built before `BuildZoneInstancing`; Open / Close registration moves out of `EnhancementInboundRegistration`; `RpcTypeTag.BuyRequest` / `SellRequest`; missing catalog fails S5; one slot-release listener for session end; estimate 4 h → 8 h). Next: `/dev-story production/epics/npc-shop/story-009-zone-composition-wiring.md`.
+Stories 001 (2026-11-20), 003, 002, 004, 005, 006, 007 (2026-11-23), 008 and 009 (2026-11-25) Complete. Story 009 wired the shop into the zone (catalog at S2, the four requests, session-end listener, shop-backed in-flight query for the reconciler; the Story 008 release gate is met). Next: `/story-readiness production/epics/npc-shop/story-010-end-to-end-buy-and-sell.md`.

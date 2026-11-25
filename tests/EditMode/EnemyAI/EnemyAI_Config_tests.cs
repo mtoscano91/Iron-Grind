@@ -490,6 +490,54 @@ namespace IronGrind.Tests.EditMode.EnemyAI
             Assert.AreEqual(0, rest.Calls);
         }
 
+        private sealed class FakeShopLoader : IZoneStaticDataLoader, IZoneShopCatalogData
+        {
+            public bool Result = true;
+
+            public IronGrind.ServerLogic.NpcShop.ValidatedNpcShopCatalog LoadedShopCatalog { get; } =
+                IronGrind.Tests.EditMode.NpcShop.NpcShopTestCatalog.Empty();
+
+            public bool LoadAndValidate()
+            {
+                return Result;
+            }
+        }
+
+        // NPC Shop Story 009 AC-1: the outermost loader forwards the shop catalog.
+        [Test]
+        public void test_chain_forwards_the_shop_catalog_of_its_rest_loader()
+        {
+            var rest = new FakeShopLoader();
+            var loader = new ZoneMobDataLoader(Roster(ValidEntry(1)), rest);
+
+            Assert.IsTrue(loader.LoadAndValidate());
+
+            Assert.AreSame(rest.LoadedShopCatalog, loader.LoadedShopCatalog);
+        }
+
+        [Test]
+        public void test_chain_failed_reload_clears_the_forwarded_shop_catalog()
+        {
+            var rest = new FakeShopLoader();
+            var loader = new ZoneMobDataLoader(Roster(ValidEntry(1)), rest);
+            Assert.IsTrue(loader.LoadAndValidate());
+            rest.Result = false;
+
+            Assert.IsFalse(loader.LoadAndValidate());
+
+            Assert.IsNull(loader.LoadedShopCatalog);
+        }
+
+        [Test]
+        public void test_chain_without_a_shop_rest_loader_has_no_shop_catalog()
+        {
+            var loader = new ZoneMobDataLoader(Roster(ValidEntry(1)), new FakeLoader(true));
+
+            Assert.IsTrue(loader.LoadAndValidate());
+
+            Assert.IsNull(loader.LoadedShopCatalog);
+        }
+
         [Test]
         public void test_chain_both_pass_returns_true_with_registry()
         {

@@ -64,6 +64,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         private StubNpcSessions _sessions;
         private ManualClock _clock;
         private ShopRequestCache _cache;
+        private ShopPurchasesInFlight _inFlight;
         private RecordingClientMessageOutbox _outbox;
         private ScriptedPurchasePersistence _persistence;
         private TickCompletionQueue _completions;
@@ -93,6 +94,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
             _sessions = new StubNpcSessions();
             _clock = new ManualClock();
             _cache = new ShopRequestCache(() => _clock.Now);
+            _inFlight = new ShopPurchasesInFlight();
             _outbox = new RecordingClientMessageOutbox();
             _persistence = new ScriptedPurchasePersistence { AutoBeginPurchaseId = FIRST_PURCHASE_ID };
             _completions = new TickCompletionQueue();
@@ -134,7 +136,7 @@ namespace IronGrind.Tests.EditMode.NpcShop
         private NpcShopService CreateService(INpcInteractionSessions sessions, ValidatedNpcShopCatalog catalog)
         {
             return new NpcShopService(sessions, _inventory, _items, _currency, _currency, catalog, _persistence,
-                _completions, _cache, _outbox);
+                _completions, _cache, _outbox, _inFlight);
         }
 
         private void SetBalance(uint balance)

@@ -1,6 +1,7 @@
 using IronGrind.ItemDatabase;
 using IronGrind.LevelingSystem;
 using IronGrind.ServerLogic.EnemyAI;
+using IronGrind.ServerLogic.NpcShop;
 using IronGrind.SkillSystem;
 using UnityEngine;
 
@@ -24,7 +25,7 @@ namespace IronGrind.ServerLogic.ZoneServer
     /// </summary>
     /// <remarks>
     /// Lives in <c>ZoneServer/</c> beside the other S2 loaders. It is the outermost loader of the chain, so it forwards
-    /// <see cref="IZoneClassSkillData"/> and <see cref="IZoneItemData"/> from <c>rest</c>: the composition finds both by
+    /// <see cref="IZoneClassSkillData"/>, <see cref="IZoneItemData"/> and <see cref="IZoneShopCatalogData"/> from <c>rest</c>: the composition finds them by
     /// type on the outermost loader and would otherwise fall back to empty data at S5.
     /// </remarks>
     /// <example>
@@ -34,7 +35,8 @@ namespace IronGrind.ServerLogic.ZoneServer
     /// IMobDefinitionRegistry mobs = loader.LoadedMobRegistry;
     /// </code>
     /// </example>
-    public sealed class ZoneMobDataLoader : IZoneStaticDataLoader, IZoneMobData, IZoneClassSkillData, IZoneItemData
+    public sealed class ZoneMobDataLoader : IZoneStaticDataLoader, IZoneMobData, IZoneClassSkillData, IZoneItemData,
+        IZoneShopCatalogData
     {
         private const string LOG_PREFIX = "[ZoneServer] S2: ";
 
@@ -62,6 +64,9 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The item database of the <c>rest</c> loader, forwarded; null until success or when it has none.</summary>
         public IItemDatabase LoadedItemDatabase { get; private set; }
 
+        /// <summary>The NPC shop catalog of the <c>rest</c> loader, forwarded (NPC Shop Story 009); null until success or when it has none.</summary>
+        public ValidatedNpcShopCatalog LoadedShopCatalog { get; private set; }
+
         /// <inheritdoc/>
         public bool LoadAndValidate()
         {
@@ -70,6 +75,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             LoadedClassRegistry = null;
             LoadedSkillDatabase = null;
             LoadedItemDatabase = null;
+            LoadedShopCatalog = null;
 
             if (_roster == null)
             {
@@ -99,6 +105,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             LoadedClassRegistry = (_rest as IZoneClassSkillData)?.LoadedClassRegistry;
             LoadedSkillDatabase = (_rest as IZoneClassSkillData)?.LoadedSkillDatabase;
             LoadedItemDatabase = (_rest as IZoneItemData)?.LoadedItemDatabase;
+            LoadedShopCatalog = (_rest as IZoneShopCatalogData)?.LoadedShopCatalog;
             return true;
         }
     }

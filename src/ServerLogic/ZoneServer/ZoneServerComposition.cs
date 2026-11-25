@@ -11,12 +11,14 @@ using IronGrind.HitDetection;
 using IronGrind.LevelingSystem;
 using IronGrind.MovementSystem;
 using IronGrind.Networking;
+using IronGrind.NpcInteraction;
 using IronGrind.Randomness;
 using IronGrind.ServerLogic.DeathAndRespawn;
 using IronGrind.ServerLogic.EnemyAI;
 using IronGrind.ServerLogic.Gateway;
 using IronGrind.ServerLogic.MobSpawning;
 using IronGrind.ServerLogic.Navigation;
+using IronGrind.ServerLogic.NpcShop;
 using IronGrind.ServerLogic.PartySystem;
 using IronGrind.ServerLogic.ZoneInstancing;
 using IronGrind.SkillSystem;
@@ -111,6 +113,9 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>Logged once at S5 when neither the override nor the S2 loader gives a mob registry (Enemy AI Story 013).</summary>
         internal const string NO_MOB_REGISTRY_ERROR = "[ZoneServer] S5: no mob registry from S2";
+
+        /// <summary>Logged once at S5 when neither the override nor the S2 loader gives an NPC shop catalog (NPC Shop Story 009 D5).</summary>
+        internal const string NO_SHOP_CATALOG_ERROR = "[ZoneServer] S5: no NPC shop catalog from S2";
 
         /// <summary>
         /// Start of the info line logged once after the T-2 sweep (Mob Spawning Story 007 AC-6):
@@ -542,6 +547,46 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>The zone's formal-party presence (<see cref="ZoneInstancingWiringOptions.Party"/>, skill party source); null before S5.</summary>
         internal PartyZonePresence PartyPresence { get; private set; }
+
+        /// <summary>
+        /// Test seam (NPC Shop Story 009 D5): the validated shop catalog. Null means the S2 loader's
+        /// (<see cref="IZoneShopCatalogData"/>); when the loader has none, S5 fails with <see cref="NO_SHOP_CATALOG_ERROR"/>
+        /// (the production host always provides one). Set before the run starts.
+        /// </summary>
+        internal ValidatedNpcShopCatalog NpcShopCatalogOverride;
+
+        /// <summary>
+        /// Test seam (NPC Shop Story 009 D7): the seconds clock of the NPC session tracker and the shop request cache.
+        /// Null means the composition's seconds clock (a <see cref="Stopwatch"/> started in the constructor, or the clock
+        /// passed to it): monotonic, so the 300 s session lifetime cannot be skewed by a system clock change. Set before
+        /// the run starts.
+        /// </summary>
+        internal Func<double> NpcShopClockOverride;
+
+        /// <summary>
+        /// Test seam (NPC Shop Story 009): the town-hub query of the NPC session tracker. Null means
+        /// <see cref="ZoneDefinitionSlotTownHubQuery"/> over the zone's definition slot (an empty slot when the composition
+        /// has none: every open is then rejected). Set before the run starts.
+        /// </summary>
+        internal ITownHubQuery TownHubQueryOverride;
+
+        /// <summary>The shop catalog in use (the override or S2's); null before S5.</summary>
+        internal ValidatedNpcShopCatalog ShopCatalogInUse { get; private set; }
+
+        /// <summary>
+        /// The zone's one NPC session tracker (NPC Shop Story 009 AC-5), shared by the NPC interaction handlers and the
+        /// shop, and later by the Enhancement handlers; null before S5.
+        /// </summary>
+        internal NpcInteractionSessionTracker NpcInteractionSessions { get; private set; }
+
+        /// <summary>The shop request cache (Story 004); null before S5.</summary>
+        internal ShopRequestCache ShopRequestCache { get; private set; }
+
+        /// <summary>The buys in flight, also the reconciler's in-flight query (Story 009 D1, D2); null before S5.</summary>
+        internal ShopPurchasesInFlight ShopPurchasesInFlight { get; private set; }
+
+        /// <summary>The zone's NPC shop service (Stories 005–007); null before S5.</summary>
+        internal NpcShopService NpcShop { get; private set; }
 
         /// <summary>The one party XP distributor shared by Auto-Attack Combat and the Skill System; null before S5.</summary>
         internal PartyExperienceDistributor PartyExperienceSink { get; private set; }
@@ -2015,6 +2060,11 @@ namespace IronGrind.ServerLogic.ZoneServer
                     return false;
                 }
 
+                if (!ResolveShopCatalog())
+                {
+                    return false;
+                }
+
                 ICharacterRecordStore store = _owner.RecordStoreOverride ?? new NpgsqlCharacterRecordStore(_dataSource);
                 // Observed under the production name even when the test override is used: the construction-order
                 // check names the step, not the type that filled it.
@@ -2096,6 +2146,49 @@ namespace IronGrind.ServerLogic.ZoneServer
                 return true;
             }
 
+            // NPC Shop Story 009 D5: the validated catalog from the override or the S2 loader (IZoneShopCatalogData). No
+            // catalog is a startup failure, like a missing item database. The shop objects are built in BuildNpcShop.
+            private bool ResolveShopCatalog()
+            {
+                ValidatedNpcShopCatalog catalog = _owner.NpcShopCatalogOverride
+                    ?? (_owner._staticDataLoader as IZoneShopCatalogData)?.LoadedShopCatalog;
+                if (catalog == null)
+                {
+                    Debug.LogError(NO_SHOP_CATALOG_ERROR);
+                    return false;
+                }
+
+                _owner.ShopCatalogInUse = catalog;
+                return true;
+            }
+
+            // NPC Shop Story 009 AC-1 / AC-2 / AC-3: the one NPC session tracker, the request cache and the shop service
+            // (over the in-flight set built before the wiring, D2), the four inbound requests (before Seal) and the
+            // session-end release listener that BuildOutboundAndPipeline puts into the composites.
+            private IZoneSlotReleaseListener BuildNpcShop(InboundRequestDispatcher dispatcher, ZoneInstancingWiring wiring,
+                ClientMessageOutbox outbox)
+            {
+                Func<double> clock = _owner.NpcShopClockOverride ?? _owner._clock;
+                ITownHubQuery townHub = _owner.TownHubQueryOverride
+                    ?? new ZoneDefinitionSlotTownHubQuery(_owner._definitionSlot ?? new ZoneDefinitionSlot());
+                var tracker = new NpcInteractionSessionTracker(townHub, clock,
+                    CommitBeforeBroadcastSequencer.SESSION_TTL_SECONDS);
+                var cache = new ShopRequestCache(clock);
+                tracker.SessionOpened += cache.ClearCharacter;
+                var shop = new NpcShopService(tracker, _owner.ZoneInventory, _owner.ItemDatabaseInUse, _owner.ZoneCurrency,
+                    _owner.ZoneCurrency, _owner.ShopCatalogInUse, _owner.PersistenceService, _queue, cache, outbox,
+                    _shopInFlight);
+                Observe(nameof(NpcShopService));
+
+                NpcInteractionInboundRegistration.Register(dispatcher, new NpcInteractionRequestHandlers(tracker, outbox));
+                NpcShopInboundRegistration.Register(dispatcher, shop);
+
+                _owner.NpcInteractionSessions = tracker;
+                _owner.ShopRequestCache = cache;
+                _owner.NpcShop = shop;
+                return new NpcShopSlotReleaseListener(wiring.Pool, tracker, cache, shop);
+            }
+
             private void BuildRelay()
             {
                 _allowlist = CrossZoneRelayAllowlist.CreateProduction();
@@ -2147,6 +2240,9 @@ namespace IronGrind.ServerLogic.ZoneServer
                 // Party System Story 011: the registry, level source, eligibility and the one XP distributor need only
                 // the config and the stat reader, so they are built before every consumer (wiring, Combat, Skill, D&R).
                 BuildPartyCore();
+                // NPC Shop Story 009 D2: the wiring's reconciler reads the in-flight set, so it exists before the wiring.
+                _shopInFlight = new ShopPurchasesInFlight();
+                _owner.ShopPurchasesInFlight = _shopInFlight;
                 ZoneInstancingWiring wiring = BuildZoneInstancing(dispatcher, outbox, stateSource);
 
                 NavigationPhaseStep navigationStep = BuildMobStoreAndNavigation(wiring, out MobEventBus mobBus,
@@ -2169,6 +2265,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 DeathAndRespawnService deathAndRespawn = BuildDeathAndRespawn(wiring, outbox, statusEffects, movement);
 
                 PartyTickStep partyStep = BuildPartyWiring(dispatcher, wiring, outbox, ruBatch);
+                IZoneSlotReleaseListener shopReleaseListener = BuildNpcShop(dispatcher, wiring, outbox);
 
                 AddPhaseThreeSteps(navigationStep, statusEffects, movement, enemyAI, linkPump, deathAndRespawn, partyStep);
 
@@ -2183,12 +2280,14 @@ namespace IronGrind.ServerLogic.ZoneServer
                 wiring.EntryCompletion.SetEntryListener(new CompositeZonePlayerEntryListener(
                     movement, new SkillSpawnEntryListener(skill, _owner.ZoneLeveling), _partyEntryListener));
                 // Death and Respawn (Story 008): resets the slot's death state; before Combat, which stays last.
+                // NPC Shop Story 009 D6: the slot release is the session end of the NPC session, cache and shop.
                 IZoneSlotReleaseListener releaseListeners = deathAndRespawn == null
                     ? new CompositeZoneSlotReleaseListener(
-                        statusEffects, movement, new SkillSlotReleaseListener(skill), _partyReleaseListener, _owner.AutoAttackCombat)
+                        statusEffects, movement, new SkillSlotReleaseListener(skill), _partyReleaseListener,
+                        shopReleaseListener, _owner.AutoAttackCombat)
                     : new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), deathAndRespawn, _partyReleaseListener,
-                        _owner.AutoAttackCombat);
+                        shopReleaseListener, _owner.AutoAttackCombat);
                 wiring.Pool.SetReleaseListener(releaseListeners);
                 var cycleBroadcast = new CycleTimerBroadcastStep(_owner.AutoAttackCombat, wiring.Pool, sendSeam, outbox);
                 Observe(nameof(CycleTimerBroadcastStep));
@@ -2335,6 +2434,10 @@ namespace IronGrind.ServerLogic.ZoneServer
             private IZonePlayerEntryListener _partyEntryListener;
             private IZoneSlotReleaseListener _partyReleaseListener;
 
+            // NPC Shop Story 009 D2: built before the Zone Instancing wiring (its reconciler's in-flight query), then
+            // handed to the shop service in BuildNpcShop.
+            private ShopPurchasesInFlight _shopInFlight;
+
             // Party System Story 011 AC-1 / AC-2: config (override or defaults), then the one registry (its constructor
             // validates the config and throws ArgumentException, so S5 fails with "startup failed at S5"), presence,
             // level source, eligibility and the ONE experience distributor that Combat and Skill share.
@@ -2467,8 +2570,10 @@ namespace IronGrind.ServerLogic.ZoneServer
                         Equipment = _owner.ZoneEquipment,
                         Validator = _owner.EntryTokenValidatorOverride,
                         Currency = _owner.ZoneCurrency,
-                        // NPC Shop Story 008: refund outstanding purchases on entry and reconnect (in-flight query: Story 009).
+                        // NPC Shop Story 008: refund outstanding purchases on entry and reconnect, skipping the buys this
+                        // process still handles (Story 009 D2: the shop's in-flight set, built before the wiring).
                         ReconcilePurchases = _owner.PersistenceService.HasPurchaseStore,
+                        PurchaseInFlight = _shopInFlight,
                         GatewayOutbox = linkOutbox,
                         // Mob Spawning Story 006: the spawner exists only at S6; the forwarder reaches it from close step 1.
                         MobSpawnTimers = _owner.MobSpawnTimers = new ForwardingZoneMobSpawnTimers()

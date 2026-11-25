@@ -686,6 +686,29 @@ namespace IronGrind.Tests.EditMode.NpcShop
         }
 
         [Test]
+        public void test_reconciler_with_the_shop_in_flight_set_skips_a_buy_still_in_flight()
+        {
+            // Arrange: Story 009 D1, the shop's set as the query (one buy of request 42 in flight, 43 ended)
+            SeedPurchase(42u, 90u);
+            long other = SeedPurchase(43u, 40u);
+            var inFlight = new IronGrind.ServerLogic.NpcShop.ShopPurchasesInFlight();
+            inFlight.Add(Char, 42u);
+            inFlight.Add(Char, 43u);
+            inFlight.Remove(Char, 43u);
+            CharacterRecord loaded = LoadedCopy();
+            LogAssert.Expect(LogType.Warning, new Regex("PendingPurchaseReconcileMultiple"));
+
+            // Act
+            PurchaseReconcileSummary? summary = ReconcileLoaded(loaded, inFlight);
+
+            // Assert
+            Assert.AreEqual(1, _persistence.Refunds.Count);
+            Assert.AreEqual(other, _persistence.Refunds[0].PurchaseId);
+            Assert.AreEqual(1, Outstanding(), "the in-flight record is left to its purchase");
+            Assert.AreEqual(1, summary.Value.SkippedInFlight);
+        }
+
+        [Test]
         public void test_reconciler_second_run_for_the_same_character_while_running_throws()
         {
             // Arrange

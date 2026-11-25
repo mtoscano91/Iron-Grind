@@ -1,7 +1,7 @@
 # Story 009: Zone Composition Wiring
 
 > **Epic**: NPC Shop
-> **Status**: Ready
+> **Status**: Complete (2026-11-25)
 > **Layer**: Feature
 > **Type**: Integration
 > **Estimate**: 8 h
@@ -42,12 +42,12 @@
 
 ## Acceptance Criteria
 
-- [ ] **AC-1 Build**: `ZoneServerHost` gets a serialized `NpcShopCatalog` field set to `Assets/data/Shop/NpcShopCatalog.asset` in the zone server scene, and the host chain becomes `ZoneMobDataLoader(ZoneClassSkillDataLoader(ZoneShopCatalogLoader(catalog, ZoneItemDataLoader(items, stand-in))))`. `ZoneMobDataLoader` and `ZoneClassSkillDataLoader` implement and forward `IZoneShopCatalogData` from `rest` (null when `rest` has none), and still forward `IZoneItemData`. `ZoneServerComposition` takes the catalog from `NpcShopCatalogOverride`, else from the S2 loader's `IZoneShopCatalogData`; neither → S5 fails with `NO_SHOP_CATALOG_ERROR` (D5). It builds one `NpcInteractionSessionTracker` (`ZoneDefinitionSlotTownHubQuery` over the zone's definition slot, the D7 clock and TTL), one `ShopRequestCache` (same clock), `ShopPurchasesInFlight` (D2) and `NpcShopService` (zone Inventory, item database in use, zone Currency for `ICurrencyService` and `ICurrencyStateRestore`, the catalog, `PersistenceService`, the tick completion queue, the cache, the outbox, the in-flight set).
-- [ ] **AC-2 Requests**: before `Seal()`, `NpcInteractionInboundRegistration` registers Open (`RpcTypeTag.OpenNPCInteraction`, not held, 4 bytes) and Close (`CloseNPCInteraction`, not held, 0) to `NpcInteractionRequestHandlers`, and `NpcShopInboundRegistration` registers Buy (`RpcTypeTag.BuyRequest`, **held**, 9) and Sell (`RpcTypeTag.SellRequest`, **held**, 10) to `NpcShopService.HandleBuy` / `HandleSell` (D3, D4). `EnhancementInboundRegistration` no longer registers Open / Close. The composed dispatcher's `IsRegistered` is true for all four ids.
-- [ ] **AC-3 Session end**: `NpcShopSlotReleaseListener` (D6) is in both composite release listeners (with and without Death and Respawn), before `AutoAttackCombat`, which stays last. Releasing a player's slot clears the tracker session, the cache entries and rate history, and the service's unknown-item flag; an unknown EntityID or a throwing callee changes nothing else (logged). `ShopRequestCache.ClearCharacter` is subscribed to the tracker's `SessionOpened`.
-- [ ] **AC-4 Reconciliation**: the composition passes `ShopPurchasesInFlight` as `ZoneInstancingWiringOptions.PurchaseInFlight` (D2), so the reconciler no longer uses `NoPurchaseInFlight` in production. The set follows D1: a buy is in flight from just before `BeginPurchase` until its last store write ends, including the window after `BuyResult` while `CompletePurchase` is pending, and is removed exactly once on every terminal path. `NoPurchaseInFlight` remains only as the reconciler's null default (tests and rigs without a shop). **Release gate (Story 008 review):** no release build ships before this AC.
-- [ ] **AC-5 Shared tracker**: the tracker is exposed on the composition (internal `NpcInteractionSessions`, non-null after S5) so the Enhancement handlers can later share it; exactly one tracker is built per zone.
-- [ ] **AC-6 Pinned tests**: existing composition rigs that run S5 with the stand-in loader set `NpcShopCatalogOverride` to a shared empty validated catalog (D5); tests that pin dispatcher registrations, release-listener lists or composition `Observe` step lists are updated; `Enhancement_ClientMessages_integration_tests.cs` uses both registrations (D3); the full EditMode `-testCategory "!Database"` suite passes.
+- [x] **AC-1 Build**: `ZoneServerHost` gets a serialized `NpcShopCatalog` field set to `Assets/data/Shop/NpcShopCatalog.asset` in the zone server scene, and the host chain becomes `ZoneMobDataLoader(ZoneClassSkillDataLoader(ZoneShopCatalogLoader(catalog, ZoneItemDataLoader(items, stand-in))))`. `ZoneMobDataLoader` and `ZoneClassSkillDataLoader` implement and forward `IZoneShopCatalogData` from `rest` (null when `rest` has none), and still forward `IZoneItemData`. `ZoneServerComposition` takes the catalog from `NpcShopCatalogOverride`, else from the S2 loader's `IZoneShopCatalogData`; neither → S5 fails with `NO_SHOP_CATALOG_ERROR` (D5). It builds one `NpcInteractionSessionTracker` (`ZoneDefinitionSlotTownHubQuery` over the zone's definition slot, the D7 clock and TTL), one `ShopRequestCache` (same clock), `ShopPurchasesInFlight` (D2) and `NpcShopService` (zone Inventory, item database in use, zone Currency for `ICurrencyService` and `ICurrencyStateRestore`, the catalog, `PersistenceService`, the tick completion queue, the cache, the outbox, the in-flight set).
+- [x] **AC-2 Requests**: before `Seal()`, `NpcInteractionInboundRegistration` registers Open (`RpcTypeTag.OpenNPCInteraction`, not held, 4 bytes) and Close (`CloseNPCInteraction`, not held, 0) to `NpcInteractionRequestHandlers`, and `NpcShopInboundRegistration` registers Buy (`RpcTypeTag.BuyRequest`, **held**, 9) and Sell (`RpcTypeTag.SellRequest`, **held**, 10) to `NpcShopService.HandleBuy` / `HandleSell` (D3, D4). `EnhancementInboundRegistration` no longer registers Open / Close. The composed dispatcher's `IsRegistered` is true for all four ids.
+- [x] **AC-3 Session end**: `NpcShopSlotReleaseListener` (D6) is in both composite release listeners (with and without Death and Respawn), before `AutoAttackCombat`, which stays last. Releasing a player's slot clears the tracker session, the cache entries and rate history, and the service's unknown-item flag; an unknown EntityID or a throwing callee changes nothing else (logged). `ShopRequestCache.ClearCharacter` is subscribed to the tracker's `SessionOpened`.
+- [x] **AC-4 Reconciliation**: the composition passes `ShopPurchasesInFlight` as `ZoneInstancingWiringOptions.PurchaseInFlight` (D2), so the reconciler no longer uses `NoPurchaseInFlight` in production. The set follows D1: a buy is in flight from just before `BeginPurchase` until its last store write ends, including the window after `BuyResult` while `CompletePurchase` is pending, and is removed exactly once on every terminal path. `NoPurchaseInFlight` remains only as the reconciler's null default (tests and rigs without a shop). **Release gate (Story 008 review):** no release build ships before this AC.
+- [x] **AC-5 Shared tracker**: the tracker is exposed on the composition (internal `NpcInteractionSessions`, non-null after S5) so the Enhancement handlers can later share it; exactly one tracker is built per zone.
+- [x] **AC-6 Pinned tests**: existing composition rigs that run S5 with the stand-in loader set `NpcShopCatalogOverride` to a shared empty validated catalog (D5); tests that pin dispatcher registrations, release-listener lists or composition `Observe` step lists are updated; `Enhancement_ClientMessages_integration_tests.cs` uses both registrations (D3); the full EditMode `-testCategory "!Database"` suite passes.
 
 ---
 
@@ -86,7 +86,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/EditMode/NpcShop/NpcShop_Composition_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 16 tests, all pass (full EditMode `-testCategory "!Database"` 9014/9014, 2026-11-25 17:29:46Z)
 
 ---
 
@@ -94,3 +94,17 @@
 
 - Depends on: Stories 001, 002, 004, 005, 006, 007, 008 (all Complete)
 - Unlocks: Story 010
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-11-25
+**Criteria**: 6/6 passing, all automated (no deferred items)
+**Deviations** (advisory):
+- Added test seam `TownHubQueryOverride` (not listed in the story): opens a session in composition tests without a loaded zone definition.
+- `/code-review` (user "fix all"): `StartRefund` wraps the refund-time gold read in try/catch → refund-failed path (a throw would leak the in-flight key); internal callback constructor on `NpcShopSlotReleaseListener` (throwing-callee test); `NpcShopClockOverride` doc corrected (the composition's monotonic stopwatch); tests for untracked Begin / Refund writes, untrackable `CompletePurchase`, refund-time read throw, a buy ended twice, no zone definition.
+- Files touched beyond the listed scope, all required by D3/D4/AC-1: `EnhancementInboundRegistration` + its integration test, `RpcTypeTag` + guard chain, Mob / ClassSkill loaders, `ZoneServerHost` + `ZoneServer.unity`, `PendingPurchaseReconciler` (`InFlightQuery` seam), pinned counts in Party / Death and Respawn / EnemyAI / Gateway / Navigation / CompositionWiring tests.
+**Test Evidence**: `tests/EditMode/NpcShop/NpcShop_Composition_tests.cs` (16); in-flight cases in `NpcShop_BuyFailure_tests.cs` (17 incl. test cases); `NpcShop_Reconciliation_tests.cs` (1); loader / scene tests in `ZoneServer_ItemDataLoader_tests.cs` (3) and `EnemyAI_Config_tests.cs` (3).
+**Code Review**: Complete (`/code-review` 2026-11-25: unity-specialist CLEAN with 2 nits, qa-tester GAPS; all fixed). Lean mode: QL-TEST-COVERAGE and LP-CODE-REVIEW skipped.
+**Not covered**: no end-to-end reconnect-during-a-buy test through the composed zone (identity of the composed set plus the reconciler-level skip test cover it). Story 008 release gate (AC-4) is now met.

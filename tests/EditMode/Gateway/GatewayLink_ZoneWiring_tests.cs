@@ -709,6 +709,8 @@ namespace IronGrind.Tests.EditMode.Gateway
                     new SuConfigSource(Log, Plan) { Json = LINK_CONFIG }, env, () => 0d);
                 Comp.ItemDatabaseOverride = WiRig.EmptyItemDatabase();
                 Comp.MobRegistryOverride = EnemyAICompositionFixtures.Registry();
+                // NPC Shop Story 009 D5: S5 fails without a shop catalog, and the recording S2 loaders give none.
+                Comp.NpcShopCatalogOverride = IronGrind.Tests.EditMode.NpcShop.NpcShopTestCatalog.Empty();
                 Comp.WarmUpOverride = ct => Task.CompletedTask;
                 Comp.ListenerFactoryOverride = (connectionString, receiver) => new WiListener(Log);
                 Comp.GatewayLinkChannelFactoryOverride = config =>
