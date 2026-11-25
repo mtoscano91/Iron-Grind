@@ -103,6 +103,19 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             public CancellationTokenSource Cts;
             public AccountID Account;
             public bool SessionTracked;
+            public ZoneID TargetZone;
+        }
+
+        // A token-path reconnect waiting for its purchase reconciliation (NPC Shop Story 008 D1); the session is Reconnecting.
+        private sealed class PendingReconnect
+        {
+            public bool Dropped;
+            public ZoneEntryRequest Request;
+            public AccountID Account;
+            public EntityID Entity;
+            public byte SlotIndex;
+            public uint OldClient;
+            public Action EvictAfter; // a gateway Evict that arrived while reconciling (Story 008 review)
         }
 
         private readonly ZoneID _zone;
@@ -132,6 +145,13 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         private readonly IZoneEntrySessionSink _sessionSink;
         private readonly HashSet<uint> _inZoneWarned = new HashSet<uint>();
         private readonly Dictionary<CharacterID, PendingEntry> _pendingByCharacter = new Dictionary<CharacterID, PendingEntry>();
+        private PendingPurchaseReconciler _reconciler;
+        private ICurrencyService _currency;
+        private ICurrencyStateRestore _currencyState;
+        // Story 008: entries whose load waits for a reconciliation of the same character still running (a superseded or
+        // dropped entry's refunds may still commit; a load started before them would read the older gold).
+        private readonly Dictionary<CharacterID, PendingEntry> _deferredLoads = new Dictionary<CharacterID, PendingEntry>();
+        private readonly Dictionary<uint, PendingReconnect> _pendingReconnects = new Dictionary<uint, PendingReconnect>();
 
         /// <summary>Creates the service for one zone.</summary>
         /// <param name="zone">The zone this process hosts; not <see cref="ZoneID.Invalid"/>.</param>
@@ -219,6 +239,92 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         }
 
         /// <summary>
+        /// Registers the reconnect purchase reconciliation (NPC Shop Story 008, ADR-001 Decision 4). Set once at construction
+        /// time; without it no purchase is reconciled on entry (the behaviour before Story 008, kept for rigs whose persistence
+        /// has no purchase store).
+        /// </summary>
+        /// <remarks>
+        /// Load path: after a successful <c>LoadCharacter</c> the entry stays pending while
+        /// <see cref="PendingPurchaseReconciler.Reconcile"/> refunds into the loaded record (<see cref="LoadedRecordRefundGold"/>);
+        /// the slot is allocated and the record applied only when it finished, so no gameplay request reaches the character
+        /// before. A new handshake of a character whose reconciliation still runs starts its load only after that run ended.
+        /// Re-auth path: after <c>TryBeginReconnect</c> the refunds are credited to the live Currency state
+        /// (<see cref="CurrencyRefundGold"/>); the client is rebound and the session completed only when the run finished.
+        /// A reconciliation failure never blocks the entry or the reconnect.
+        /// </remarks>
+        /// <param name="reconciler">The zone's reconciler.</param>
+        /// <param name="currency">Credits re-auth refunds.</param>
+        /// <param name="currencyState">Reads the re-auth refund base.</param>
+        /// <exception cref="ArgumentNullException">An argument is null.</exception>
+        /// <exception cref="InvalidOperationException">The reconciliation is already set.</exception>
+        public void SetPurchaseReconciliation(PendingPurchaseReconciler reconciler, ICurrencyService currency,
+            ICurrencyStateRestore currencyState)
+        {
+            if (reconciler == null)
+                throw new ArgumentNullException(nameof(reconciler));
+            if (currency == null)
+                throw new ArgumentNullException(nameof(currency));
+            if (currencyState == null)
+                throw new ArgumentNullException(nameof(currencyState));
+            if (_reconciler != null)
+                throw new InvalidOperationException($"{LOG_PREFIX} the purchase reconciliation is already set.");
+
+            _reconciler = reconciler;
+            _currency = currency;
+            _currencyState = currencyState;
+        }
+
+        /// <summary>Number of token-path reconnects waiting for their purchase reconciliation (Story 008). Test seam.</summary>
+        internal int PendingReconnectCount => _pendingReconnects.Count;
+
+        /// <summary>Number of entries whose load waits for a reconciliation of the same character (Story 008). Test seam.</summary>
+        internal int DeferredLoadCount => _deferredLoads.Count;
+
+        /// <summary>The registered reconciler, or null (Story 008). Test seam.</summary>
+        internal PendingPurchaseReconciler Reconciler => _reconciler;
+
+        /// <summary>
+        /// Gateway <c>Evict</c> of an account whose token-path reconnect waits for its purchase reconciliation (Story 008 review):
+        /// the eviction is held until the run ended, so the session-end save carries the credited refunds instead of overwriting
+        /// the stored ones. When the run ends the session goes back to the ghost and <paramref name="evict"/> runs.
+        /// </summary>
+        /// <param name="account">The evicted account.</param>
+        /// <param name="evict">Starts the eviction (the caller's usual path); runs once, on the tick.</param>
+        /// <returns>True when a reconnect of <paramref name="account"/> was pending and the eviction is now held.</returns>
+        /// <exception cref="ArgumentNullException"><paramref name="evict"/> is null.</exception>
+        public bool TryDeferEvictionUntilReconciled(AccountID account, Action evict)
+        {
+            if (evict == null)
+                throw new ArgumentNullException(nameof(evict));
+
+            foreach (PendingReconnect pending in _pendingReconnects.Values)
+            {
+                if (pending.Account == account)
+                {
+                    pending.EvictAfter += evict; // a second Evict while held also gets its result
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Logs one warning when the zone closes while purchase reconciliations still run (Story 008 review). Their store writes
+        /// may still commit (the next load reads them) but no completion will run, so a refund already stored is not credited
+        /// in memory and one not yet stored stays outstanding for the next reconnect. No effect without reconciliation.
+        /// </summary>
+        public void LogAbandonedReconciliations()
+        {
+            int running = _reconciler?.RunningCount ?? 0;
+            if (running > 0)
+            {
+                Debug.LogWarning($"{LOG_PREFIX} PurchaseReconcileAbandoned: {running} reconciliation(s) still running at zone close " +
+                    $"({_pendingReconnects.Count} reconnect(s), {_deferredLoads.Count} deferred load(s)); outstanding records stay for the next reconnect.");
+            }
+        }
+
+        /// <summary>
         /// True while a <c>LoadCharacter</c> for <paramref name="character"/> is in flight (its handshake was accepted and
         /// the slot is not allocated yet). Authentication Story 013: an admitted entry does not time out while its load runs.
         /// No allocation.
@@ -277,7 +383,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
                 return;
             }
 
-            if (_pending.ContainsKey(clientId))
+            if (_pending.ContainsKey(clientId) || _pendingReconnects.ContainsKey(clientId))
             {
                 if (_duplicateWarned.Add(clientId))
                 {
@@ -346,12 +452,46 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             }
 
             var cts = new CancellationTokenSource();
-            var entry = new PendingEntry { ClientId = clientId, Character = request.Character, Cts = cts, Account = account };
+            var entry = new PendingEntry
+            {
+                ClientId = clientId, Character = request.Character, Cts = cts, Account = account, TargetZone = request.TargetZone
+            };
             _pending[clientId] = entry;
             _pendingByCharacter[request.Character] = entry;
             ReportTokenAccepted(entry);
-            ZoneID targetZone = request.TargetZone;
-            var character = request.Character;
+
+            if (!TryDeferLoad(entry))
+            {
+                StartLoad(entry);
+            }
+        }
+
+        // Story 008: a reconciliation of this character still runs (superseded or dropped entry, whose refunds may still
+        // commit): the load waits until it ended, so it reads the refunded gold. True when deferred.
+        private bool TryDeferLoad(PendingEntry entry)
+        {
+            if (_reconciler == null || !_reconciler.IsRunning(entry.Character))
+            {
+                return false;
+            }
+
+            if (_deferredLoads.TryGetValue(entry.Character, out PendingEntry replaced))
+            {
+                replaced.Cts?.Dispose(); // never started; the entry was superseded in BeginEntry
+            }
+
+            _deferredLoads[entry.Character] = entry;
+            return true;
+        }
+
+        // Starts LoadCharacter and tracks it in the same statement. Cleans the entry up and rethrows when either throws.
+        private void StartLoad(PendingEntry entry)
+        {
+            uint clientId = entry.ClientId;
+            ZoneID targetZone = entry.TargetZone;
+            CharacterID character = entry.Character;
+            AccountID account = entry.Account;
+            CancellationTokenSource cts = entry.Cts;
 
             Task<CharacterLoadResult> load;
             // Dev evidence (Authentication Story 017, AC-AUTH-21): one line per LoadCharacter started.
@@ -418,6 +558,11 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             {
                 DropPending(entry, TRIGGER_CLIENT_DROPPED);
             }
+
+            if (_pendingReconnects.TryGetValue(clientId, out PendingReconnect reconnect))
+            {
+                reconnect.Dropped = true; // Story 008: reverted to the ghost when its reconciliation ends
+            }
         }
 
         // Token-path reconnect (CR-TOK-9, CR-ZI-8 token path): no LoadCharacter; the ghost's slot and EntityID are reused.
@@ -437,6 +582,111 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             }
 
             // From here the session is Reconnecting, which has no TTL: every failure must put it back to the ghost.
+            if (_reconciler == null)
+            {
+                CompleteReconnect(in request, account, entity, slotIndex, oldClient, tick);
+                return;
+            }
+
+            StartReconnectReconciliation(new PendingReconnect
+            {
+                Request = request, Account = account, Entity = entity, SlotIndex = slotIndex, OldClient = oldClient
+            });
+        }
+
+        // Story 008 D1: refund outstanding purchases into the live gold before the client is bound (it sends nothing the
+        // character handles until then). The run may finish synchronously, so the entry is registered first.
+        private void StartReconnectReconciliation(PendingReconnect pending)
+        {
+            CharacterID character = pending.Request.Character;
+            uint clientId = pending.Request.ClientId;
+            _pendingReconnects[clientId] = pending;
+            try
+            {
+                _reconciler.Reconcile(character, new CurrencyRefundGold(character, _currency, _currencyState),
+                    _ => OnReconnectReconciled(pending));
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{LOG_PREFIX} ReconnectFailed: purchase reconciliation of {character} on client {clientId} could not start ({ex.GetType().Name}: {ex.Message}); reverting to ghost.");
+                RemovePendingReconnect(pending);
+                RevertReconnect(pending.Account, pending.Entity, pending.OldClient, clientId);
+            }
+        }
+
+        // Story 008: the reconnect resumes once its reconciliation ended (refunded or not); a load deferred behind the run
+        // starts in any case.
+        private void OnReconnectReconciled(PendingReconnect pending)
+        {
+            RemovePendingReconnect(pending);
+            try
+            {
+                ResumeReconnect(pending);
+            }
+            finally
+            {
+                StartDeferredLoad(pending.Request.Character);
+            }
+        }
+
+        // Order: a deferred gateway Evict (back to the ghost, refunds credited, then the eviction saves it); a client removed
+        // meanwhile (back to the ghost); a session no longer Reconnecting (something ended it: close the new client only);
+        // a zone no longer accepting players (back to the ghost); otherwise rebind and complete. Credited refunds always stay.
+        private void ResumeReconnect(PendingReconnect pending)
+        {
+            uint clientId = pending.Request.ClientId;
+            if (pending.EvictAfter != null)
+            {
+                RevertReconnect(pending.Account, pending.Entity, pending.OldClient, clientId, closeNewClient: !pending.Dropped);
+                RunDeferredEviction(pending);
+            }
+            else if (pending.Dropped)
+            {
+                Debug.LogWarning($"{LOG_PREFIX} ReconnectDroppedDuringReconciliation: client {clientId} of {pending.Request.Character} left while its purchases were reconciled; reverting to ghost.");
+                RevertReconnect(pending.Account, pending.Entity, pending.OldClient, clientId, closeNewClient: false);
+            }
+            else if (!_reconnectSession.IsReconnecting(pending.Account))
+            {
+                Debug.LogWarning($"{LOG_PREFIX} ReconnectEndedDuringReconciliation: the session of {pending.Request.Character} is no longer Reconnecting; client {clientId} closed.");
+                CloseClient(clientId);
+            }
+            else if (!_lifecycle.AcceptsPlayers)
+            {
+                Reply(clientId, pending.Request.TargetZone, JoinRejectedReason.ZoneDoesNotExist, 0);
+                RevertReconnect(pending.Account, pending.Entity, pending.OldClient, clientId);
+            }
+            else
+            {
+                CompleteReconnect(in pending.Request, pending.Account, pending.Entity, pending.SlotIndex, pending.OldClient,
+                    _ticks?.ServerTickNumber ?? 0u);
+            }
+        }
+
+        private static void RunDeferredEviction(PendingReconnect pending)
+        {
+            try
+            {
+                pending.EvictAfter();
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{LOG_PREFIX} deferred eviction of {pending.Request.Character} threw ({ex.GetType().Name}: {ex.Message}).");
+            }
+        }
+
+        private void RemovePendingReconnect(PendingReconnect pending)
+        {
+            uint clientId = pending.Request.ClientId;
+            if (_pendingReconnects.TryGetValue(clientId, out PendingReconnect current) && ReferenceEquals(current, pending))
+            {
+                _pendingReconnects.Remove(clientId);
+            }
+        }
+
+        // Rebinds and completes the session; any failure reverts to the ghost.
+        private void CompleteReconnect(in ZoneEntryRequest request, AccountID account, EntityID entity, byte slotIndex, uint oldClient, uint tick)
+        {
+            uint clientId = request.ClientId;
             bool completed = false;
             try
             {
@@ -505,8 +755,9 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             return _reconnectContinuation.OnPlayerReconnected(clientId, slotIndex, entity);
         }
 
-        // Puts the ghost back as it was (slot, tracking, session with its original expiry) and closes the new connection.
-        private void RevertReconnect(AccountID account, EntityID entity, uint oldClient, uint newClient)
+        // Puts the ghost back as it was (slot, tracking, session with its original expiry) and closes the new connection
+        // (unless the transport already removed it).
+        private void RevertReconnect(AccountID account, EntityID entity, uint oldClient, uint newClient, bool closeNewClient = true)
         {
             try
             {
@@ -519,7 +770,10 @@ namespace IronGrind.ServerLogic.ZoneInstancing
                 Debug.LogError($"{LOG_PREFIX} reverting the failed reconnect of {entity} to ghost failed ({ex.GetType().Name}: {ex.Message}).");
             }
 
-            CloseClient(newClient);
+            if (closeNewClient)
+            {
+                CloseClient(newClient);
+            }
         }
 
         // Closes a transport connection; a shut-down transport throws and is logged, not rethrown.
@@ -653,18 +907,21 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             PendingEntry entry, CancellationTokenSource cts, TickTaskResult<CharacterLoadResult> result)
         {
             cts.Dispose();
-            if (!entry.Dropped)
-            {
-                RemovePending(entry);
-                _duplicateWarned.Remove(clientId);
-            }
-
             if (entry.Dropped)
             {
                 return;
             }
 
-            if (result.Status != TickTaskStatus.Completed || result.Value.Code != CharacterLoadCode.Success || result.Value.Record == null)
+            bool loaded = result.Status == TickTaskStatus.Completed && result.Value.Code == CharacterLoadCode.Success
+                && result.Value.Record != null;
+            if (loaded && _reconciler != null && TryStartEntryReconciliation(entry, targetZone, result.Value))
+            {
+                return; // Story 008: the entry stays pending until its purchases are reconciled
+            }
+
+            RemovePending(entry);
+            _duplicateWarned.Remove(clientId);
+            if (!loaded)
             {
                 string why = result.Status != TickTaskStatus.Completed
                     ? result.Status.ToString()
@@ -674,6 +931,88 @@ namespace IronGrind.ServerLogic.ZoneInstancing
                 Reply(clientId, targetZone, JoinRejectedReason.LoadCharacterFailed, 0);
                 return;
             }
+
+            AdmitLoaded(entry, targetZone, result.Value.Record);
+        }
+
+        // Story 008 D1: refunds outstanding purchases into the loaded record before it is applied. False (logged) when the
+        // run could not start; the entry is then admitted without reconciliation. True whenever the callback ran, even if an
+        // exception followed, so the entry is never admitted twice.
+        private bool TryStartEntryReconciliation(PendingEntry entry, ZoneID targetZone, CharacterLoadResult loaded)
+        {
+            bool callbackRan = false;
+            try
+            {
+                _reconciler.Reconcile(entry.Character, new LoadedRecordRefundGold(loaded.Record), _ =>
+                {
+                    callbackRan = true;
+                    OnEntryReconciled(entry, targetZone, loaded.Record);
+                });
+                return true;
+            }
+            catch (Exception ex) when (callbackRan)
+            {
+                Debug.LogError($"{LOG_PREFIX} purchase reconciliation of {entry.Character} threw after its completion ({ex.GetType().Name}: {ex.Message}).");
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"{LOG_PREFIX} CRITICAL PurchaseReconcileNotStarted: {entry.Character} on client {entry.ClientId} ({ex.GetType().Name}: {ex.Message}); admitted without reconciliation.");
+                return false;
+            }
+        }
+
+        // Story 008: the reconciliation of a loaded entry ended. A dropped or superseded entry allocates nothing; a load
+        // deferred behind this run starts now.
+        private void OnEntryReconciled(PendingEntry entry, ZoneID targetZone, CharacterRecord record)
+        {
+            try
+            {
+                if (!entry.Dropped)
+                {
+                    RemovePending(entry);
+                    _duplicateWarned.Remove(entry.ClientId);
+                    AdmitLoaded(entry, targetZone, record);
+                }
+            }
+            finally
+            {
+                StartDeferredLoad(entry.Character);
+            }
+        }
+
+        // Story 008: starts the load of an entry that waited for a reconciliation of the same character.
+        private void StartDeferredLoad(CharacterID character)
+        {
+            if (!_deferredLoads.TryGetValue(character, out PendingEntry deferred))
+            {
+                return;
+            }
+
+            _deferredLoads.Remove(character);
+            if (deferred.Dropped)
+            {
+                deferred.Cts?.Dispose();
+                return;
+            }
+
+            try
+            {
+                StartLoad(deferred);
+            }
+            catch (Exception ex)
+            {
+                // StartLoad already removed the entry and reported the failure.
+                Debug.LogError($"{LOG_PREFIX} deferred LoadCharacter of {character} for client {deferred.ClientId} could not start ({ex.GetType().Name}: {ex.Message}).");
+            }
+        }
+
+        // Re-check, slot allocation and ApplyLoadedRecord of a loaded (and, with Story 008, reconciled) record.
+        private void AdmitLoaded(PendingEntry entry, ZoneID targetZone, CharacterRecord record)
+        {
+            uint clientId = entry.ClientId;
+            CharacterID character = entry.Character;
+            AccountID account = entry.Account;
 
             // Re-check (EC-ZI-1, AC-ZI-27, EC-ZI-4): the loaded record is discarded on any refusal.
             if (!TryPreCheck(clientId, targetZone))
@@ -695,7 +1034,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             CharacterLoadCode applied;
             try
             {
-                applied = _applier.ApplyLoadedRecord(entityId, result.Value.Record);
+                applied = _applier.ApplyLoadedRecord(entityId, record);
             }
             catch (Exception ex)
             {

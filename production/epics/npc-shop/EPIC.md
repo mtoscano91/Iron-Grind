@@ -100,10 +100,10 @@ Created 2026-11-19 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | 005 | [Sell transaction](story-005-sell-transaction.md) | Integration | Complete (2026-11-23) | ADR-001, ADR-014 |
 | 006 | [Buy transaction — happy path and rejections](story-006-buy-transaction.md) | Integration | Complete (2026-11-23) | ADR-001 A2, ADR-006, ADR-011 |
 | 007 | [Buy failure and refund paths](story-007-buy-failure-and-refund-paths.md) | Integration | Complete | ADR-001 A2 |
-| 008 | [Reconnect purchase refunds](story-008-reconnect-purchase-refunds.md) | Integration | Ready (readiness 2026-11-25: D1–D4, est. 8 h) | ADR-001, ADR-011 |
+| 008 | [Reconnect purchase refunds](story-008-reconnect-purchase-refunds.md) | Integration | Complete (2026-11-25) | ADR-001 A2, ADR-011 |
 | 009 | [Zone composition wiring](story-009-zone-composition-wiring.md) | Integration | Ready | ADR-014 |
 | 010 | [End-to-end buy and sell](story-010-end-to-end-buy-and-sell.md) | Integration | Ready | ADR-014, ADR-001 |
 
 ## Next Step
 
-Stories 001 (2026-11-20), 003, 002, 004, 005, 006 and 007 (2026-11-23) Complete. Story 008 readiness done 2026-11-25 (NEEDS WORK → fixes applied: reconciler runs before `ApplyLoadedRecord` on load and before `RebindAndComplete` on re-auth, purchase delegates removed from `CompleteReAuthSuccess`, in-flight purchases skipped via `IPurchaseInFlightQuery`, failures never block entry). Next: `/dev-story production/epics/npc-shop/story-008-reconnect-purchase-refunds.md` — records left outstanding by Story 007 (AC-3 Begin exhausted, AC-4 refund failed, `BuyGrantThrew`, `BuyPurchaseWriteUntracked`) are what reconnect must refund. Reuse `tests/EditMode/NpcShop/NpcShopTestDoubles.cs` (`StoreBackedPurchasePersistence` for the real in-memory store). Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is in Story 009 AC-3.
+Stories 001 (2026-11-20), 003, 002, 004, 005, 006, 007 (2026-11-23) and 008 (2026-11-25) Complete. Next: `/story-readiness production/epics/npc-shop/story-009-zone-composition-wiring.md` — AC-4 is now the shop-backed `IPurchaseInFlightQuery` (Story 008 D2) and a release gate; Story 008 already wired `PendingPurchaseReconciler` into admission (`ZoneInstancingWiringOptions.ReconcilePurchases` / `PurchaseInFlight`). Session wiring (`ClearCharacter` → `SessionOpened`; tracker, cache and service `NotifySessionEnded`) is AC-3.

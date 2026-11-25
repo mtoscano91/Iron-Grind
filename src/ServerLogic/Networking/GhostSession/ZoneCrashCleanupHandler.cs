@@ -8,7 +8,7 @@ namespace IronGrind.Networking
     /// <see cref="ZoneCrashCleanupHandler.ProcessZoneCrash"/> (Networking Core Story 021, CR-GH-11).
     /// </summary>
     /// <remarks>
-    /// Mirrors <see cref="PendingPurchaseRecord"/>'s own "minimal caller-facing view" shape — a
+    /// A "minimal caller-facing view" shape — a
     /// <see langword="readonly"/> struct carrying exactly the fields this one call site needs, no
     /// more. The caller is responsible for having already enumerated every session in
     /// <see cref="SessionState.Disconnected_SessionActive"/> or <see cref="SessionState.Reconnecting"/>

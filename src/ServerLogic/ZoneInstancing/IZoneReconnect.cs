@@ -33,6 +33,13 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         /// <returns>False when the session may not reconnect now (not a ghost, or its end is in flight); nothing changed.</returns>
         bool TryBeginReconnect(AccountID account, uint tick);
 
+        /// <summary>
+        /// True while the account's session is still <c>Reconnecting</c> (NPC Shop Story 008: a reconnect waiting for its purchase
+        /// reconciliation completes only if nothing ended the session meanwhile). No state change.
+        /// </summary>
+        /// <param name="account">The account.</param>
+        bool IsReconnecting(AccountID account);
+
         /// <summary>The CR-NET-6.4 sequence and <c>Reconnecting -&gt; Connected</c>. The token is not rotated again.</summary>
         /// <param name="account">The account.</param>
         /// <param name="character">The reconnecting character.</param>

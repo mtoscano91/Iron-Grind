@@ -242,8 +242,6 @@ namespace IronGrind.Tests.EditMode.Integration.ZoneInstancing
             var currency = new CurrencySystem();
             currency.RegisterCharacter(p.Character, 0u);
             _machine.CompleteReAuthSuccess(p.Account, tick, currency,
-                queryGoldDebitedPurchases: _ => Array.Empty<IronGrind.Networking.PendingPurchaseRecord>(),
-                markPurchaseRefunded: _ => { },
                 queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                 representRespecPhase2: _ => { },
                 releaseRespecReservationAndNotify: _ => { },

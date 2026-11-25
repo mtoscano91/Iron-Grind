@@ -64,6 +64,15 @@ namespace IronGrind.ServerLogic.Gateway
                 return;
             }
 
+            // NPC Shop Story 008: a token-path reconnect still refunding purchases is evicted after the refunds are credited, so
+            // the session-end save does not overwrite the stored refund with the older gold.
+            if (_admission.TryDeferEvictionUntilReconciled(account,
+                    () => _ends.BeginEviction(account.RawValue, () => _outbox.EnqueueEvictResult(requestId))))
+            {
+                _tokens.InvalidateToken(account.RawValue);
+                return;
+            }
+
             if (_reclamation.ReclaimEnteringForEviction(account))
             {
                 _tokens.InvalidateToken(account.RawValue);

@@ -1375,8 +1375,6 @@ namespace IronGrind.Tests.EditMode.CharacterPersistence
             Assert.IsTrue(_ends.EvaluateSessionTTL(ACCOUNT, EXPIRY_TICK, EXPIRY_TICK));
             _sm.EnterReconnecting(ACCOUNT, EXPIRY_TICK);
             _sm.CompleteReAuthSuccess(ACCOUNT, 0u, _rig.CurrencySystem,
-                queryGoldDebitedPurchases: accountId => Array.Empty<IronGrind.Networking.PendingPurchaseRecord>(),
-                markPurchaseRefunded: purchase => Assert.Fail("No pending purchases in this scenario."),
                 queryRespecReservationStatus: accountId => RespecReservationStatus.NoActiveReservation,
                 representRespecPhase2: accountId => Assert.Fail("No respec reservation in this scenario."),
                 releaseRespecReservationAndNotify: accountId => Assert.Fail("No respec reservation in this scenario."),

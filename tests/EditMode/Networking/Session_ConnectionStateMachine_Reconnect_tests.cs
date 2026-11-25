@@ -123,8 +123,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             // Act
             stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                markPurchaseRefunded: _ => Assert.Fail("No pending purchases in this scenario."),
                 queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                 representRespecPhase2: _ => Assert.Fail("No active respec reservation in this scenario."),
                 releaseRespecReservationAndNotify: _ => Assert.Fail("No active respec reservation in this scenario."),
@@ -164,8 +162,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             // Act
             stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                markPurchaseRefunded: _ => { },
                 queryRespecReservationStatus: _ => RespecReservationStatus.TtlValid,
                 representRespecPhase2: charId => phase2CalledFor = charId,
                 releaseRespecReservationAndNotify: _ => releaseCalled = true,
@@ -189,8 +185,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             // Act
             stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                markPurchaseRefunded: _ => { },
                 queryRespecReservationStatus: _ => RespecReservationStatus.TtlExpired,
                 representRespecPhase2: _ => phase2Called = true,
                 releaseRespecReservationAndNotify: charId => releaseCalledFor = charId,
@@ -215,8 +209,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             // Act
             stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                markPurchaseRefunded: _ => { },
                 queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                 representRespecPhase2: _ => phase2Called = true,
                 releaseRespecReservationAndNotify: _ => releaseCalled = true,
@@ -228,118 +220,6 @@ namespace IronGrind.Tests.EditMode.Networking
             Assert.IsFalse(releaseCalled);
         }
 
-        // =========================================================================================
-        // AC-NC-CR64-RECONCILE: PendingPurchase reconciliation (ADR-001 Decision 4).
-        // =========================================================================================
-
-        [Test]
-        public void CompleteReAuthSuccess_OnePendingGoldDebitedPurchase_ReconcilesBeforeHandshakeAndRefundsGold()
-        {
-            // Arrange — balance 500g pre-reconciliation; one GoldDebited record for 200g.
-            var observer = new NetworkTestObserver();
-            var currencySystem = CreateCurrencySystemWithBalance(500u);
-            var stateMachine = CreateReconnectingStateMachine(observer);
-            var purchase = new PendingPurchaseRecord(new CharacterID(CharacterA), requestId: 42u, itemId: 99u,
-                quantity: 1, totalCost: 200u);
-            var refundedRecords = new List<PendingPurchaseRecord>();
-
-            // Act
-            stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                queryGoldDebitedPurchases: charId =>
-                {
-                    Assert.AreEqual(CharacterA, charId);
-                    return new List<PendingPurchaseRecord> { purchase };
-                },
-                markPurchaseRefunded: record =>
-                {
-                    refundedRecords.Add(record);
-                    Assert.IsEmpty(observer.SessionHandshakeEmittedCalls,
-                        "AC-NC-CR64-RECONCILE: reconciliation must complete before the handshake is emitted.");
-                },
-                queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
-                representRespecPhase2: _ => { },
-                releaseRespecReservationAndNotify: _ => { },
-                handshakeData: DefaultHandshakeData,
-                observer);
-
-            // Assert
-            Assert.AreEqual(700u, currencySystem.GetBalance(new CharacterID(CharacterA)),
-                "AddGold(charId, totalCost, CompensatingRefund) must have credited the 200g refund.");
-            Assert.AreEqual(1, refundedRecords.Count);
-            Assert.AreEqual(purchase.RequestId, refundedRecords[0].RequestId);
-
-            Assert.AreEqual(1, observer.SessionHandshakeEmittedCalls.Count);
-            Assert.AreEqual(700, observer.SessionHandshakeEmittedCalls[0].goldBalance,
-                "The handshake's gold balance must reflect the post-reconciliation value.");
-        }
-
-        [Test]
-        public void CompleteReAuthSuccess_TwoPendingGoldDebitedPurchases_ReconcilesBothInOrderAndSumsRefund()
-        {
-            // Arrange — balance 500g pre-reconciliation; two GoldDebited records (200g, 100g), hardening
-            // the reconciliation loop against an off-by-one/early-break regression that a single-record
-            // test cannot catch.
-            var observer = new NetworkTestObserver();
-            var currencySystem = CreateCurrencySystemWithBalance(500u);
-            var stateMachine = CreateReconnectingStateMachine(observer);
-            var purchase1 = new PendingPurchaseRecord(new CharacterID(CharacterA), requestId: 42u, itemId: 99u,
-                quantity: 1, totalCost: 200u);
-            var purchase2 = new PendingPurchaseRecord(new CharacterID(CharacterA), requestId: 43u, itemId: 77u,
-                quantity: 2, totalCost: 100u);
-            var refundedRecords = new List<PendingPurchaseRecord>();
-
-            // Act
-            stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                queryGoldDebitedPurchases: _ => new List<PendingPurchaseRecord> { purchase1, purchase2 },
-                markPurchaseRefunded: record =>
-                {
-                    refundedRecords.Add(record);
-                    Assert.IsEmpty(observer.SessionHandshakeEmittedCalls,
-                        "AC-NC-CR64-RECONCILE: reconciliation must complete before the handshake is emitted.");
-                },
-                queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
-                representRespecPhase2: _ => { },
-                releaseRespecReservationAndNotify: _ => { },
-                handshakeData: DefaultHandshakeData,
-                observer);
-
-            // Assert
-            Assert.AreEqual(800u, currencySystem.GetBalance(new CharacterID(CharacterA)),
-                "Both AddGold(charId, totalCost, CompensatingRefund) calls must have credited: 500 + 200 + 100 = 800.");
-            Assert.AreEqual(2, refundedRecords.Count);
-            Assert.AreEqual(purchase1.RequestId, refundedRecords[0].RequestId, "Records must be refunded in the order returned by the query.");
-            Assert.AreEqual(purchase2.RequestId, refundedRecords[1].RequestId);
-
-            Assert.AreEqual(1, observer.SessionHandshakeEmittedCalls.Count);
-            Assert.AreEqual(800, observer.SessionHandshakeEmittedCalls[0].goldBalance,
-                "The handshake's gold balance must reflect the fully-reconciled post-loop value.");
-        }
-
-        [Test]
-        public void CompleteReAuthSuccess_ReconciliationLogsEvent()
-        {
-            // Arrange
-            var observer = new NetworkTestObserver();
-            var currencySystem = CreateCurrencySystemWithBalance(500u);
-            var stateMachine = CreateReconnectingStateMachine(observer);
-            var purchase = new PendingPurchaseRecord(new CharacterID(CharacterA), requestId: 42u, itemId: 99u,
-                quantity: 1, totalCost: 200u);
-
-            LogAssert.Expect(LogType.Log, new Regex("PendingPurchaseReconciled.*requestId=42"));
-
-            // Act
-            stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                queryGoldDebitedPurchases: _ => new List<PendingPurchaseRecord> { purchase },
-                markPurchaseRefunded: _ => { },
-                queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
-                representRespecPhase2: _ => { },
-                releaseRespecReservationAndNotify: _ => { },
-                handshakeData: DefaultHandshakeData,
-                observer);
-
-            // Assert — LogAssert.Expect above already asserts the message was logged.
-        }
-
         [Test]
         public void CompleteReAuthSuccess_NullCurrencyService_ThrowsArgumentNullException()
         {
@@ -348,44 +228,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             Assert.Throws<ArgumentNullException>(() =>
                 stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencyService: null,
-                    queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                    markPurchaseRefunded: _ => { },
-                    queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
-                    representRespecPhase2: _ => { },
-                    releaseRespecReservationAndNotify: _ => { },
-                    handshakeData: DefaultHandshakeData,
-                    observer));
-        }
-
-        [Test]
-        public void CompleteReAuthSuccess_NullQueryGoldDebitedPurchases_ThrowsArgumentNullException()
-        {
-            var observer = new NetworkTestObserver();
-            var currencySystem = CreateCurrencySystemWithBalance(0u);
-            var stateMachine = CreateReconnectingStateMachine(observer);
-
-            Assert.Throws<ArgumentNullException>(() =>
-                stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                    queryGoldDebitedPurchases: null,
-                    markPurchaseRefunded: _ => { },
-                    queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
-                    representRespecPhase2: _ => { },
-                    releaseRespecReservationAndNotify: _ => { },
-                    handshakeData: DefaultHandshakeData,
-                    observer));
-        }
-
-        [Test]
-        public void CompleteReAuthSuccess_NullMarkPurchaseRefunded_ThrowsArgumentNullException()
-        {
-            var observer = new NetworkTestObserver();
-            var currencySystem = CreateCurrencySystemWithBalance(0u);
-            var stateMachine = CreateReconnectingStateMachine(observer);
-
-            Assert.Throws<ArgumentNullException>(() =>
-                stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                    queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                    markPurchaseRefunded: null,
                     queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                     representRespecPhase2: _ => { },
                     releaseRespecReservationAndNotify: _ => { },
@@ -402,8 +244,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             Assert.Throws<ArgumentNullException>(() =>
                 stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                    queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                    markPurchaseRefunded: _ => { },
                     queryRespecReservationStatus: null,
                     representRespecPhase2: _ => { },
                     releaseRespecReservationAndNotify: _ => { },
@@ -420,8 +260,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             Assert.Throws<ArgumentNullException>(() =>
                 stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                    queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                    markPurchaseRefunded: _ => { },
                     queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                     representRespecPhase2: null,
                     releaseRespecReservationAndNotify: _ => { },
@@ -438,8 +276,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             Assert.Throws<ArgumentNullException>(() =>
                 stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                    queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                    markPurchaseRefunded: _ => { },
                     queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                     representRespecPhase2: _ => { },
                     releaseRespecReservationAndNotify: null,
@@ -457,8 +293,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             Assert.Throws<InvalidOperationException>(() =>
                 stateMachine.CompleteReAuthSuccess(AccountA, 0u, currencySystem,
-                    queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                    markPurchaseRefunded: _ => { },
                     queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                     representRespecPhase2: _ => { },
                     releaseRespecReservationAndNotify: _ => { },
@@ -754,8 +588,6 @@ namespace IronGrind.Tests.EditMode.Networking
             var observer = new NetworkTestObserver();
             ConnectionStateMachine stateMachine = CreateReconnectingStateMachine(observer);
             stateMachine.CompleteReAuthSuccess(AccountA, 5u, CreateCurrencySystemWithBalance(10u),
-                queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                markPurchaseRefunded: _ => { },
                 queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                 representRespecPhase2: _ => { },
                 releaseRespecReservationAndNotify: _ => { },

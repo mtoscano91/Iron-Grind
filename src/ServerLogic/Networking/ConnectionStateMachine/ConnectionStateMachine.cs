@@ -86,17 +86,17 @@ namespace IronGrind.Networking
     /// doc comment for the explicit in-place-mutation guarantee.
     /// </para>
     /// <para>
-    /// <b>Persistence, zone-removal, transport-close, gold reconciliation, respec reservation, and
+    /// <b>Persistence, zone-removal, transport-close, respec reservation, and
     /// session-token invalidation are all delegate seams, not real infrastructure</b> (mirrors Story
     /// 010's <c>RegisterEntityOwnership</c>/<c>MarkSessionReady</c> and Story 011's
     /// <c>disconnectClient</c>/<c>preserveSessionForTtl</c> precedent for the same forward-dependency
-    /// shape): no persistence layer, zone manager, transport abstraction, <c>PendingPurchase</c> store,
+    /// shape): no persistence layer, zone manager, transport abstraction,
     /// <c>ItemReservation</c>, or session-token registry exists in this codebase yet, so
     /// <see cref="ProcessExplicitDisconnect"/>, <see cref="HandleSessionSteal"/>,
     /// <see cref="CompleteReAuthSuccess"/>, <see cref="RecordFailedReAuthAttempt"/>, and
     /// <see cref="HandleReconnectSessionSteal"/> all accept caller-supplied delegates for those effects
     /// instead of inventing one. The one deliberate exception is gold: <see cref="CompleteReAuthSuccess"/>
-    /// calls <see cref="ICurrencyService.AddGold"/> and <see cref="ICurrencyService.GetBalance"/>
+    /// calls <see cref="ICurrencyService.GetBalance"/>
     /// directly, because the Currency System is real, already-implemented, already-thread-safe
     /// production code (Currency System Stories 001–006) — not a forward dependency. This class proves
     /// only the state machine's own transition logic and ordering guarantees.
@@ -229,8 +229,6 @@ namespace IronGrind.Networking
     /// // (Story 013) The client reconnects within the TTL:
     /// stateMachine.EnterReconnecting(accountId: 7, sessionExpiryTick: 6100u, observer);
     /// stateMachine.CompleteReAuthSuccess(accountId: 7, currentTick: 6200u, currencySystem,
-    ///     queryGoldDebitedPurchases: charId => pendingPurchaseStore.QueryGoldDebited(charId),
-    ///     markPurchaseRefunded: record => pendingPurchaseStore.MarkRefundedAndDelete(record),
     ///     queryRespecReservationStatus: charId => respecReservations.QueryStatus(charId),
     ///     representRespecPhase2: charId => respecFlow.RepresentPhase2(charId),
     ///     releaseRespecReservationAndNotify: charId => respecReservations.ReleaseAndNotify(charId),
@@ -889,41 +887,25 @@ namespace IronGrind.Networking
         /// </summary>
         /// <remarks>
         /// <para>
-        /// <b>Call order (CR-NET-6.4, structural — not just documented, matching
-        /// <see cref="CommitBeforeBroadcastSequencer"/>'s "structural, not timing-dependent" ordering
-        /// discipline):</b> transition to <see cref="SessionState.Connected"/> → for each
-        /// <c>GoldDebited</c> record from <paramref name="queryGoldDebitedPurchases"/>: <see cref="ICurrencyService.AddGold"/>
-        /// (<see cref="GoldTransactionReason.CompensatingRefund"/>) → <paramref name="markPurchaseRefunded"/>
-        /// → reconciliation log line (ADR-001 Decision 4 step 4) — this entire loop runs to completion
-        /// strictly before → <c>OnSessionHandshakeEmitted</c> (gold balance read fresh from
-        /// <see cref="ICurrencyService.GetBalance"/>, post-reconciliation) → respec reservation check
-        /// (<paramref name="queryRespecReservationStatus"/>, then <paramref name="representRespecPhase2"/>
-        /// or <paramref name="releaseRespecReservationAndNotify"/> or neither). Because every step runs
-        /// synchronously inside this one method body, "reconciliation completes before handshake
-        /// emission, and before any <c>BuyRequest</c>/<c>SellRequest</c> is accepted" (ADR-001 Decision
-        /// 4 / AC-NC-CR64-RECONCILE) is guaranteed by construction — a caller cannot observe the
-        /// handshake without every reconciliation call having already returned.
+        /// <b>Call order (CR-NET-6.4):</b> transition to <see cref="SessionState.Connected"/> →
+        /// <c>OnSessionHandshakeEmitted</c> (gold balance read fresh from <see cref="ICurrencyService.GetBalance"/>) →
+        /// respec reservation check (<paramref name="queryRespecReservationStatus"/>, then
+        /// <paramref name="representRespecPhase2"/> or <paramref name="releaseRespecReservationAndNotify"/> or neither).
+        /// </para>
+        /// <para>
+        /// <b>Purchase reconciliation runs before this call (NPC Shop Story 008).</b> CR-NET-6.4 step 2 / ADR-001
+        /// Decision 4 (refund every <c>GoldDebited</c> purchase, store first) is asynchronous, so it is not done here:
+        /// <c>ZoneEntryAdmission</c> runs <c>PendingPurchaseReconciler</c> after <see cref="EnterReconnecting"/> and
+        /// calls this method only once it finished. The client is not bound to its entity while reconciliation runs,
+        /// so no gameplay request is processed before it, and the gold balance read here already includes the refunds
+        /// (CR-NET-6.4 step 3, "post-reconciliation").
         /// </para>
         /// <para>
         /// <b>Gold balance is real, not a stub:</b> unlike <c>wasKilledWhileDisconnected</c>/<c>level</c>/
         /// <c>currentHp</c>/<c>currentMp</c>/<c>heldFreePoints</c>/<c>classType</c> (bundled into
         /// <paramref name="handshakeData"/> because this class does not own Character Stats/Leveling/
         /// Class System state), the <c>goldBalance</c> value passed to <c>OnSessionHandshakeEmitted</c>
-        /// is read fresh from <paramref name="currencyService"/>.<see cref="ICurrencyService.GetBalance"/>
-        /// after the reconciliation loop completes — genuinely post-reconciliation, per CR-NET-6.4 step
-        /// 3's "current gold balance (post-reconciliation)" requirement, not a caller-supplied
-        /// placeholder.
-        /// </para>
-        /// <para>
-        /// <b>No failure path for <see cref="ICurrencyService.AddGold"/> during reconciliation:</b>
-        /// ADR-001 Decision 4's reconciliation algorithm does not describe one (unlike Decision 3's
-        /// original-purchase-time refund, which does: "if <c>AddGold</c> itself fails ... leave for
-        /// manual reconciliation"). This method calls <see cref="ICurrencyService.AddGold"/> and always
-        /// proceeds to <paramref name="markPurchaseRefunded"/> regardless of the returned
-        /// <c>GoldMutationResult.Success</c> — matching the story's own scope note that this class
-        /// "only proves the reconnect-sequence ORDERING," not exhaustive reconciliation failure
-        /// handling (out of scope; a future story can harden this if a real <c>PendingPurchase</c>
-        /// store is built).
+        /// is read fresh from <paramref name="currencyService"/>.<see cref="ICurrencyService.GetBalance"/>.
         /// </para>
         /// </remarks>
         /// <param name="accountId">The account completing re-authentication.</param>
@@ -935,17 +917,6 @@ namespace IronGrind.Networking
         /// <param name="currencyService">
         /// The real, already-implemented Currency System (Currency System Stories 001–006) — called
         /// directly, not through a delegate seam (see class remarks). Must not be <see langword="null"/>.
-        /// </param>
-        /// <param name="queryGoldDebitedPurchases">
-        /// Returns every <c>PendingPurchase</c> record in the <c>GoldDebited</c> state for the given
-        /// <c>characterId</c> (ADR-001 Decision 4 step 1). Delegate seam — no real <c>PendingPurchase</c>
-        /// store exists yet (see <see cref="PendingPurchaseRecord"/> remarks). Must not be
-        /// <see langword="null"/>.
-        /// </param>
-        /// <param name="markPurchaseRefunded">
-        /// Marks a reconciled record <c>Refunded</c> and deletes it (ADR-001 Decision 4 step 3). Called
-        /// once per record returned by <paramref name="queryGoldDebitedPurchases"/>, immediately after
-        /// the corresponding <see cref="ICurrencyService.AddGold"/> call. Must not be <see langword="null"/>.
         /// </param>
         /// <param name="queryRespecReservationStatus">
         /// Returns whether <c>characterId</c> has an active respec Phase 1 reservation and, if so,
@@ -971,8 +942,7 @@ namespace IronGrind.Networking
         /// Reconnecting, Connected, "ReAuthSuccess")</c>, then <c>OnSessionHandshakeEmitted</c>.
         /// </param>
         /// <exception cref="ArgumentNullException">
-        /// Any of <paramref name="currencyService"/>, <paramref name="queryGoldDebitedPurchases"/>,
-        /// <paramref name="markPurchaseRefunded"/>, <paramref name="queryRespecReservationStatus"/>,
+        /// Any of <paramref name="currencyService"/>, <paramref name="queryRespecReservationStatus"/>,
         /// <paramref name="representRespecPhase2"/>, or <paramref name="releaseRespecReservationAndNotify"/>
         /// is <see langword="null"/>.
         /// </exception>
@@ -982,8 +952,6 @@ namespace IronGrind.Networking
         /// <example>
         /// <code>
         /// stateMachine.CompleteReAuthSuccess(accountId: 7, currentTick: 6200u, currencySystem,
-        ///     queryGoldDebitedPurchases: charId =&gt; pendingPurchaseStore.QueryGoldDebited(charId),
-        ///     markPurchaseRefunded: record =&gt; pendingPurchaseStore.MarkRefundedAndDelete(record),
         ///     queryRespecReservationStatus: charId =&gt; respecReservations.QueryStatus(charId),
         ///     representRespecPhase2: charId =&gt; respecFlow.RepresentPhase2(charId),
         ///     releaseRespecReservationAndNotify: charId =&gt; respecReservations.ReleaseAndNotify(charId),
@@ -996,8 +964,6 @@ namespace IronGrind.Networking
             uint accountId,
             uint currentTick,
             ICurrencyService currencyService,
-            Func<uint, IReadOnlyList<PendingPurchaseRecord>> queryGoldDebitedPurchases,
-            Action<PendingPurchaseRecord> markPurchaseRefunded,
             Func<uint, RespecReservationStatus> queryRespecReservationStatus,
             Action<uint> representRespecPhase2,
             Action<uint> releaseRespecReservationAndNotify,
@@ -1010,16 +976,6 @@ namespace IronGrind.Networking
             if (currencyService == null)
             {
                 throw new ArgumentNullException(nameof(currencyService));
-            }
-
-            if (queryGoldDebitedPurchases == null)
-            {
-                throw new ArgumentNullException(nameof(queryGoldDebitedPurchases));
-            }
-
-            if (markPurchaseRefunded == null)
-            {
-                throw new ArgumentNullException(nameof(markPurchaseRefunded));
             }
 
             if (queryRespecReservationStatus == null)
@@ -1047,23 +1003,7 @@ namespace IronGrind.Networking
             observer?.OnSessionStateTransitioned(accountId, SessionState.Reconnecting, SessionState.Connected, "ReAuthSuccess");
 #endif
 
-            // CR-NET-6.4 step 2 / ADR-001 Decision 4 — must complete in full before step 3 (handshake
-            // emission) below. Structural ordering: this loop is synchronous code that runs to
-            // completion before the OnSessionHandshakeEmitted call further down in this same method.
-            IReadOnlyList<PendingPurchaseRecord> pendingPurchases = queryGoldDebitedPurchases(characterId);
-            for (int i = 0; i < pendingPurchases.Count; i++)
-            {
-                PendingPurchaseRecord purchase = pendingPurchases[i];
-
-                currencyService.AddGold(purchase.CharId, purchase.TotalCost, GoldTransactionReason.CompensatingRefund);
-                markPurchaseRefunded(purchase);
-
-                Debug.Log($"[ConnectionStateMachine] PendingPurchaseReconciled: charId={purchase.CharId}, " +
-                    $"itemId={purchase.ItemId}, quantity={purchase.Quantity}, totalCost={purchase.TotalCost}, " +
-                    $"requestId={purchase.RequestId}");
-            }
-
-            // CR-NET-6.4 step 3 — gold balance read fresh, post-reconciliation.
+            // CR-NET-6.4 step 3 — gold balance read fresh; purchase reconciliation already ran before this call (Story 008).
             uint goldBalance = currencyService.GetBalance(new CharacterID(characterId));
 
 #if UNITY_INCLUDE_TESTS || DEVELOPMENT_BUILD

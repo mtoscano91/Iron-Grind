@@ -157,8 +157,24 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary><c>HEARTBEAT_TIMEOUT_SECONDS</c>; ticks = seconds x <see cref="TickRateHz"/>.</summary>
         public int HeartbeatTimeoutSeconds = ConnectionStateMachine.HEARTBEAT_TIMEOUT_SECONDS;
 
-        /// <summary>Currency service the token-path reconnect reads its post-reconciliation gold balance from (CR-NET-6.4). Null: a new empty <see cref="CurrencySystem"/> (tests).</summary>
+        /// <summary>Currency service the token-path reconnect reads its post-reconciliation gold balance from (CR-NET-6.4) and, with <see cref="ReconcilePurchases"/>, credits re-auth refunds to. Null: a new empty <see cref="CurrencySystem"/> (tests).</summary>
         public ICurrencyService Currency;
+
+        /// <summary>
+        /// NPC Shop Story 008: when true, the wiring builds a <see cref="IronGrind.CharacterPersistence.PendingPurchaseReconciler"/>
+        /// over the persistence and queue and registers it on admission, so entry and token-path reconnect refund outstanding
+        /// purchases first (ADR-001 Decision 4). Requires a persistence whose store has the purchase seam and a
+        /// <see cref="Currency"/> that also implements <see cref="IronGrind.Currency.ICurrencyStateRestore"/> (the
+        /// composition passes its <see cref="CurrencySystem"/>). Off by default: rigs whose fake persistence has no purchase
+        /// store keep the old behaviour.
+        /// </summary>
+        public bool ReconcilePurchases;
+
+        /// <summary>
+        /// Purchases still handled in this process, skipped by the reconciliation (Story 008 D2). Null:
+        /// <see cref="IronGrind.CharacterPersistence.NoPurchaseInFlight"/> (the shop-backed query is composed in Story 009).
+        /// </summary>
+        public IronGrind.CharacterPersistence.IPurchaseInFlightQuery PurchaseInFlight;
 
         /// <summary>Leveling's <c>UnregisterPlayerEntity</c>. Null: no-op.</summary>
         public Action<EntityID> UnregisterPlayerEntity;
@@ -300,15 +316,13 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>
         /// Session side of the token-path reconnect (CR-TOK-9): <c>Disconnected_SessionActive -&gt; Reconnecting</c>, then
-        /// <see cref="ConnectionStateMachine.CompleteReAuthSuccess"/> (CR-NET-6.4). Pending purchases and respec reservations have no real store yet,
-        /// so their seams are stand-ins until the Shop and Respec systems own a store (no purchases, no reservation); the handshake data carries level and HP from the entity state source
+        /// <see cref="ConnectionStateMachine.CompleteReAuthSuccess"/> (CR-NET-6.4). Outstanding purchases are reconciled by admission before
+        /// this adapter completes the session (NPC Shop Story 008). Respec reservations have no real store yet, so that seam is a stand-in
+        /// until the Respec system owns one (no reservation); the handshake data carries level and HP from the entity state source
         /// and zero for gold version, MP, free points and class (they only reach the dev observer today).
         /// </summary>
         private sealed class ReconnectSessionAdapter : IZoneReconnectSessionSink
         {
-            private static readonly IReadOnlyList<IronGrind.Networking.PendingPurchaseRecord> NO_PURCHASES =
-                Array.Empty<IronGrind.Networking.PendingPurchaseRecord>();
-
             private readonly ConnectionStateMachine _machine;
             private readonly Func<uint, bool> _isEndInFlight;
             private readonly ICurrencyService _currency;
@@ -348,16 +362,15 @@ namespace IronGrind.ServerLogic.ZoneServer
                     mp = view.CurrentMp;
                 }
 
-                _machine.CompleteReAuthSuccess(account.RawValue, tick, _currency, QueryNoPurchases, MarkNoPurchase,
+                _machine.CompleteReAuthSuccess(account.RawValue, tick, _currency,
                     QueryNoRespec, NoOpCharacter, NoOpCharacter,
                     new SessionHandshakeData(false, 0u, level, hp, mp, 0, 0));
             }
 
+            public bool IsReconnecting(AccountID account) =>
+                _machine.TryGetSessionState(account.RawValue, out SessionState state) && state == SessionState.Reconnecting;
+
             public bool RevertToGhost(AccountID account) => _machine.RevertToGhost(account.RawValue);
-
-            private static IReadOnlyList<IronGrind.Networking.PendingPurchaseRecord> QueryNoPurchases(uint characterId) => NO_PURCHASES;
-
-            private static void MarkNoPurchase(IronGrind.Networking.PendingPurchaseRecord record) { }
 
             private static RespecReservationStatus QueryNoRespec(uint characterId) => RespecReservationStatus.NoActiveReservation;
 
@@ -521,9 +534,24 @@ namespace IronGrind.ServerLogic.ZoneServer
             _gatewayReconnect = new GatewayReconnectHandler(_sessions, _tokenStore, _sessionEnds, gatewayOutbox, options.ReauthFailureLimit);
 
             // Token-path reconnect (Authentication Story 017 AC-6): the ghost's slot is reused, no LoadCharacter.
+            ICurrencyService currency = options.Currency ?? new CurrencySystem();
             _admission.SetReconnectSeams(
-                new ReconnectSessionAdapter(_sessions, _sessionEnds.IsEndInFlight, options.Currency ?? new CurrencySystem(), state),
+                new ReconnectSessionAdapter(_sessions, _sessionEnds.IsEndInFlight, currency, state),
                 _completion);
+
+            // NPC Shop Story 008: outstanding purchases are refunded on entry and token-path reconnect, before gameplay.
+            if (options.ReconcilePurchases)
+            {
+                if (!(currency is ICurrencyStateRestore currencyState))
+                {
+                    throw new ArgumentException("options.Currency must implement ICurrencyStateRestore when ReconcilePurchases is set (Story 008).",
+                        nameof(options));
+                }
+
+                _admission.SetPurchaseReconciliation(
+                    new IronGrind.CharacterPersistence.PendingPurchaseReconciler(persistence, queue, options.PurchaseInFlight),
+                    currency, currencyState);
+            }
         }
 
         // Closes the transport connection of the account's slot, if it holds one (gateway eviction, Story 014).
@@ -800,6 +828,7 @@ namespace IronGrind.ServerLogic.ZoneServer
 
                 // Active -> Closed (fatal, idle close) skips OnDraining; the gateway still has to stop routing here.
                 SendZoneDrainingOnce();
+                _admission.LogAbandonedReconciliations(); // Story 008: runs whose completions will never be drained
 
                 ZoneExitCode code = transition == ZoneCloseTransition.Emergency && _fatalRecorded
                     ? ZoneExitCode.Fatal

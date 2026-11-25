@@ -65,7 +65,7 @@ namespace IronGrind.ServerLogic.NpcShop
         /// the same arguments, each on a later tick (story 007 D2, D3; ADR-001 A2 addendum 2). When they run out,
         /// memory is left as it is, a critical error is logged and <see cref="RejectedInventoryFull"/> is sent.
         /// </summary>
-        public const int PURCHASE_WRITE_ATTEMPTS = 5;
+        public const int PURCHASE_WRITE_ATTEMPTS = PurchaseWriteRetry.ATTEMPTS;
 
         private const ushort NO_REJECTION = 0;
         private const string LOG_PREFIX = "[NpcShopService]";

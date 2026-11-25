@@ -369,8 +369,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             Assert.Throws<InvalidOperationException>(() =>
                 stateMachine.CompleteReAuthSuccess(AccountId, 0u, currencySystem,
-                    queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                    markPurchaseRefunded: _ => Assert.Fail("Must not reach reconciliation — the reconnect ACK must be rejected before this runs (CGS-6)."),
                     queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                     representRespecPhase2: _ => Assert.Fail("Must not reach respec resolution — the reconnect ACK must be rejected before this runs (CGS-6)."),
                     releaseRespecReservationAndNotify: _ => Assert.Fail("Must not reach respec resolution — the reconnect ACK must be rejected before this runs (CGS-6)."),
@@ -409,8 +407,6 @@ namespace IronGrind.Tests.EditMode.Networking
 
             // Act — the reconnect ACK is processed first and succeeds.
             stateMachine.CompleteReAuthSuccess(AccountId, 0u, currencySystem,
-                queryGoldDebitedPurchases: _ => Array.Empty<PendingPurchaseRecord>(),
-                markPurchaseRefunded: _ => { },
                 queryRespecReservationStatus: _ => RespecReservationStatus.NoActiveReservation,
                 representRespecPhase2: _ => { },
                 releaseRespecReservationAndNotify: _ => { },

@@ -2467,6 +2467,8 @@ namespace IronGrind.ServerLogic.ZoneServer
                         Equipment = _owner.ZoneEquipment,
                         Validator = _owner.EntryTokenValidatorOverride,
                         Currency = _owner.ZoneCurrency,
+                        // NPC Shop Story 008: refund outstanding purchases on entry and reconnect (in-flight query: Story 009).
+                        ReconcilePurchases = _owner.PersistenceService.HasPurchaseStore,
                         GatewayOutbox = linkOutbox,
                         // Mob Spawning Story 006: the spawner exists only at S6; the forwarder reaches it from close step 1.
                         MobSpawnTimers = _owner.MobSpawnTimers = new ForwardingZoneMobSpawnTimers()

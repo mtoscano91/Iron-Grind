@@ -1090,6 +1090,13 @@ namespace IronGrind.CharacterPersistence
             }
         }
 
+        /// <summary>
+        /// True when the store has the purchase seam (<see cref="IPendingPurchaseStore"/>); without it the purchase methods throw
+        /// <see cref="InvalidOperationException"/>. Both production stores have it. The zone composition enables reconnect purchase
+        /// reconciliation only when it is true (NPC Shop Story 008): a store without purchases has nothing to reconcile.
+        /// </summary>
+        public bool HasPurchaseStore => _purchases != null;
+
         private IPendingPurchaseStore RequirePurchaseStore()
         {
             return _purchases ?? throw new InvalidOperationException(
