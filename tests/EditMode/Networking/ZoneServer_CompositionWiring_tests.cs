@@ -237,7 +237,7 @@ namespace IronGrind.Tests.EditMode.Networking
             "CrossZoneRelayAllowlist", "CrossZoneRelayOrigin", "CrossZoneRelayInbox", "CrossZoneRelayReceiver",
             "NpgsqlRelayPublisher", "CrossCuttingRpcGuardChain", "CharacterMutationGate", "InboundRequestDispatcher",
             "ClientMessageOutbox", "PartyRegistry", "ZoneInstancingWiring", "StatusEffectsService",
-            "MovementIntentBuffer", "MovementService", "RUBatchOutboundStep", "HitResultEmitter", "AutoAttackCombatSystem", "SkillSystemService", "PartyTickStep", "NpcShopService", "CycleTimerBroadcastStep", "PositionBroadcastStep", "ServerWideBroadcaster", "ZoneClientRelayHandler", "ZoneSimulationStep",
+            "MovementIntentBuffer", "MovementService", "RUBatchOutboundStep", "HitResultEmitter", "AutoAttackCombatSystem", "SkillSystemService", "PartyTickStep", "NpcShopService", "ConsumableUseService", "CycleTimerBroadcastStep", "PositionBroadcastStep", "ServerWideBroadcaster", "ZoneClientRelayHandler", "ZoneSimulationStep",
             "ZoneTickPipeline", "Seal", "RegisterTickDriven", "CreateInboundTransport"
         };
 

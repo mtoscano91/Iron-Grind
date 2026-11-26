@@ -100,5 +100,11 @@ namespace IronGrind.Networking
 
         /// <summary><c>SellRequest</c> (NPC Shop Story 009, ADR-014 Decision 1). No guard-chain rate limit, as <see cref="BuyRequest"/>.</summary>
         SellRequest = 16,
+
+        /// <summary>
+        /// <c>UseItemRequest</c> (Consumable Use Story 006, ADR-014 Decision 1). No guard-chain rate limit (gap 0): a held type
+        /// must not carry one (Decision 3); the Consumable Use request cache enforces 10 requests per second (Story 003).
+        /// </summary>
+        UseItemRequest = 17,
     }
 }

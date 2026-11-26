@@ -444,7 +444,7 @@ namespace IronGrind.Tests.EditMode.DeathAndRespawn
 
             object composite = FieldOfType(rig.Comp.ZoneInstancing.Pool, typeof(IZoneSlotReleaseListener));
             var listeners = (IZoneSlotReleaseListener[])FieldOfType(composite, typeof(IZoneSlotReleaseListener[]));
-            Assert.AreEqual(7, listeners.Length); // 7 since NPC Shop Story 010 (party, the shop listener, the guard-chain session authority, then Combat)
+            Assert.AreEqual(8, listeners.Length); // 8 since Consumable Use Story 006 (party, the shop listener, the consumable listener, the guard-chain session authority, then Combat)
             Assert.AreSame(rig.Comp.AutoAttackCombat, listeners[listeners.Length - 1], "Combat is last");
             Assert.DoesNotThrow(() => Kill(rig, player));
         }

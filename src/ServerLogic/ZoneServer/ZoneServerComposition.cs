@@ -13,6 +13,7 @@ using IronGrind.MovementSystem;
 using IronGrind.Networking;
 using IronGrind.NpcInteraction;
 using IronGrind.Randomness;
+using IronGrind.ServerLogic.ConsumableUse;
 using IronGrind.ServerLogic.DeathAndRespawn;
 using IronGrind.ServerLogic.EnemyAI;
 using IronGrind.ServerLogic.Gateway;
@@ -755,6 +756,24 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>Grants and removes guard-chain authority over player entities from the zone lifecycle (NPC Shop Story 010); null before S5.</summary>
         internal GuardChainSessionAuthority SessionAuthority { get; private set; }
+
+        /// <summary>The composite set on zone entry and reclamation: guard-chain authority first, then the Consumable Use listener (Consumable Use Story 006); null before S5.</summary>
+        internal CompositeZoneSessionAuthority CompositeSessionAuthority { get; private set; }
+
+        /// <summary>The per-character HP / MP consumable cooldowns (Consumable Use Story 006); null before S5.</summary>
+        internal ConsumableCooldowns ConsumableCooldowns { get; private set; }
+
+        /// <summary>The UseItem request cache: its own <c>ShopRequestCache</c> instance, never the shop's (the <c>ShopRequestCache</c> property) (Consumable Use Story 006); null before S5.</summary>
+        internal ShopRequestCache ConsumableUseRequestCache { get; private set; }
+
+        /// <summary>The production <see cref="IConsumableStats"/> adapter over <see cref="ZoneCharacterStats"/> (Consumable Use Story 006); null before S5.</summary>
+        internal IConsumableStats ConsumableStats { get; private set; }
+
+        /// <summary>The zone's consumable use service (Consumable Use Story 006); null before S5.</summary>
+        internal ConsumableUseService ConsumableUse { get; private set; }
+
+        /// <summary>Resets / drops the consumable state on session grant and slot release (Consumable Use Story 006); null before S5.</summary>
+        internal ConsumableSessionListener ConsumableSessionListener { get; private set; }
 
         /// <summary>The zone's Status Effects service, built at S5 (Story 009); null before S5.</summary>
         internal StatusEffectsService StatusEffects { get; private set; }
@@ -2195,6 +2214,33 @@ namespace IronGrind.ServerLogic.ZoneServer
                 return new NpcShopSlotReleaseListener(wiring.Pool, tracker, cache, shop);
             }
 
+            // Consumable Use Story 006 AC-1 / AC-2: the cooldown store, the dedicated UseItem request cache (a second
+            // ShopRequestCache instance, not the shop's), the stats adapter, the use service and the session listener.
+            // UseItemRequest is registered before Seal; the listener goes into the session-authority and release composites.
+            private ConsumableSessionListener BuildConsumableUse(InboundRequestDispatcher dispatcher, ZoneInstancingWiring wiring,
+                ClientMessageOutbox outbox)
+            {
+                // Shared with the shop on purpose: a test that sets NpcShopClockOverride also drives the consumable
+                // cooldowns and the UseItem cache TTL.
+                Func<double> clock = _owner.NpcShopClockOverride ?? _owner._clock;
+                var cooldowns = new ConsumableCooldowns(clock);
+                var cache = new ShopRequestCache(clock);
+                var stats = new CharacterStatsConsumableStats(_owner.ZoneCharacterStats);
+                var service = new ConsumableUseService(_owner.ZoneInventory, stats, _owner.ItemDatabaseInUse, _deathReader,
+                    cooldowns, cache, outbox);
+                Observe(nameof(ConsumableUseService));
+
+                ConsumableUseInboundRegistration.Register(dispatcher, service);
+                var listener = new ConsumableSessionListener(service, wiring.Pool);
+
+                _owner.ConsumableCooldowns = cooldowns;
+                _owner.ConsumableUseRequestCache = cache;
+                _owner.ConsumableStats = stats;
+                _owner.ConsumableUse = service;
+                _owner.ConsumableSessionListener = listener;
+                return listener;
+            }
+
             private void BuildRelay()
             {
                 _allowlist = CrossZoneRelayAllowlist.CreateProduction();
@@ -2276,6 +2322,7 @@ namespace IronGrind.ServerLogic.ZoneServer
 
                 PartyTickStep partyStep = BuildPartyWiring(dispatcher, wiring, outbox, ruBatch);
                 IZoneSlotReleaseListener shopReleaseListener = BuildNpcShop(dispatcher, wiring, outbox);
+                ConsumableSessionListener consumableListener = BuildConsumableUse(dispatcher, wiring, outbox);
 
                 AddPhaseThreeSteps(navigationStep, statusEffects, movement, enemyAI, linkPump, deathAndRespawn, partyStep);
 
@@ -2292,17 +2339,21 @@ namespace IronGrind.ServerLogic.ZoneServer
                 // Death and Respawn (Story 008): resets the slot's death state; before Combat, which stays last.
                 // NPC Shop Story 009 D6: the slot release is the session end of the NPC session, cache and shop.
                 // NPC Shop Story 010 D6: admission, reconnect and a reverted reconnect grant guard-chain ownership and SessionReady; release removes them.
+                // Consumable Use Story 006: the release composite also drops the consumable state (before the guard-chain removal; Combat stays last).
                 var sessionAuthority = new GuardChainSessionAuthority(_owner.GuardChain, wiring.Pool);
-                wiring.EntryCompletion.SetSessionAuthority(sessionAuthority);
-                wiring.Reclamation.SetSessionAuthority(sessionAuthority);
+                // Consumable Use Story 006 AC-4: the guard chain first (SessionReady before the cooldown reset), then the consumable listener.
+                var compositeAuthority = new CompositeZoneSessionAuthority(sessionAuthority, consumableListener);
+                wiring.EntryCompletion.SetSessionAuthority(compositeAuthority);
+                wiring.Reclamation.SetSessionAuthority(compositeAuthority);
                 _owner.SessionAuthority = sessionAuthority;
+                _owner.CompositeSessionAuthority = compositeAuthority;
                 IZoneSlotReleaseListener releaseListeners = deathAndRespawn == null
                     ? new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), _partyReleaseListener,
-                        shopReleaseListener, sessionAuthority, _owner.AutoAttackCombat)
+                        shopReleaseListener, consumableListener, sessionAuthority, _owner.AutoAttackCombat)
                     : new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), deathAndRespawn, _partyReleaseListener,
-                        shopReleaseListener, sessionAuthority, _owner.AutoAttackCombat);
+                        shopReleaseListener, consumableListener, sessionAuthority, _owner.AutoAttackCombat);
                 wiring.Pool.SetReleaseListener(releaseListeners);
                 var cycleBroadcast = new CycleTimerBroadcastStep(_owner.AutoAttackCombat, wiring.Pool, sendSeam, outbox);
                 Observe(nameof(CycleTimerBroadcastStep));

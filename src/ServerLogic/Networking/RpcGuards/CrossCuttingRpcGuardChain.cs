@@ -490,6 +490,8 @@ namespace IronGrind.Networking
                 // NPC Shop Story 009: Buy and Sell are held types (no tag may limit them); the shop cache rate-limits.
                 case RpcTypeTag.BuyRequest:
                 case RpcTypeTag.SellRequest:
+                // Consumable Use Story 006: UseItemRequest is held too; its request cache rate-limits.
+                case RpcTypeTag.UseItemRequest:
                     return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(rpcTypeTag), rpcTypeTag,
