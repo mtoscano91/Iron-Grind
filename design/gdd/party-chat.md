@@ -235,7 +235,7 @@ BW_peak = (N_party × R_max × B_msg) / W_s
 | **HUD** | Not Started | `PartyChatMessage` delivery triggers chat window rendering; `PartyChatRejected` / `PartyChatThrottled` drive client UI feedback (error toast, throttle indicator) |
 
 **Bidirectional consistency check:**
-- Networking Core → Party Chat not yet listed as downstream dependent in `networking-core.md` (authored before this GDD existed — must add after this GDD is approved) ⚠
+- Networking Core → Party Chat listed as downstream dependent in `networking-core.md` (added 2026-11-26, Party Chat Story 001) ✓
 - Party System → lists "Party Chat — Not Started — Party membership for chat message routing" in its downstream table ✓
 - HUD → no GDD exists; must reference Party Chat when authored
 
@@ -327,7 +327,7 @@ All criteria must be verifiable by a QA tester without subjective judgement.
 
 | ID | Question | Blocking? | Owner | Status |
 |---|---|---|---|---|
-| OQ-PC-1 | **Wire protocol amendments** — `PartyChatRequest`, `PartyChatMessage`, `PartyChatRejected`, and `PartyChatThrottled` must be registered in `networking-wire-protocol.md` (new "Party Chat Messages" section) and added to `networking-channel-contract.md` CCR-3 routing table. The `chatText` field type (ushort byte-count + UTF-8 bytes, max 384B) must be documented in CR-NET-7.2 alongside the standard `string` type. Required before any implementation epics are opened. | Yes — implementation blocker | Wire Protocol GDD author | OPEN |
-| OQ-PC-2 | **networking-core.md downstream table** — Party Chat is not listed as a downstream dependent in `networking-core.md`, which was authored before Party Chat existed. A Party Chat row must be added to the Dependencies table before implementation. | No — documentation gap only | networking-core.md maintainer | OPEN |
+| OQ-PC-1 | **Wire protocol amendments** — `PartyChatRequest`, `PartyChatMessage`, `PartyChatRejected`, and `PartyChatThrottled` must be registered in `networking-wire-protocol.md` (new "Party Chat Messages" section) and added to `networking-channel-contract.md` CCR-3 routing table. The `chatText` field type (ushort byte-count + UTF-8 bytes, max 384B) must be documented in CR-NET-7.2 alongside the standard `string` type. Required before any implementation epics are opened. | Yes — implementation blocker | Wire Protocol GDD author | Closed 2026-11-26 (Party Chat Story 001): "Party Chat Messages" section and `chatText` (CR-NET-7.2) added to `networking-wire-protocol.md`; four CCR-3 rows added; ids 0xE191–0xE194. |
+| OQ-PC-2 | **networking-core.md downstream table** — Party Chat is not listed as a downstream dependent in `networking-core.md`, which was authored before Party Chat existed. A Party Chat row must be added to the Dependencies table before implementation. | No — documentation gap only | networking-core.md maintainer | Closed 2026-11-26 (Party Chat Story 001): Party Chat row added to the `networking-core.md` downstream Dependencies table. |
 | OQ-PC-3 | **Supplementary Unicode (emoji) cap** — The byte cap (PARTY_CHAT_MAX_BYTES = 384B) limits 4-byte codepoints to 96 per message, not the stated 128 (EC-PC-10). If emoji are a first-class player behavior, consider raising PARTY_CHAT_MAX_BYTES to 512 (128 × 4) and confirming the 528B request packet stays within per-message budget. Defer until playtesting reveals emoji usage patterns. | No — tuning concern | Game Designer | OPEN |
 | OQ-PC-4 | **CHAT_HISTORY_DISPLAY_COUNT** — The UI Requirements reference a display buffer depth for the chat panel. Value TBD; typical MMORPG range is 8–20 lines. Low values lose context mid-pull; high values extend visual footprint. Define when the HUD GDD and UX spec are authored. | No — UI tuning | HUD GDD author | OPEN |

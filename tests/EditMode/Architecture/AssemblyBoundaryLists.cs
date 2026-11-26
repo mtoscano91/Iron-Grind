@@ -186,6 +186,12 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.Networking.UseItemResult",                   // consumer (planned): consumable use result handler (wire schema; Consumable Use Story 001)
             "IronGrind.Networking.UseItemRejected",                 // consumer (planned): consumable use rejection handler, releases predicted cooldown (wire schema; Consumable Use Story 001)
             "IronGrind.Networking.UseItemRejectedReason",           // consumer (planned): consumable use rejection handler (wire enum; Consumable Use Story 001)
+            "IronGrind.Networking.PartyChatRequest",                // consumer (planned): party chat panel sender (wire schema; Party Chat Story 001)
+            "IronGrind.Networking.PartyChatMessage",                // consumer (planned): party chat panel receiver, pending -> confirmed (wire schema; Party Chat Story 001)
+            "IronGrind.Networking.PartyChatRejected",               // consumer (planned): party chat panel, pending -> failed (wire schema; Party Chat Story 001)
+            "IronGrind.Networking.PartyChatRejectedReason",         // consumer (planned): party chat panel rejection strings (wire enum; Party Chat Story 001)
+            "IronGrind.Networking.PartyChatThrottled",              // consumer (planned): party chat panel throttle toast (wire schema; Party Chat Story 001)
+            "IronGrind.Networking.PartyChatWireConstants",          // consumer (planned): party chat input limits and counter (wire limits; Party Chat Story 001)
             // Networking: codecs
             "IronGrind.Networking.MessageEnvelopeCodec",        // consumer (planned): client message read and write path (codec)
             "IronGrind.Networking.BatchHeaderCodec",            // consumer (planned): client message read and write path (codec)

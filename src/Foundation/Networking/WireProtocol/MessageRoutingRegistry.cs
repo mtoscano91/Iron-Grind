@@ -358,6 +358,16 @@ namespace IronGrind.Networking
             AddPriority(PartyXpIneligibleNotice.MessageTypeId, nameof(PartyXpIneligibleNotice), DesignPillar.SocialSignals,
                 MessageDirection.ServerToOwningClient, "Owner-only notice that XP grants are suspended outside the level range (CR-PS-5).");
 
+            // Party Chat Story 001: party chat request / relay / rejection / throttle notice, 0xE191-0xE194 (R-OD priority path, not cap-exempt).
+            AddPriority(PartyChatRequest.MessageTypeId, nameof(PartyChatRequest), DesignPillar.SocialSignals,
+                MessageDirection.ClientToServer, "Party chat line (CR-PC-1); body is chatText, up to 384 UTF-8 bytes.");
+            AddPriority(PartyChatMessage.MessageTypeId, nameof(PartyChatMessage), DesignPillar.SocialSignals,
+                MessageDirection.ServerToParty, "Chat relay, one send per eligible recipient including the sender echo (CR-PC-1 step 7).");
+            AddPriority(PartyChatRejected.MessageTypeId, nameof(PartyChatRejected), DesignPillar.SocialSignals,
+                MessageDirection.ServerToOwningClient, "Chat rejection with a PartyChatRejectedReason byte (CR-PC-3).");
+            AddPriority(PartyChatThrottled.MessageTypeId, nameof(PartyChatThrottled), DesignPillar.SocialSignals,
+                MessageDirection.ServerToOwningClient, "Spam throttle notice (CR-PC-4); empty body.");
+
             // Skill System Story 004: the cast request, U-U (dropped requests are not retransmitted; the client re-submits next beat).
             Add(new MessageRoutingEntry(
                 messageTypeId: SkillCastRequest.MessageTypeId,

@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review Pass 2, 2026-05-17)
 > **Author**: Manuel Toscano + agents
-> **Last Updated**: 2026-10-30 (`HitCheckResult` row added to MCR-2 — no existing row changed). Previous: 2026-10-23 (`ZoneEntryAck` added — new C→S zone-entry message; no existing schema, size or enum changed). Previous: 2026-10-09 (TD-046 amendment: MCR-2 rows for the Enhancement message set and the two inventory sync messages; the schema-pending Enhancement outcome row is replaced; no channel assignment of an existing message changed; lean re-review done 2026-10-09 — no MCR-2 row changed by the revision that followed; lean verify of networking-wire-protocol.md 2026-10-09: APPROVED). Previous: 2026-05-17
+> **Last Updated**: 2026-11-26 (Party Chat Story 001: four `PartyChat*` rows in MCR-2 — no existing row changed). Previous: 2026-10-30 (`HitCheckResult` row added to MCR-2 — no existing row changed). Previous: 2026-10-23 (`ZoneEntryAck` added — new C→S zone-entry message; no existing schema, size or enum changed). Previous: 2026-10-09 (TD-046 amendment: MCR-2 rows for the Enhancement message set and the two inventory sync messages; the schema-pending Enhancement outcome row is replaced; no channel assignment of an existing message changed; lean re-review done 2026-10-09 — no MCR-2 row changed by the revision that followed; lean verify of networking-wire-protocol.md 2026-10-09: APPROVED). Previous: 2026-05-17
 > **Parent**: networking-wire-protocol.md
 
 ## Overview
@@ -89,6 +89,10 @@ None. This document is a pure infrastructure contract. Its correctness is felt i
 | `UseItemRequest` | Pillar 1 | Guaranteed delivery | R-OD | Irreversible item-use action (client → server). Consuming a potion permanently removes it from inventory and changes HP/MP. `requestId` idempotency per ADR-001 prevents double-consumption on retransmit. |
 | `UseItemResult` | Pillar 1 | Guaranteed delivery | R-OD | Authoritative item-use outcome (server → owning client). Carries HP/MP value and updated inventory count. Must arrive — a lost result leaves client display in the predicted state with no self-correction path. |
 | `UseItemRejected` | Pillar 1 | Guaranteed delivery | R-OD | Item-use rejection (server → owning client). Must arrive to release client predict state — a lost rejection permanently greys the hotbar slot and locks the cooldown timer with no self-correction mechanism. |
+| `PartyChatRequest` | Pillar 3 | Guaranteed delivery | R-OD | Party chat line (client → server). A silently lost line breaks the conversation; the sender sees no echo. |
+| `PartyChatMessage` | Pillar 3 | Guaranteed delivery | R-OD | Chat relay to each eligible party member, sender echo included. A lost message is a gap in the shared conversation. |
+| `PartyChatRejected` | Pillar 3 | Guaranteed delivery | R-OD | Chat rejection (server → owning client). Must arrive so the client re-enables input and shows the reason. |
+| `PartyChatThrottled` | Pillar 3 | Guaranteed delivery | R-OD | Spam throttle notice (server → owning client). Must arrive so the client re-enables input after the window resets. |
 | `EnhancementAttemptRequest` | Pillar 1 | Guaranteed delivery | R-OD | Irreversible player action (client → server). Slot based since 2026-10-09 (TD-046); the `ConfirmEnhancement` of enhancement-system.md. |
 | `EnhancementRequestReceived` | Pillar 1 | Guaranteed delivery | R-OD | Acknowledgment of irreversible action. Enhancement-path cap exemption applies. |
 | `EnhancementAttemptResult` | Pillar 1 | Guaranteed delivery | R-OD | Permanent item change, or the rejection that releases the client's waiting state (server → owning client). Enhancement-path cap exemption applies. Replaces the schema-pending "Enhancement outcome broadcast" row (2026-10-09, TD-046). |
@@ -232,6 +236,7 @@ If a schema-pending message (level-up, AllocateFreePoint, Respec, item consumpti
 | `networking-session.md` | Consumer — session lifecycle messages (SessionReady, ZoneSessionEnded) rely on the R-OD Infrastructure classification |
 | All game system GDDs | Any GDD that introduces a new RPC or server-emitted event must add a row to MCR-2 before that schema is accepted into `networking-wire-protocol.md` |
 | `consumable-use-system.md` | Downstream — `UseItemRequest`, `UseItemResult`, `UseItemRejected` MCR-2 rows added 2026-06-09 (OQ-CUS-2 resolved). All three Pillar 1, Guaranteed delivery, R-OD. |
+| `party-chat.md` | Downstream — `PartyChatRequest`, `PartyChatMessage`, `PartyChatRejected`, `PartyChatThrottled` MCR-2 rows added 2026-11-26 (Party Chat Story 001). All four Pillar 3, Guaranteed delivery, R-OD. |
 
 **Bidirectional note:** `networking-wire-protocol.md` must add a reference to this document in its Dependencies section, since CR-NET-7.7 is now derived from MCR-2.
 

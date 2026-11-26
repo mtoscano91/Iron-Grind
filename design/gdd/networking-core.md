@@ -396,6 +396,7 @@ Implementation additionally depends on three infrastructure components selected 
 | Auto-Attack Combat | Complete | Cycle timer broadcast, NotifySkillUsed RPC, damage result replication | Yes — Interactions #1 |
 | Currency System | Approved | GoldSyncEvent delivery, session handshake gold seed | Yes — Interactions #2. Resolves OQ-CS-3. |
 | Leveling System | Approved | Level-up event, stat snapshot, AllocateFreePoint RPC, respec replication | Yes — Interactions #3 |
+| Party Chat | Approved | Four R-OD messages: `PartyChatRequest`, `PartyChatMessage`, `PartyChatRejected`, `PartyChatThrottled` (0xE191–0xE194) | Yes — `networking-wire-protocol.md` "Party Chat Messages", `networking-channel-contract.md` CCR-3. Closes OQ-PC-2. |
 
 ### Implementation Prerequisite — Library ADR
 

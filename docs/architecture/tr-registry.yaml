@@ -1394,3 +1394,52 @@ requirements:
     created: 2026-11-26
     revised: ""
     status: active
+  - id: TR-pc-001
+    system: pc
+    gdd: design/gdd/party-chat.md
+    requirement: "Wire: codecs and R-OD IDs for PartyChatRequest, PartyChatMessage, PartyChatRejected (+ PartyChatRejectedReason), PartyChatThrottled; chatText type (ushort byte count + UTF-8, max PARTY_CHAT_MAX_BYTES = 384); textByteCount over 384, short or padded payload -> ChatMalformedPayload log and silent discard (EC-PC-10, AC-PC-6a); wire GDD, channel contract and ADR-014 entries (OQ-PC-1)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-pc-002
+    system: pc
+    gdd: design/gdd/party-chat.md
+    requirement: "Content validation in order, first failure wins: invalid UTF-8 -> InvalidEncoding; Cc control characters or null bytes -> InvalidContent; zero codepoints -> MessageEmpty; more than PARTY_CHAT_MAX_CODEPOINTS (128) codepoints -> MessageTooLong; no truncation, no semantic filtering (CR-PC-3, CR-PC-6, AC-PC-5, 6b, 7)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-pc-003
+    system: pc
+    gdd: design/gdd/party-chat.md
+    requirement: "Per-CharacterID true sliding-window throttle, PARTY_CHAT_RATE_MAX = 5 per PARTY_CHAT_RATE_WINDOW_SECONDS = 10, injected clock; only a relayed message uses a slot; state persists across Ghost / reconnect, ephemeral across server restart; over the limit -> PartyChatThrottled, no relay; same-tick requests in arrival order (CR-PC-4, EC-PC-5, AC-PC-8, AC-PC-12)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-pc-004
+    system: pc
+    gdd: design/gdd/party-chat.md
+    requirement: "Relay pipeline: sender resolved from the authenticated connection, SenderEntityID mismatch -> ChatSpoofAttempt and silent discard; solo party -> silent discard; sender not Online / Dead -> SenderNotEligible; delivery set = Online and Dead members (sender echo included), Ghost / OutOfZone / empty slots skipped; senderName server-sourced, missing -> ChatSenderNameMissing and \"[Unknown]\"; clientId resolved at dispatch; one recipient's send failure does not stop the others; disband race -> silent drop (CR-PC-1, CR-PC-2, EC-PC-1 to 4, 6, 7, AC-PC-3c, 4, 10, 13)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-pc-005
+    system: pc
+    gdd: design/gdd/party-chat.md
+    requirement: "No server-side message history: nothing retained after dispatch, nothing replayed on reconnect (CR-PC-5, EC-PC-9, AC-PC-9 server side)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-pc-006
+    system: pc
+    gdd: design/gdd/party-chat.md
+    requirement: "Zone wiring: PartyChatRequest registered with the inbound dispatcher (R-OD request, not held, MaxBodyBytes 386), chat service and throttle composed in the zone server, event-driven with no tick budget"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-pc-007
+    system: pc
+    gdd: design/gdd/party-chat.md
+    requirement: "End to end: admitted party members exchange messages (sender echo, recipient delivery, Dead member receives, bystander and other party receive nothing, OutOfZone sender rejected); worst-case egress within the F-PC-1 ceiling (AC-PC-1, 3a, 11, 13)"
+    created: 2026-11-26
+    revised: ""
+    status: active
