@@ -32,7 +32,7 @@
 - [ ] **AC-3 FIFO**: HP Small in slots 3 and 7 → slot 3 decrements, slot 7 unchanged; `newInventoryQuantity` is the sum of both (AC-CUS-22, Rule 3 Step 6).
 - [ ] **AC-4 Shared cooldown**: a use of HP Medium (no hotbar involved) leaves the HP cooldown at Medium's `CooldownSeconds`; a second HP request of any tier before expiry is rejected `RejectedOnCooldown` (AC-CUS-12, EC-7). An MP request is still accepted.
 - [ ] **AC-5 Dedup**: a duplicate `(charId, UseItemRequest type, requestId)` within the window returns the cached `UseItemResult` bytes and changes nothing (no second consume, regen or cooldown); a `UseItemRejected` is cached the same way. A `BuyRequest` with the same `requestId` is not a hit (A1).
-- [ ] **AC-6 Rate limit**: the 11th new `UseItemRequest` within 1 s from one character gets no execution and is answered per the readiness decision (see Notes).
+- [ ] **AC-6 Rate limit**: the 11th new `UseItemRequest` within 1 s from one character gets no execution and is answered `UseItemRejected(RejectedRateLimited)`.
 - [ ] **AC-7 Last unit**: using the last unit → `newInventoryQuantity = 0`; the inventory change emits its normal bag sync (`InventorySlotUpdate`) (EC-6 server side).
 
 ---
@@ -41,7 +41,7 @@
 
 - New `src/ServerLogic/ConsumableUse/ConsumableUseService.cs` (handler) — mirror `NpcShopService`'s shape (dependencies by interface: inventory, character stats, item database, death-state reader, cooldowns, request cache, outbox).
 - **Request cache**: use a second `ShopRequestCache` instance (UseItemResult 16 B fits `MAX_CACHED_BODY_BYTES = 32`); A1 allows a store per subsystem. If the shop-specific name is a problem, propose a rename at readiness — do not fork the code.
-- **Rate-limit reply**: `ShopRequestCache` returns `RateLimited` and the shop sends `RejectedRateLimited(requestId)`. `UseItemRejectedReason` has no rate-limited code — decide at readiness (send the shop's `RejectedRateLimited`, add a reason, or drop silently; note the wire GDD says a lost rejection leaves the client greyed indefinitely).
+- **Rate-limit reply (decided 2026-11-26 at Story 001 readiness)**: when `ShopRequestCache.TryBegin` returns `RateLimited`, send `UseItemRejected(requestId, RejectedRateLimited = 5)`; nothing executed or cached.
 - `newResourceValue` is `FloorToInt` of the post-regen value from Character Stats (CR-NET-7.2).
 - The checks that can reject run in Story 004; this story may implement the full order but tests only the success path and the shared-cooldown rejection.
 
@@ -64,7 +64,7 @@
 - **AC-3**: stacks 2 @ slot 3 and 5 @ slot 7 → slot 3 = 1, slot 7 = 5, `newInventoryQuantity = 6`.
 - **AC-4**: HP Medium use → cooldown remaining = Medium record value; HP Small next → `RejectedOnCooldown`, nothing consumed; MP Small → accepted.
 - **AC-5**: same requestId twice → one consume, two identical result byte arrays; rejection cached; BuyRequest-type key with same id → `New`.
-- **AC-6**: 11 distinct ids within 1 s (cooldown not in play: alternate HP/MP with cooldown off or items rejected) → 11th not executed, reply per decision.
+- **AC-6**: 11 distinct ids within 1 s (cooldown not in play: alternate HP/MP with cooldown off or items rejected) → 11th not executed, reply `UseItemRejected(RejectedRateLimited)`.
 - **AC-7**: single unit → result quantity 0, slot-update sync emitted.
 
 ---

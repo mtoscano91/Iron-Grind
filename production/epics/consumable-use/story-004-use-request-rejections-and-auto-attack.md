@@ -31,9 +31,9 @@ Every rejection below sends `UseItemRejected { requestId, reason }`, calls neith
 - [ ] **AC-1 Dead**: death state `Dead` or `Respawning` → `CharacterDead`, checked before anything else (AC-CUS-09, EC-8) — including when the item is missing and a cooldown is active.
 - [ ] **AC-2 No item**: `HasItem(itemId)` false → `RejectedNoItem`, inventory unchanged (AC-CUS-10).
 - [ ] **AC-3 Cooldown**: server cooldown for the item's EffectType active → `RejectedOnCooldown`, inventory unchanged (AC-CUS-26).
-- [ ] **AC-4 Invalid item (Step 4d)**: an item with `ConsumableData == null` (an Enhancement Scroll), an item that is not a consumable, or `EffectMagnitude ≤ 0` (test-authored record) → the Story 001 invalid-item reason; the scroll stays in the bag.
+- [ ] **AC-4 Invalid item (Step 4d)**: an item with `ConsumableData == null` (an Enhancement Scroll), an item that is not a consumable, or `EffectMagnitude ≤ 0` (test-authored record) → `RejectedInvalidItem`; the scroll stays in the bag.
 - [ ] **AC-5 No pool (Step 4e)**: `GetEffectiveStat(MaxMP) = 0` and a RestoreMP item → `RejectedInvalidTarget`; same rule for MaxHP / RestoreHP (AC-CUS-27, EC-14).
-- [ ] **AC-6 Quantity**: `quantity ≠ 1` → rejected with the Story 001 reason; nothing consumed.
+- [ ] **AC-6 Quantity**: `quantity ≠ 1` → `ServerError` (wire GDD; user decision 2026-11-26 at Story 001 readiness); nothing consumed.
 - [ ] **AC-7 Auto-attack untouched (restated AC-CUS-19)**: with auto-attack on and a pending next attack, a successful use and a rejected use leave the auto-attack toggle, target and next-attack timing exactly as before (Rule 7). The precise state fields are named at readiness from the Auto-Attack Combat code (the GDD's `IAutoAttackScheduler` does not exist).
 - [ ] **AC-8 Fault**: an exception inside execution → `ServerError`, the request-cache entry abandoned (retry runs again), error logged.
 
@@ -42,7 +42,7 @@ Every rejection below sends `UseItemRejected { requestId, reason }`, calls neith
 ## Implementation Notes
 
 - Order (GDD Step 4): (a) death state via `IPlayerDeathStateReader`; (b) `HasItem`; (c) cooldown for the item's EffectType — requires reading the item first to know its EffectType; if the item record is missing / has no `ConsumableData`, (c) cannot be evaluated: confirm at readiness that a null `ConsumableData` with the item in the bag skips (c) and lands on (d).
-- `quantity` check placement (before (a) as a malformed request, or after) — decide with Story 001's reason choice.
+- `quantity` check placement (before (a), or after) — decide at this story's readiness; the reason is `ServerError` either way.
 - AC-7: find the auto-attack state owner (Auto-Attack Combat epic, `src/ServerLogic/AutoAttackCombat/` or similar) and snapshot it before / after in a composed test; if no read seam exists, add a read-only accessor rather than a scheduler interface.
 
 ---
@@ -61,7 +61,7 @@ Every rejection below sends `UseItemRejected { requestId, reason }`, calls neith
 - **AC-1**: Dead + item + no cooldown → `CharacterDead`; Respawning → same; Dead + no item + cooldown active → still `CharacterDead`.
 - **AC-2**: empty bag → `RejectedNoItem`; call log empty.
 - **AC-3**: start HP cooldown, use HP Small → `RejectedOnCooldown`; count unchanged.
-- **AC-4**: scroll in bag → invalid-item reason, scroll count unchanged; magnitude-0 test record → same.
+- **AC-4**: scroll in bag → `RejectedInvalidItem`, scroll count unchanged; magnitude-0 test record → same.
 - **AC-5**: MaxMP 0 + MP Small → `RejectedInvalidTarget`, count unchanged, MP cooldown inactive.
 - **AC-6**: quantity 0 and 2 → rejected; nothing consumed.
 - **AC-7**: snapshot auto-attack state, run one success and one rejection, compare → equal.
