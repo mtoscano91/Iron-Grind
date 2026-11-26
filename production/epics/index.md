@@ -31,7 +31,7 @@ Control Manifest Version: 2026-11-06
 | [Death & Respawn](death-and-respawn/EPIC.md) | Feature | Death & Respawn | design/gdd/death-and-respawn.md | 10 stories (001-009 written 2026-11-17, 010 added 2026-11-18), 10 Complete | Complete (2026-11-18) — server only; party ACs to the Party System epic (seam here), client visuals to presentation |
 | [Party System](party-system/EPIC.md) | Feature | Party System | design/gdd/party-system.md | 12 stories (written 2026-11-18), 12 Complete | Complete (2026-11-19) — server only, zone-local parties at MVP (ADR-010 note 2026-11-18); party UI to presentation; Party Chat later |
 | [NPC Shop](npc-shop/EPIC.md) | Feature | NPC Shop | design/gdd/npc-shop.md | 10 stories (written 2026-11-19), 10 Complete | Complete (2026-11-25) — server only; town hub is a zone data flag (D1); no `PendingSell` (ADR-001 note); shop UI to presentation |
-| [Consumable Use](consumable-use/EPIC.md) | Feature | Consumable Use System | design/gdd/consumable-use-system.md | 7 stories (written 2026-11-26), 4 Complete | In Progress (2026-11-26) — server only; hotbar, its save/load and client predict to presentation (D1, D2); dedup cleared on zone entry instead of lastSeenUseItemRequestId (D3) |
+| [Consumable Use](consumable-use/EPIC.md) | Feature | Consumable Use System | design/gdd/consumable-use-system.md | 7 stories (written 2026-11-26), 5 Complete | In Progress (2026-11-26) — server only; hotbar, its save/load and client predict to presentation (D1, D2); dedup cleared on zone entry instead of lastSeenUseItemRequestId (D3) |
 
 ## Notes
 

@@ -96,9 +96,9 @@ Created 2026-11-26 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | 002 | [Per-type cooldown state](story-002-per-type-cooldown-state.md) | Logic | Complete (2026-11-26) | ADR-014 |
 | 003 | [Use request — happy path and execution](story-003-use-request-happy-path.md) | Integration | Complete (2026-11-26) | ADR-001 A1, ADR-014 |
 | 004 | [Use request — rejection paths and auto-attack independence](story-004-use-request-rejections-and-auto-attack.md) | Integration | Complete (2026-11-26) | ADR-014 |
-| 005 | [Zone entry reset and session end](story-005-zone-entry-reset-and-session-end.md) | Integration | Ready | ADR-014, ADR-001 A1 |
+| 005 | [Zone entry reset and session end](story-005-zone-entry-reset-and-session-end.md) | Integration | Complete (2026-11-26) | ADR-014, ADR-001 A1 |
 | 006 | [Zone composition wiring](story-006-zone-composition-wiring.md) | Integration | Ready | ADR-014, ADR-011 |
-| 007 | [End-to-end potion use](story-007-end-to-end-potion-use.md) | Integration | Ready | ADR-014, ADR-001 A1 |
+| 007 | [End-to-end potion use](story-007-end-to-end-potion-use.md) | Integration | Complete (2026-11-26) | ADR-014, ADR-001 A1 |
 
 ## Next Step
 

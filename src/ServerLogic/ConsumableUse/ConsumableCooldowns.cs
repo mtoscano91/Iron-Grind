@@ -109,7 +109,7 @@ namespace IronGrind.ServerLogic.ConsumableUse
 
         /// <summary>
         /// Clears both cooldowns of one character at once (zone entry, EC-9). Other characters are untouched;
-        /// an unknown character is a no-op. Wired by Story 005.
+        /// an unknown character is a no-op. Called on a session (re)start by the consumable session listener (Story 005).
         /// </summary>
         /// <param name="charId">The character.</param>
         public void ResetCharacter(CharacterID charId)
@@ -121,7 +121,7 @@ namespace IronGrind.ServerLogic.ConsumableUse
             }
         }
 
-        /// <summary>Drops all state of the character (session end); later queries report inactive / 0. Wired by Story 005.</summary>
+        /// <summary>Drops all state of the character (session end); later queries report inactive / 0. Called on slot release (logout, TTL expiry) by the consumable session listener (Story 005).</summary>
         /// <param name="charId">The character.</param>
         public void NotifySessionEnded(CharacterID charId)
         {

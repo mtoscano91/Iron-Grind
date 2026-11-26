@@ -33,7 +33,7 @@ namespace IronGrind.ServerLogic.ConsumableUse
     /// <para>Replies are built into one reused buffer: no per-request heap allocation on the success,
     /// cooldown-reject and dedup-hit paths, nor on any other rejection path (Story 004).</para>
     /// </remarks>
-    public sealed class ConsumableUseService
+    public sealed class ConsumableUseService : IConsumableSessionState
     {
         private const string LOG_PREFIX = "[ConsumableUseService]";
 
@@ -117,14 +117,26 @@ namespace IronGrind.ServerLogic.ConsumableUse
         }
 
         /// <summary>
-        /// Forwards session end to the request cache and the cooldowns (composition calls it, like the NPC shop's).
-        /// No effect for an unknown character. Zone-entry clearing is Story 005.
+        /// Forwards session end to the request cache and the cooldowns (called by <see cref="ConsumableSessionListener"/> on slot release).
+        /// No effect for an unknown character. Zone-entry clearing is <see cref="NotifySessionStarted"/>.
         /// </summary>
         /// <param name="charId">The character whose session ended.</param>
         public void NotifySessionEnded(CharacterID charId)
         {
             _cache.NotifySessionEnded(charId);
             _cooldowns.NotifySessionEnded(charId);
+        }
+
+        /// <summary>
+        /// Zone entry, same-zone reconnect or revert to ghost (Rule 5.13, EC-9; Story 005): resets the character's HP and
+        /// MP cooldowns to 0 and clears its UseItem dedup entries, so a restarted client counter cannot hit a cached
+        /// result from before the disconnect. No effect for an unknown character.
+        /// </summary>
+        /// <param name="charId">The character whose session (re)started.</param>
+        public void NotifySessionStarted(CharacterID charId)
+        {
+            _cooldowns.ResetCharacter(charId);
+            _cache.ClearCharacter(charId);
         }
 
         private void Execute(in InboundRequestContext context, in ShopRequestTicket ticket, in UseItemRequest request)
