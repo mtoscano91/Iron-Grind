@@ -305,6 +305,7 @@ namespace IronGrind.Tests.EditMode.CharacterPersistence
         public const uint BRONZE_HELMET = 5u;
         public const uint IRON_HELMET = 6u;
         public const uint HP_POTION_SMALL = 29u;
+        public const uint MP_POTION_SMALL = 32u;
 
         public MvpItemFixture()
         {

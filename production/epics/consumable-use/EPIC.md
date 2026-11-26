@@ -3,7 +3,7 @@
 > **Layer**: Feature
 > **GDD**: design/gdd/consumable-use-system.md
 > **Architecture Module**: Consumable Use (`architecture.md` layer map, Feature), `src/ServerLogic/` (ADR-012)
-> **Status**: Ready
+> **Status**: Complete (2026-11-26)
 > **Stories**: 7 created 2026-11-26 — see Stories
 > **Manifest Version**: 2026-11-06
 
@@ -98,8 +98,8 @@ Created 2026-11-26 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | 004 | [Use request — rejection paths and auto-attack independence](story-004-use-request-rejections-and-auto-attack.md) | Integration | Complete (2026-11-26) | ADR-014 |
 | 005 | [Zone entry reset and session end](story-005-zone-entry-reset-and-session-end.md) | Integration | Complete (2026-11-26) | ADR-014, ADR-001 A1 |
 | 006 | [Zone composition wiring](story-006-zone-composition-wiring.md) | Integration | Complete (2026-11-26) | ADR-014, ADR-011 |
-| 007 | [End-to-end potion use](story-007-end-to-end-potion-use.md) | Integration | Ready | ADR-014, ADR-001 A1 |
+| 007 | [End-to-end potion use](story-007-end-to-end-potion-use.md) | Integration | Complete (2026-11-26) | ADR-014, ADR-001 A1 |
 
 ## Next Step
 
-Run `/story-readiness production/epics/consumable-use/story-001-useitem-wire-messages.md`, then `/dev-story`.
+All 7 stories Complete (2026-11-26). Follow-ups: TD-118 (zone sends no InventorySlotUpdate; AC-1 slot-update clause of Story 007 deferred), TD-119 (zone slot never set to ghost).
