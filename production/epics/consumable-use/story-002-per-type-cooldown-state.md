@@ -1,10 +1,11 @@
 # Story 002: Per-Type Cooldown State
 
 > **Epic**: Consumable Use
-> **Status**: Ready
+> **Status**: Complete (2026-11-26)
 > **Layer**: Feature
 > **Type**: Logic
 > **Manifest Version**: 2026-11-06
+> **Estimate**: 2 h (set at `/story-readiness` 2026-11-26)
 
 ## Context
 
@@ -27,19 +28,19 @@
 
 ## Acceptance Criteria
 
-- [ ] **AC-1 Independent types**: per character, an HP and an MP cooldown. Starting HP (duration `d`) leaves MP at 0 and vice versa (Rule 5.11; AC-CUS-14/15 server side).
-- [ ] **AC-2 Duration from data**: `Start(charId, effectType, cooldownSeconds)` sets the remaining time to the passed `CooldownSeconds` of the consumed item (Small 20 / Medium 30 / Large 45 read from the item records in tests, not hardcoded).
-- [ ] **AC-3 Expiry**: `IsActive` is true while remaining `> 0` and false once remaining `<= 0` (guard `<= 0`, not `== 0`); `Remaining` never reports a negative value.
-- [ ] **AC-4 Reset**: `ResetCharacter(charId)` sets both cooldowns to 0 at once (zone entry, EC-9); other characters untouched. `NotifySessionEnded(charId)` drops the character's state.
-- [ ] **AC-5 Shared by paths**: the store has no notion of hotbar vs bag — a second start/check of the same EffectType sees the first (EC-7, AC-CUS-12 server side).
-- [ ] **AC-6 Not persisted**: the state lives only in memory; nothing reads or writes it from the save (Rule 5.13).
+- [x] **AC-1 Independent types**: per character, an HP and an MP cooldown. Starting HP (duration `d`) leaves MP at 0 and vice versa (Rule 5.11; AC-CUS-14/15 server side).
+- [x] **AC-2 Duration from data**: `Start(charId, effectType, cooldownSeconds)` sets the remaining time to the passed `CooldownSeconds` of the consumed item (Small 20 / Medium 30 / Large 45 read from the item records in tests, not hardcoded).
+- [x] **AC-3 Expiry**: `IsActive` is true while remaining `> 0` and false once remaining `<= 0` (guard `<= 0`, not `== 0`); `Remaining` never reports a negative value.
+- [x] **AC-4 Reset**: `ResetCharacter(charId)` sets both cooldowns to 0 at once (zone entry, EC-9); other characters untouched. `NotifySessionEnded(charId)` drops the character's state.
+- [x] **AC-5 Shared by paths**: the store has no notion of hotbar vs bag — a second start/check of the same EffectType sees the first (EC-7, AC-CUS-12 server side).
+- [x] **AC-6 Not persisted**: the state lives only in memory; nothing reads or writes it from the save (Rule 5.13).
 
 ---
 
 ## Implementation Notes
 
 - New `src/ServerLogic/ConsumableUse/ConsumableCooldowns.cs` (namespace `IronGrind.ServerLogic.ConsumableUse`).
-- **Clock (epic open item 4, decide at readiness)**: wall-clock `Func<double> clockSeconds` (same shape as `ShopRequestCache` / `NpcInteractionSessionTracker`; store the expiry time, compare lazily — no per-tick decrement) vs tick count. Recommendation: wall clock with stored expiry; the GDD's `Time.deltaTime` wording describes the client timer.
+- **Clock (epic open item 4 — decided at readiness 2026-11-26)**: wall clock with stored expiry. Constructor takes `Func<double> clockSeconds` (same shape as `ShopRequestCache` / `NpcInteractionSessionTracker`). State is keyed by `(charId, EffectType)`; `Start` stores `expiry = now + (double)cooldownSeconds`; `IsActive` = `now < expiry` (equivalent to the GDD's remaining `<= 0` guard); `Remaining` = `max(0, expiry − now)`. No per-tick decrement, no tick-rate plumbing. The GDD's `Time.deltaTime` wording describes the client timer.
 - Only `RestoreHP` / `RestoreMP` are valid effect types; anything else is an argument error (the handler validates first).
 
 ---
@@ -71,7 +72,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/ConsumableUse/ConsumableUse_Cooldowns_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 22 test cases, passing (2026-11-26)
 
 ---
 
@@ -79,3 +80,14 @@
 
 - Depends on: None
 - Unlocks: Stories 003, 004, 005
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-11-26
+**Criteria**: 6/6 passing (all automated; AC-5 is a smoke check here — the behavioural AC-CUS-12 evidence lands in the Story 003 / 004 handler tests)
+**Deviations**: None. Clock decided at readiness: wall clock, injected `Func<double> clockSeconds`, stored expiry; "no cooldown" sentinel is `double.NegativeInfinity`.
+**Test Evidence**: Logic — `tests/EditMode/ConsumableUse/ConsumableUse_Cooldowns_tests.cs`, 22 test cases; full EditMode `-testCategory "!Database"` 9091/9091
+**Code Review**: Complete (`/code-review` 2026-11-26: CHANGES REQUIRED — negative-clock sentinel — plus 7 suggestions → user "fix all", applied); lean mode, QL-TEST-COVERAGE and LP-CODE-REVIEW skipped
+**Follow-up**: Stories 003 / 004 must call `Start` only after the `IsActive` gate passes (a restart overwrites and can shorten a cooldown) — noted in the `Start` doc comment.

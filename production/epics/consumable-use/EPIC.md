@@ -74,7 +74,7 @@ TR-IDs below are registered in `docs/architecture/tr-registry.yaml` (2026-11-26)
 1. **Message IDs.** Three new R-OD messages; `0xE18E` upward looks free in `src/Foundation/Networking/WireProtocol/`. Check every ID against the R-OD range 0xE000–0xEFFF and record them in `networking-wire-protocol.md`.
 2. **Reason enum gaps.** The wire GDD's `UseItemRejectedReason` lists `CharacterDead = 0`, `RejectedOnCooldown = 1`, `RejectedNoItem = 2`, `ServerError = 255` — no `RejectedInvalidTarget` (Step 4e, EC-14, AC-CUS-27), and no named code for a Step 4(d) failure (null `ConsumableData`, wrong EffectType, magnitude 0). Amend the wire GDD at the codec story.
 3. **Zone-entry hook.** There is no single ZoneEntry signal in the server. Pick the seam for the cooldown reset and dedup clear (admit in `ZoneEntryCompletion` and the token reconnect path used by `GuardChainSessionAuthority`).
-4. **Cooldown clock.** Decide tick-counted vs wall-clock cooldown and the injectable seam the tests use.
+4. **Cooldown clock.** ~~Decide tick-counted vs wall-clock cooldown and the injectable seam the tests use.~~ Decided 2026-11-26 (Story 002 readiness): wall clock, injected `Func<double> clockSeconds`, stored expiry compared lazily.
 5. **AC-CUS-19.** It names an `IAutoAttackScheduler` with `NextFireTime` / `AttackIntervalTicks` that does not exist; restate it against the real auto-attack state.
 6. **GDD housekeeping.** Verify the GDD's 6 bidirectionality rows (Inventory, Character Stats, Item Database, Character Persistence, Death & Respawn, Zone Instancing); the GDD header still says "Designed — In Review" while `systems-index.md` says Approved (lean re-review #3, 2026-06-11).
 7. **Rate limit.** The GDD sets none for `UseItemRequest`; the guard chain's per-connection limit applies. Confirm at the handler story.
@@ -93,7 +93,7 @@ Created 2026-11-26 (lean: QL-STORY-READY skipped; QA test cases written at creat
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | [UseItem wire messages](story-001-useitem-wire-messages.md) | Logic | Complete (2026-11-26) | ADR-014, ADR-001 A1 |
-| 002 | [Per-type cooldown state](story-002-per-type-cooldown-state.md) | Logic | Ready | ADR-014 |
+| 002 | [Per-type cooldown state](story-002-per-type-cooldown-state.md) | Logic | Complete (2026-11-26) | ADR-014 |
 | 003 | [Use request — happy path and execution](story-003-use-request-happy-path.md) | Integration | Ready | ADR-001 A1, ADR-014 |
 | 004 | [Use request — rejection paths and auto-attack independence](story-004-use-request-rejections-and-auto-attack.md) | Integration | Ready | ADR-014 |
 | 005 | [Zone entry reset and session end](story-005-zone-entry-reset-and-session-end.md) | Integration | Ready | ADR-014, ADR-001 A1 |
