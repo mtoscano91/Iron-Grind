@@ -4,7 +4,7 @@
 > **GDD**: design/gdd/consumable-use-system.md
 > **Architecture Module**: Consumable Use (`architecture.md` layer map, Feature), `src/ServerLogic/` (ADR-012)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories consumable-use`
+> **Stories**: 7 created 2026-11-26 — see Stories
 > **Manifest Version**: 2026-11-06
 
 ## Overview
@@ -86,6 +86,20 @@ This epic is complete when:
 - The in-scope acceptance criteria from `design/gdd/consumable-use-system.md` are verified (AC-CUS-09, 10, 12, 18, 19, 20b, 21, 22, 26, 27, server side); the moved-out criteria are listed above
 - All Logic and Integration stories have passing test files in `tests/`
 
+## Stories
+
+Created 2026-11-26 (lean: QL-STORY-READY skipped; QA test cases written at creation, refine at `/story-readiness`). Suggested order: 001 → 002 → 003 → 004 → 005 → 006 → 007. Open item 7 (rate limit) answered: ADR-014 cites ADR-001's 10 requests per second per character for `UseItemRequest` — Story 003 reuses `ShopRequestCache` for dedup and the limit.
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [UseItem wire messages](story-001-useitem-wire-messages.md) | Logic | Ready | ADR-014, ADR-001 A1 |
+| 002 | [Per-type cooldown state](story-002-per-type-cooldown-state.md) | Logic | Ready | ADR-014 |
+| 003 | [Use request — happy path and execution](story-003-use-request-happy-path.md) | Integration | Ready | ADR-001 A1, ADR-014 |
+| 004 | [Use request — rejection paths and auto-attack independence](story-004-use-request-rejections-and-auto-attack.md) | Integration | Ready | ADR-014 |
+| 005 | [Zone entry reset and session end](story-005-zone-entry-reset-and-session-end.md) | Integration | Ready | ADR-014, ADR-001 A1 |
+| 006 | [Zone composition wiring](story-006-zone-composition-wiring.md) | Integration | Ready | ADR-014, ADR-011 |
+| 007 | [End-to-end potion use](story-007-end-to-end-potion-use.md) | Integration | Ready | ADR-014, ADR-001 A1 |
+
 ## Next Step
 
-Run `/create-stories consumable-use` to break this epic into implementable stories.
+Run `/story-readiness production/epics/consumable-use/story-001-useitem-wire-messages.md`, then `/dev-story`.
