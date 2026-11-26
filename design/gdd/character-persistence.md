@@ -456,6 +456,7 @@ The DB write for an irreversible outcome fails or times out.
 | System | What it receives | When |
 |--------|-----------------|------|
 | **Zone Instancing** | `CharacterLoadResult.LastZoneID` | After `LoadCharacter` returns `Success` |
+| **Consumable Use System** | Nothing at MVP; potion cooldowns are not persisted. Hotbar assignments are not yet in the save schema (deferred with the hotbar UI, Consumable Use epic D2, 2026-11-26). | — |
 | **Death & Respawn** | In-session respawn restores character HP/position via Death & Respawn system directly in memory — `LoadCharacter` is **NOT** called on respawn (the character is already loaded in server memory). `SaveIrreversibleOutcome` is not triggered by death. Character Persistence is only invoked at login (`LoadCharacter`) and session end (`SaveSession`). | Not yet authored (#7) — must enforce this contract |
 
 **Bidirectional verification status**

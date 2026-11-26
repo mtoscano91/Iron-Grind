@@ -441,6 +441,7 @@ CR-ZI-12 treats an entering slot like a `Connected` slot except for the save: **
 | **Mob Spawning** | Approved | `TryAddMob`, `RemoveMob`, `GetMobCount` APIs (CR-ZI-13); `CancelAllSpawnTimers(ZoneID)` from Mob Spawning for teardown; `IMobDefinitionRegistry` injected into Mob Spawning at T-1 (reads `MaxHP` for zone snapshot) |
 | **Navigation/Pathfinding** | Approved | Zone bounds define the pathfinding space for mob AI; `ZoneNavigationService.Initialize(ZoneID, NavMeshData)` called during zone `Loading` phase (CR-NAV-2); `Teardown()` called on zone `Closed` entry before per-mob despawn (CR-NAV-3) |
 | **Client-Side Prediction** | Approved | Zone authority model — server-authoritative positions per zone |
+| **Consumable Use System** | Approved | Zone entry, including same-zone token reconnect, resets HP / MP potion cooldowns and clears `UseItemRequest` dedup (consumable-use-system.md Rule 5.13, EC-9; Consumable Use epic D3). Added 2026-11-26. |
 
 **Bidirectional consistency check:**
 - Networking Core → references Zone Instancing in tick loop (mob entity count placeholder confirmed 150) ✓

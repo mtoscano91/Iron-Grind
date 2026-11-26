@@ -1626,10 +1626,10 @@ constants:
       - design/gdd/networking-channel-contract.md
       - design/gdd/networking-message-criticality.md
     type: "enum : byte"
-    values: "{CharacterDead=0, RejectedOnCooldown=1, RejectedNoItem=2, RejectedInvalidTarget=3, ServerError=255}"
-    note: "Carried in UseItemRejected.reason. CharacterDead=0: server received UseItemRequest while ZoneSessionState is Dead or Respawning (EC-8). RejectedOnCooldown=1: server-side EffectType cooldown active. RejectedNoItem=2: HasItem check failed (quantity = 0). RejectedInvalidTarget=3: Step 4(e) guard — GetEffectiveStat(MaxMP) = 0 for a RestoreMP request (character class has no MP pool) or analogous MaxHP = 0 guard. ServerError=255: unexpected server-side fault. Client resets EffectTypeCooldownRemaining to 0 and un-greys the hotbar slot for any rejection reason. RejectedInvalidTarget added 2026-06-09 (review pass). Added 2026-06-07."
+    values: "{CharacterDead=0, RejectedOnCooldown=1, RejectedNoItem=2, RejectedInvalidTarget=3, RejectedInvalidItem=4, RejectedRateLimited=5, ServerError=255}"
+    note: "Carried in UseItemRejected.reason. CharacterDead=0: server received UseItemRequest while ZoneSessionState is Dead or Respawning (EC-8). RejectedOnCooldown=1: server-side EffectType cooldown active. RejectedNoItem=2: HasItem check failed (quantity = 0). RejectedInvalidTarget=3: Step 4(e) guard — GetEffectiveStat(MaxMP) = 0 for a RestoreMP request (character class has no MP pool) or analogous MaxHP = 0 guard. ServerError=255: unexpected server-side fault. Client resets EffectTypeCooldownRemaining to 0 and un-greys the hotbar slot for any rejection reason. RejectedInvalidItem=4: Step 4(d) — null ConsumableData (e.g. an Enhancement Scroll), not a consumable, EffectType not RestoreHP/RestoreMP, or EffectMagnitude <= 0. RejectedRateLimited=5: 11th new UseItemRequest within 1 s (ADR-001 limit). ServerError also covers quantity != 1. Receivers range-check (0-5, 255), CR-NET-7.4. RejectedInvalidTarget added 2026-06-09 (review pass). Codes 4 and 5 added 2026-11-26 (Consumable Use Story 001, user decision). Added 2026-06-07."
     added: "2026-06-07"
-    revised: "2026-06-09"
+    revised: "2026-11-26"
 
   - name: HotbarState
     status: active
@@ -1663,9 +1663,9 @@ constants:
       - design/gdd/networking-message-criticality.md
     type: "struct (network message — R-OD, C→S)"
     fields: "{requestId: uint, itemId: uint, quantity: byte}"
-    note: "Sent by client when a potion is used from hotbar or bag. quantity is always 1 in MVP (no bulk-use mechanic). requestId is a per-session monotonic uint counter following ADR-001 deduplication pattern — server deduplicates on (CharacterID, messageType, requestId) within SESSION_TTL_SECONDS per ADR-001 Amendment A1. Counter persists across same-session reconnect — client seeds from SessionHandshake.lastSeenUseItemRequestId + 1 (CR-NET-6.4 in networking-session.md). Wire registered 2026-06-09 (OQ-CUS-2 resolved). 23B standalone. OQ-CUS-1 RESOLVED 2026-06-11 (counter continuity — networking-session.md amended). OQ-CUS-3 RESOLVED 2026-06-09 (ADR-001 Amendment A1 accepted). Added 2026-06-07."
+    note: "Sent by client when a potion is used from hotbar or bag. quantity is always 1 in MVP (no bulk-use mechanic). requestId is a per-session monotonic uint counter following ADR-001 deduplication pattern — server deduplicates on (CharacterID, messageType, requestId) within SESSION_TTL_SECONDS per ADR-001 Amendment A1. Counter persists across same-session reconnect — client seeds from SessionHandshake.lastSeenUseItemRequestId + 1 (CR-NET-6.4 in networking-session.md); MVP: that field is not built — the server clears the character's UseItemRequest dedup entries on zone entry and reconnect instead (Consumable Use epic D3, 2026-11-26). MessageTypeID 0xE18E. Wire registered 2026-06-09 (OQ-CUS-2 resolved). 23B standalone. OQ-CUS-1 RESOLVED 2026-06-11 (counter continuity — networking-session.md amended). OQ-CUS-3 RESOLVED 2026-06-09 (ADR-001 Amendment A1 accepted). Added 2026-06-07."
     added: "2026-06-07"
-    revised: "2026-06-09"
+    revised: "2026-11-26"
 
   - name: UseItemResult
     status: active
@@ -1677,9 +1677,9 @@ constants:
       - design/gdd/networking-message-criticality.md
     type: "struct (network message — R-OD, S→C)"
     fields: "{requestId: uint, itemId: uint, newResourceValue: int, newInventoryQuantity: int}"
-    note: "Sent by server on successful potion use. newResourceValue wire type is int (FloorToInt per CR-NET-7.2); game-logic type is float. Client updates HP/MP bar from this value subject to Display Authority Rule in resource-display-authority.md: UseItemResult HP applied only if ServerTickNumber > HPDisplayTick (strictly greater); EntityHealthUpdate from same or later tick supersedes. No wire format changes — rule uses CR-NET-7.1 ServerTickNumber from envelope. OQ-CUS-4 RESOLVED 2026-06-09. newInventoryQuantity = TOTAL count of the used ItemID across all inventory slots (not one stack count) — required for hotbar quantity badge. Wire registered 2026-06-09 (OQ-CUS-2 resolved). 26B standalone. Updated 2026-06-09. Added 2026-06-07."
+    note: "Sent by server on successful potion use. newResourceValue wire type is int (FloorToInt per CR-NET-7.2); game-logic type is float. Client updates HP/MP bar from this value subject to Display Authority Rule in resource-display-authority.md: UseItemResult HP applied only if ServerTickNumber > HPDisplayTick (strictly greater); EntityHealthUpdate from same or later tick supersedes. No wire format changes — rule uses CR-NET-7.1 ServerTickNumber from envelope. OQ-CUS-4 RESOLVED 2026-06-09. newInventoryQuantity = TOTAL count of the used ItemID across all inventory slots (not one stack count) — required for hotbar quantity badge. Wire registered 2026-06-09 (OQ-CUS-2 resolved). 26B standalone. MessageTypeID 0xE18F (2026-11-26). Updated 2026-06-09. Added 2026-06-07."
     added: "2026-06-07"
-    revised: "2026-06-09"
+    revised: "2026-11-26"
 
   - name: UseItemRejected
     status: active
@@ -1691,9 +1691,9 @@ constants:
       - design/gdd/networking-message-criticality.md
     type: "struct (network message — R-OD, S→C)"
     fields: "{requestId: uint, reason: UseItemRejectedReason(byte)}"
-    note: "Sent by server when UseItemRequest validation fails at Step 4. Client resets EffectTypeCooldownRemaining to 0 and un-greys the slot on any rejection. requestId matches the in-flight UseItemRequest. Wire registered 2026-06-09 (OQ-CUS-2 resolved). 15B standalone. Added 2026-06-07."
+    note: "Sent by server when UseItemRequest validation fails at Step 4. Client resets EffectTypeCooldownRemaining to 0 and un-greys the slot on any rejection. requestId matches the in-flight UseItemRequest. Wire registered 2026-06-09 (OQ-CUS-2 resolved). 15B standalone. MessageTypeID 0xE190 (2026-11-26). Added 2026-06-07."
     added: "2026-06-07"
-    revised: "2026-06-09"
+    revised: "2026-11-26"
 
   # ── Mob Spawning (design/gdd/mob-spawning.md) ──────────
 

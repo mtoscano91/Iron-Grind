@@ -92,7 +92,7 @@ Created 2026-11-26 (lean: QL-STORY-READY skipped; QA test cases written at creat
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [UseItem wire messages](story-001-useitem-wire-messages.md) | Logic | Ready | ADR-014, ADR-001 A1 |
+| 001 | [UseItem wire messages](story-001-useitem-wire-messages.md) | Logic | Complete (2026-11-26) | ADR-014, ADR-001 A1 |
 | 002 | [Per-type cooldown state](story-002-per-type-cooldown-state.md) | Logic | Ready | ADR-014 |
 | 003 | [Use request — happy path and execution](story-003-use-request-happy-path.md) | Integration | Ready | ADR-001 A1, ADR-014 |
 | 004 | [Use request — rejection paths and auto-attack independence](story-004-use-request-rejections-and-auto-attack.md) | Integration | Ready | ADR-014 |

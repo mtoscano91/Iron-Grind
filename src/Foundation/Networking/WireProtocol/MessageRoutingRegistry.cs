@@ -290,6 +290,14 @@ namespace IronGrind.Networking
             AddPriority(RejectedUnsellable.MessageTypeId, nameof(RejectedUnsellable), DesignPillar.EarnedPower,
                 MessageDirection.ServerToOwningClient, "Shop rejection: item has no sell price; releases the pending transaction.");
 
+            // Consumable Use Story 001: UseItem request / result / rejection, 0xE18E-0xE190 (R-OD priority path).
+            AddPriority(UseItemRequest.MessageTypeId, nameof(UseItemRequest), DesignPillar.EarnedPower,
+                MessageDirection.ClientToServer, "Consumable use request; server dedups on (charId, messageType, requestId) per ADR-001 A1.");
+            AddPriority(UseItemResult.MessageTypeId, nameof(UseItemResult), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Consumable use success: authoritative HP/MP and total item count.");
+            AddPriority(UseItemRejected.MessageTypeId, nameof(UseItemRejected), DesignPillar.EarnedPower,
+                MessageDirection.ServerToOwningClient, "Consumable use rejection; must arrive to release the client's predicted cooldown.");
+
             // Auto-Attack Combat Story 006: the auto-attack toggle, a persistent server state change (R-OD priority path).
             AddPriority(SetAutoAttack.MessageTypeId, nameof(SetAutoAttack), DesignPillar.Infrastructure,
                 MessageDirection.ClientToServer, "Persistent server state change (auto-attack toggle, auto-attack-combat.md Rule 1); " +

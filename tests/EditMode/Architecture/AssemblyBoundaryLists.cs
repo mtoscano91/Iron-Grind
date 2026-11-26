@@ -182,6 +182,10 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.Networking.RejectedItemMismatch",            // consumer (planned): NPC shop screen, rejection handler (wire schema; NPC Shop Story 003)
             "IronGrind.Networking.RejectedSlotLocked",              // consumer (planned): NPC shop screen, rejection handler (wire schema; NPC Shop Story 003)
             "IronGrind.Networking.RejectedUnsellable",              // consumer (planned): NPC shop screen, rejection handler (wire schema; NPC Shop Story 003)
+            "IronGrind.Networking.UseItemRequest",                  // consumer (planned): consumable use sender, hotbar/bag (wire schema; Consumable Use Story 001)
+            "IronGrind.Networking.UseItemResult",                   // consumer (planned): consumable use result handler (wire schema; Consumable Use Story 001)
+            "IronGrind.Networking.UseItemRejected",                 // consumer (planned): consumable use rejection handler, releases predicted cooldown (wire schema; Consumable Use Story 001)
+            "IronGrind.Networking.UseItemRejectedReason",           // consumer (planned): consumable use rejection handler (wire enum; Consumable Use Story 001)
             // Networking: codecs
             "IronGrind.Networking.MessageEnvelopeCodec",        // consumer (planned): client message read and write path (codec)
             "IronGrind.Networking.BatchHeaderCodec",            // consumer (planned): client message read and write path (codec)

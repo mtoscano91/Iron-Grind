@@ -210,6 +210,7 @@ No additional formulas are required. HP/MP restoration on respawn uses `MaxHP`/`
 | **Character Persistence** | EC-DR-2 HP clamp: `if (savedCurrentHP <= 0) currentHP = maxHP` in CR-CP-3 step 8. | **PATCHED** — CR-CP-3 step 8 updated in `character-persistence.md` (OQ-DR-3 resolved 2026-05-28). |
 | **Combat UI / HUD** | `DeathStateEntered(respawnTimerSeconds)` message — drives death countdown UI. `EntityRespawned` — dismisses death UI, restores HP/MP bars. | UI GDD owns the display spec; this GDD defines the wire message triggers. |
 | **Party System** | `EntityDied` and `EntityRespawned` indirectly inform party member XP/loot eligibility. | Bidirectional.  |
+| **Consumable Use System** | Reads per-player death state (`Dead`, `Respawning`) | A `UseItemRequest` in either state is rejected `CharacterDead` (consumable-use-system.md EC-8). Added 2026-11-26. |
 
 **Bidirectional verification status**
 

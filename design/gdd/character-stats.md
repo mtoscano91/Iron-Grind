@@ -189,6 +189,7 @@ Character Stats has no runtime states. It is a passive data store. The only life
 | Status Effects / Buffs | Stats → | Writes buff modifier layer via `AddBuffModifier()` / `RemoveBuffModifier()` | Owns buff expiry — calls Remove when duration elapses. |
 | Class System | Stats → | Writes base stats at spawn via `SetBaseStat()` for class-specific values | Sets AttackRange, AttackSpeedMultiplier, base primary attribute allocations per class. |
 | Character Persistence | ← Stats | Reads all base stats via `GetBaseStat()` and modifier lists for serialization | Restores via `SetBaseStat()` and modifier re-registration on load. |
+| Consumable Use System | Stats → | `ApplyRegen` / `ApplyManaRegen` (HP / MP potion restore, clamped to max); reads `GetEffectiveStat(MaxHP / MaxMP)` | Server only; rejects use when the max is 0 (consumable-use-system.md EC-14). Added 2026-11-26. |
 | Combat UI / HUD | ← Stats | `CurrentHP`, `MaxHP`, `CurrentMP`, `MaxMP`, `Level` via `GetEffectiveStat()` | Display only. No writes. |
 | Item Database | ← (indirect) | Elemental weapon damage values (flat fire/cold/lightning/poison bonus per weapon) | Damage Calculation reads both Character Stats and item data when resolving elemental hits. Character Stats has no elemental attack stats in MVP. |
 

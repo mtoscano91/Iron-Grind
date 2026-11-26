@@ -37,6 +37,7 @@
 ## Implementation Notes
 
 - Follow NPC Shop Story 009 (`NpcShopInboundRegistration`, composition getters) and `ZoneInstancingWiring`.
+- Register `UseItemRequest` with `MaxBodyBytes = UseItemRequest.BodySize` (9): the dispatcher drops longer bodies and passes the codec exactly the bytes after the envelope (`InboundRequestDispatcher.cs` ~635; Story 001 code review 2026-11-26), so the strict codec relies on this.
 - Guard chain: `UseItemRequest` needs an `RpcTypeTag` entry like the shop requests; per-character 10/s is the request cache's (Story 003), so no guard-chain rate tag (ADR-014 note on `UseItemRequest`).
 
 ---

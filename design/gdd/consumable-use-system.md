@@ -1,8 +1,8 @@
 # Consumable Use System
 
-> **Status**: Designed — In Review
+> **Status**: Approved (lean re-review #3, 2026-06-11 — per systems-index.md; header corrected 2026-11-26)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-10-02 (note under Rule 4: items with `null` `ConsumableData` — Enhancement Scrolls, item-database.md Rule 13 — are not usable through this system; no rule or value change for potions). Previous: 2026-06-09
+> **Last Updated**: 2026-11-26 (Consumable Use Story 001: Step 4(d) names `RejectedInvalidItem`; Step 6b lists the reasons incl. codes 3–5; bidirectionality verified). Previous: 2026-10-02 (note under Rule 4: items with `null` `ConsumableData` — Enhancement Scrolls, item-database.md Rule 13 — are not usable through this system; no rule or value change for potions). Previous: 2026-06-09
 > **Implements Pillar**: Earned Power (primary), Rhythm Mastery (secondary), Social Gravity (tertiary)
 
 ## Overview
@@ -42,10 +42,10 @@ The two-slot hotbar reflects this: you choose your plan before the session, and 
    - **Step 1 — Client pre-check**: If (a) `EffectTypeCooldownRemaining > 0` for this slot's type, **or** (b) the slot's target resource is already at maximum (`CurrentHP == MaxHP` for HP slots; `CurrentMP == MaxMP` for MP slots), reject locally: visual shake on slot; toast ("On cooldown" for (a); "Already at full HP" or "Already at full MP" for (b)). No UseItemRequest is sent.
    - **Step 2 — Client predict**: Start the client-side cooldown timer (`EffectTypeCooldownRemaining = ConsumableData.CooldownSeconds`) and grey out the slot immediately.
    - **Step 3 — UseItemRequest**: Client sends `UseItemRequest { requestId: uint, itemId: ItemID, quantity: 1 }` to the server. `requestId` is a monotonically increasing per-session counter; the server deduplicates on `(CharacterID, messageType, requestId)` within `SESSION_TTL_SECONDS` per ADR-001 Amendment A1 (OQ-CUS-3 resolved 2026-06-09). The `messageType` discriminator prevents collision with NPC Shop requestIds from the same character. On same-session reconnect within SESSION_TTL_SECONDS, the client seeds its counter from `SessionHandshake.lastSeenUseItemRequestId + 1` — not reset to 0 (OQ-CUS-1 resolved 2026-06-11; see EC-12 and CR-NET-6.4 in `networking-session.md`).
-   - **Step 4 — Server validation**: Server checks: (a) `ZoneSessionState != Dead && ZoneSessionState != Respawning` (if dead/respawning → reject `UseItemRejected{CharacterDead}`, stop); (b) `HasItem(itemId)` (if false → reject `UseItemRejected{RejectedNoItem}`, stop); (c) server-side EffectType cooldown = 0 (if active → reject `UseItemRejected{RejectedOnCooldown}`, stop); (d) `ConsumableData.EffectType` match and `EffectMagnitude > 0` from Item Database; (e) `GetEffectiveStat(MaxHP) > 0` (RestoreHP) or `GetEffectiveStat(MaxMP) > 0` (RestoreMP) — if MaxResource = 0, reject `UseItemRejected{RejectedInvalidTarget}` and stop. Guard prevents consuming a potion against a character class with no resource pool for that type.
+   - **Step 4 — Server validation**: Server checks: (a) `ZoneSessionState != Dead && ZoneSessionState != Respawning` (if dead/respawning → reject `UseItemRejected{CharacterDead}`, stop); (b) `HasItem(itemId)` (if false → reject `UseItemRejected{RejectedNoItem}`, stop); (c) server-side EffectType cooldown = 0 (if active → reject `UseItemRejected{RejectedOnCooldown}`, stop); (d) `ConsumableData` non-null, `ConsumableData.EffectType` is RestoreHP or RestoreMP and `EffectMagnitude > 0` from Item Database (if not → reject `UseItemRejected{RejectedInvalidItem}`, stop — added 2026-11-26); (e) `GetEffectiveStat(MaxHP) > 0` (RestoreHP) or `GetEffectiveStat(MaxMP) > 0` (RestoreMP) — if MaxResource = 0, reject `UseItemRejected{RejectedInvalidTarget}` and stop. Guard prevents consuming a potion against a character class with no resource pool for that type.
    - **Step 5 — Server execution** *(atomic — see note)*: `ConsumeItem(itemId, 1)` on Inventory (ItemID-based; the Inventory System selects the lowest-index slot internally per its FIFO contract — CUS passes only the ItemID, not a slot index); `ApplyRegen(entityId, EffectMagnitude)` (RestoreHP) or `ApplyManaRegen(entityId, EffectMagnitude)` (RestoreMP) on Character Stats; start server-side cooldown timer for the EffectType.
    - **Step 6 — UseItemResult**: Server sends `UseItemResult { requestId, itemId, newResourceValue: int, newInventoryQuantity: int }`. `newResourceValue` = `FloorToInt(NewCurrentHP/MP)` per CR-NET-7.2. `newInventoryQuantity` = **total count of the used ItemID across all inventory slots** (not a single stack count) — used for the hotbar quantity badge. Client updates HP/MP bar from the server-authoritative value.
-   - **Step 6b — Server rejection**: If any validation step fails, server sends `UseItemRejected { requestId, reason: UseItemRejectedReason }`. Client immediately resets `EffectTypeCooldownRemaining` to 0, un-greys the slot, and shows a toast ("No potion" or "On cooldown").
+   - **Step 6b — Server rejection**: If any validation step fails, server sends `UseItemRejected { requestId, reason: UseItemRejectedReason }`. Reasons (networking-wire-protocol.md, codes 3–5 added 2026-11-26): `CharacterDead`, `RejectedOnCooldown`, `RejectedNoItem`, `RejectedInvalidTarget`, `RejectedInvalidItem`, `RejectedRateLimited` (an 11th new request within 1 s, ADR-001 limit), `ServerError` (fault, or `quantity ≠ 1`). Client immediately resets `EffectTypeCooldownRemaining` to 0, un-greys the slot, and shows a toast ("No potion" or "On cooldown").
 
 > **Atomicity (Step 4(c)→Step 5):** The EffectType cooldown check and cooldown-set are an uninterruptible operation within server message dispatch. UseItemRequest messages from a single character are processed sequentially — no concurrent request from the same character can pass Step 4(c) after another request has already passed it but before Step 5 completes. This prevents double-use via rapid-fire requests with distinct requestIds.
 
@@ -285,14 +285,14 @@ Concurrent path: UseItemRequest was sent for an item also used from the bag (EC-
 
 | Dependency GDD | CUS listed as dependent? | Action needed |
 |----------------|--------------------------|---------------|
-| inventory-system.md | To verify | Add Consumable Use System to Interactions table as a `ConsumeItem` caller |
-| character-stats.md | To verify | Add Consumable Use System to Interactions table as an `ApplyRegen`/`ApplyManaRegen` caller |
-| item-database.md | Partial (OQ-5 references CUS) | Confirm `referenced_by` in entities.yaml for ConsumableData fields includes consumable-use-system |
-| character-persistence.md | To verify | Add hotbar slot data to save schema and interactions table |
-| death-and-respawn.md | To verify | Add CUS as a ZoneSessionState consumer |
-| zone-instancing.md | To verify | Add CUS as a ZoneEntry subscriber |
+| inventory-system.md | ✓ Verified 2026-11-26 | Already listed (Interactions and Dependencies tables) |
+| character-stats.md | ✓ Added 2026-11-26 | Interactions table row (`ApplyRegen` / `ApplyManaRegen`, `GetEffectiveStat(MaxHP / MaxMP)`) |
+| item-database.md | ✓ Verified 2026-11-26 | Rules 26 and 38 and the `EffectMagnitude ≤ 0` edge case reference CUS |
+| character-persistence.md | ✓ Added 2026-11-26 | Row states nothing is persisted at MVP; hotbar save schema deferred with the hotbar UI (Consumable Use epic D2) |
+| death-and-respawn.md | ✓ Added 2026-11-26 | Downstream row (death state → `CharacterDead`) |
+| zone-instancing.md | ✓ Added 2026-11-26 | Downstream row (zone entry and reconnect reset cooldowns and dedup) |
 
-*Bidirectionality verification is a propagation check target before the implementation sprint.*
+*Bidirectionality verified 2026-11-26 (Consumable Use Story 001).*
 
 ## Tuning Knobs
 

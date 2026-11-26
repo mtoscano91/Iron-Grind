@@ -1277,7 +1277,7 @@ RejectedUnsellable (0xE18D)          |
 
 #### Consumable Use System Messages
 
-All Consumable Use System messages are R-OD (priority path). Wire schemas are body-only; prepend the 10-byte CR-NET-7.1 envelope (+ 4-byte `SenderEntityID` for client→server messages). Per ADR-001 (`docs/architecture/ADR-001-purchase-transaction-integrity.md`), `UseItemRequest` carries `requestId: uint` — the server deduplicates on `(SenderEntityID, messageType, requestId)` within `SESSION_TTL_SECONDS`. The `requestId` counter persists across same-session reconnect within SESSION_TTL_SECONDS; on reconnect, the client seeds the counter from `SessionHandshake.lastSeenUseItemRequestId + 1` (CR-NET-6.4 amendment — OQ-CUS-1 resolved 2026-06-11). `UseItemResult` is success-only; all validation failures use `UseItemRejected`. `UseItemRejected` must arrive to reset the client-side predict state (EffectTypeCooldownRemaining reset to 0, hotbar slot un-greyed). **CR-NET-7.2 note:** `newResourceValue` in `UseItemResult` is transmitted as `int` (FloorToInt at the serialisation boundary — the CUS GDD's internal representation uses `float`; no float may appear in authoritative wire state). Defined in `design/gdd/consumable-use-system.md`.
+All Consumable Use System messages are R-OD (priority path). Wire schemas are body-only; prepend the 10-byte CR-NET-7.1 envelope (+ 4-byte `SenderEntityID` for client→server messages). Per ADR-001 (`docs/architecture/ADR-001-purchase-transaction-integrity.md`), `UseItemRequest` carries `requestId: uint` — the server deduplicates on `(SenderEntityID, messageType, requestId)` within `SESSION_TTL_SECONDS`. The `requestId` counter persists across same-session reconnect within SESSION_TTL_SECONDS; on reconnect, the client seeds the counter from `SessionHandshake.lastSeenUseItemRequestId + 1` (CR-NET-6.4 amendment — OQ-CUS-1 resolved 2026-06-11). **MVP implementation note (2026-11-26, Consumable Use epic D3):** that handshake field is not built (the server → client fields belong to the undesigned `SessionReady` schema, OQ-NC-SER-2); instead the server clears the character's `UseItemRequest` dedup entries on zone entry and reconnect, so a counter that restarts cannot receive a stale cached result. Seeding waits for the `SessionReady` schema. **MessageTypeIDs (assigned 2026-11-26, Consumable Use Story 001, after the NPC Shop block ending `0xE18D`):** `UseItemRequest` `0xE18E`, `UseItemResult` `0xE18F`, `UseItemRejected` `0xE190`. `UseItemResult` is success-only; all validation failures use `UseItemRejected`. `UseItemRejected` must arrive to reset the client-side predict state (EffectTypeCooldownRemaining reset to 0, hotbar slot un-greyed). **CR-NET-7.2 note:** `newResourceValue` in `UseItemResult` is transmitted as `int` (FloorToInt at the serialisation boundary — the CUS GDD's internal representation uses `float`; no float may appear in authoritative wire state). Defined in `design/gdd/consumable-use-system.md`.
 
 ---
 
@@ -1298,7 +1298,7 @@ UseItemRequest {
                     //   (ServerError reason). Field reserved for future multi-use extension.
 }
 ```
-*Standalone: 10 (envelope) + 4 (SenderEntityID) + 9 (body) = 23 bytes. Server validation order (CR-CUS-3 Step 4): (a) ZoneSessionState ≠ Dead && ≠ Respawning; (b) HasItem(itemId) ≥ 1; (c) server-side EffectType cooldown = 0. On any failure → `UseItemRejected`. On all checks pass: `ConsumeItem(itemId, 1)` → `ApplyRegen` or `ApplyManaRegen` → start server-side cooldown → `UseItemResult`. ADR-001 idempotency: server records pending-request keyed on (SenderEntityID, requestId) before execution; transport retransmit returns cached result. Rate-limiting: 10 req/sec per character (ADR-001 baseline). OQ-CUS-1 resolved 2026-06-11: counter persists across same-session reconnect; client seeds from SessionHandshake.lastSeenUseItemRequestId + 1 (see CR-NET-6.4 in networking-session.md).*
+*Standalone: 10 (envelope) + 4 (SenderEntityID) + 9 (body) = 23 bytes. Server validation order (CR-CUS-3 Step 4): (a) ZoneSessionState ≠ Dead && ≠ Respawning; (b) HasItem(itemId) ≥ 1; (c) server-side EffectType cooldown = 0; (d) item has non-null `ConsumableData`, EffectType RestoreHP or RestoreMP and `EffectMagnitude > 0`; (e) `GetEffectiveStat(MaxHP or MaxMP) > 0`. On any failure → `UseItemRejected`. On all checks pass: `ConsumeItem(itemId, 1)` → `ApplyRegen` or `ApplyManaRegen` → start server-side cooldown → `UseItemResult`. ADR-001 idempotency: server records pending-request keyed on (SenderEntityID, messageType, requestId) (A1) before execution; transport retransmit returns cached result. Rate-limiting: 10 req/sec per character (ADR-001 baseline); an 11th new request within 1 s is answered `UseItemRejected(RejectedRateLimited)`. OQ-CUS-1 resolved 2026-06-11: counter persists across same-session reconnect; client seeds from SessionHandshake.lastSeenUseItemRequestId + 1 (see CR-NET-6.4 in networking-session.md).*
 
 ---
 
@@ -1310,11 +1310,12 @@ UseItemResult {
     int  newResourceValue;     // 4 bytes — authoritative HP or MP value post-clamp (FloorToInt
                                //   per CR-NET-7.2; CUS GDD internal type is float — wire encoding
                                //   truncates fractional part at the serialisation boundary)
-    int  newInventoryQuantity; // 4 bytes — remaining stack count after ConsumeItem; 0 = slot
+    int  newInventoryQuantity; // 4 bytes — total count of the item across all bag slots after
+                               //   ConsumeItem (consumable-use-system.md Rule 3 Step 6); 0 = slot
                                //   transitions to Assigned-Out-of-Stock (AssignedItemID retained)
 }
 ```
-*Standalone: 10 + 16 = 26 bytes. Success-only — sent only after ConsumeItem and ApplyRegen/ApplyManaRegen both complete. The `EffectType` (HP vs MP) is inferred from the item's `ConsumableData.EffectType` in the Item Database — not echoed in this message; the client uses `requestId` to look up the locally-predicted EffectType. Client applies `newResourceValue` to the corresponding HP or MP bar and updates the hotbar slot badge with `newInventoryQuantity`. **CR-NET-7.2 cross-doc note:** The CUS GDD Interactions table specifies `newResourceValue: float`; wire encoding uses `int` (FloorToInt). The CUS GDD Interactions table must be updated to `int` before implementation begins.*
+*Standalone: 10 + 16 = 26 bytes. Success-only — sent only after ConsumeItem and ApplyRegen/ApplyManaRegen both complete. The `EffectType` (HP vs MP) is inferred from the item's `ConsumableData.EffectType` in the Item Database — not echoed in this message; the client uses `requestId` to look up the locally-predicted EffectType. Client applies `newResourceValue` to the corresponding HP or MP bar and updates the hotbar slot badge with `newInventoryQuantity`. **CR-NET-7.2:** `newResourceValue` is `int` on the wire (FloorToInt); the CUS GDD Interactions table already says `int` (stale cross-doc note removed 2026-11-26).*
 
 ---
 
@@ -1326,7 +1327,13 @@ UseItemRejected {
                     //   CharacterDead=0     — ZoneSessionState is Dead or Respawning (Step 4a)
                     //   RejectedOnCooldown=1 — server-side EffectType cooldown > 0 (Step 4c)
                     //   RejectedNoItem=2    — HasItem(itemId) = 0 (Step 4b)
-                    //   ServerError=255     — unexpected server-side fault
+                    //   RejectedInvalidTarget=3 — GetEffectiveStat(MaxHP / MaxMP) = 0 (Step 4e, EC-14)
+                    //   RejectedInvalidItem=4   — null ConsumableData (e.g. an Enhancement Scroll),
+                    //     not a consumable, EffectType not RestoreHP / RestoreMP, or EffectMagnitude <= 0 (Step 4d)
+                    //   RejectedRateLimited=5   — 11th new UseItemRequest within 1 s (ADR-001 limit)
+                    //   ServerError=255     — unexpected server-side fault; also quantity != 1
+                    //   Codes 3-5 added 2026-11-26 (Consumable Use Story 001, user decision).
+                    //   Receivers range-check (0-5, 255) per CR-NET-7.4; any other byte = malformed.
 }
 ```
 *Standalone: 10 + 5 = 15 bytes. Must arrive — a lost rejection leaves the client in the predict state (slot greyed, cooldown ticking) indefinitely. Client action on receipt: reset EffectTypeCooldownRemaining to 0 for the EffectType of the pending request; un-grey the hotbar slot; show reason-specific toast. `requestId` correlates to the in-flight predict state set at CR-CUS-3 Step 2. See consumable-use-system.md EC-2 and CR-CUS-3 Step 6b.*
