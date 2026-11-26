@@ -87,7 +87,7 @@ This epic is complete when:
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | Party Chat wire messages and `chatText` | Logic | Complete | ADR-004, ADR-014 |
-| 002 | Content validator | Logic | Ready | ADR-014, ADR-012 |
+| 002 | Content validator | Logic | Complete | ADR-014, ADR-012 |
 | 003 | Sliding-window throttle | Logic | Ready | ADR-014 |
 | 004 | Relay — normal path and delivery set | Integration | Ready | ADR-004, ADR-010 |
 | 005 | Relay edge cases | Integration | Ready | ADR-004, ADR-014 |
