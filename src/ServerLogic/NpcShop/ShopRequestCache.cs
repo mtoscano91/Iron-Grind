@@ -73,6 +73,8 @@ namespace IronGrind.ServerLogic.NpcShop
     }
 
     /// <summary>
+    /// Consumable Use also uses this class, as a separate instance for <c>UseItemRequest</c> (kept under this name by
+    /// user decision 2026-11-26; no rename, no fork).
     /// Repeat-request cache and rate limit for <c>BuyRequest</c> / <c>SellRequest</c> (ADR-001 Decisions 1 and 5,
     /// Amendment A1; npc-shop.md CR-SHOP-5; TR-shop-005). Entries are keyed by
     /// <c>(charId, messageType, requestId)</c>, where <c>messageType</c> is the caller-supplied envelope value; the
