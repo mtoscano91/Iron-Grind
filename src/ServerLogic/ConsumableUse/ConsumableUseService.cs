@@ -12,8 +12,9 @@ namespace IronGrind.ServerLogic.ConsumableUse
 {
     /// <summary>
     /// Server-side <c>UseItemRequest</c> handler (consumable-use-system.md Rule 3 Steps 3-6, Rule 6, F-CUS-1/2,
-    /// EC-6/7/8/11; TR-cus-002, TR-cus-004; Consumable Use Story 003). Runs on the zone tick (ADR-014), one request at
-    /// a time per character, so the checks, the consume, the regen and the cooldown start form one step.
+    /// EC-6/7/8/11/14; TR-cus-001, TR-cus-002, TR-cus-004, TR-cus-006; Consumable Use Stories 003-004). Runs on the
+    /// zone tick (ADR-014), one request at a time per character, so the checks, the consume, the regen and the
+    /// cooldown start form one step.
     /// </summary>
     /// <remarks>
     /// <para>Every request first goes through the request cache (a second <see cref="ShopRequestCache"/> instance,
@@ -23,14 +24,14 @@ namespace IronGrind.ServerLogic.ConsumableUse
     /// is sent.</para>
     /// <para>Check order for a new request (GDD Step 4, EC-8): not dead, quantity is 1, item held, the record has a
     /// RestoreHP / RestoreMP effect (the cooldown check needs the type), cooldown not active, then the rest of the
-    /// record (magnitude &gt; 0 and finite, cooldown finite and &gt;= 0). On success: <c>ConsumeItem(1)</c>, then
+    /// record (magnitude &gt; 0 and finite, cooldown finite and &gt;= 0), then (e) the effective Max HP / Max MP for the
+    /// effect is above 0 (else <c>RejectedInvalidTarget</c>). On success: <c>ConsumeItem(1)</c>, then
     /// <c>ApplyRegen</c> / <c>ApplyManaRegen</c> with the record's magnitude, then the cooldown starts with the
     /// record's duration. An exception after the checks caches a <c>ServerError</c> reply (the consume may have
     /// applied, so a repeat must not run again) and is rethrown. The bag sync for a changed slot comes from the
     /// inventory's own <c>OnInventoryChanged</c>; this class sends no slot update.</para>
     /// <para>Replies are built into one reused buffer: no per-request heap allocation on the success,
-    /// cooldown-reject and dedup-hit paths. Only <c>RejectedInvalidTarget</c> (Max HP / Max MP of 0, Step 4(e)) is
-    /// left for Story 004.</para>
+    /// cooldown-reject and dedup-hit paths, nor on any other rejection path (Story 004).</para>
     /// </remarks>
     public sealed class ConsumableUseService
     {
@@ -172,6 +173,17 @@ namespace IronGrind.ServerLogic.ConsumableUse
             if (!IsUsableRecord(data))
             {
                 Reject(context.ClientId, in ticket, request.RequestId, UseItemRejectedReason.RejectedInvalidItem);
+                return;
+            }
+
+            // Step 4(e): no pool to restore (Max HP / Max MP not above 0; NaN fails the comparison too). An exception
+            // from the stats read takes the Abandon + rethrow path in HandleUseItem (nothing consumed, no reply).
+            float max = effect == EffectType.RestoreHP
+                ? _stats.GetMaxHP(context.SenderEntityId)
+                : _stats.GetMaxMP(context.SenderEntityId);
+            if (!(max > 0f))
+            {
+                Reject(context.ClientId, in ticket, request.RequestId, UseItemRejectedReason.RejectedInvalidTarget);
                 return;
             }
 

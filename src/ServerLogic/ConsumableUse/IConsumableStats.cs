@@ -10,8 +10,8 @@ namespace IronGrind.ServerLogic.ConsumableUse
     /// </summary>
     /// <remarks>
     /// The handler reads <see cref="GetCurrentHP"/> / <see cref="GetCurrentMP"/> right after the restore, so they
-    /// must return the clamped post-restore value (AC-CUS-20b). Story 004 adds the Max HP / Max MP reads for
-    /// Step 4(e) (<c>RejectedInvalidTarget</c>).
+    /// must return the clamped post-restore value (AC-CUS-20b). <see cref="GetMaxHP"/> / <see cref="GetMaxMP"/> are
+    /// read before the consume for Step 4(e) (<c>RejectedInvalidTarget</c>; Story 004).
     /// </remarks>
     public interface IConsumableStats
     {
@@ -34,5 +34,19 @@ namespace IronGrind.ServerLogic.ConsumableUse
         /// <param name="entityId">The entity.</param>
         /// <returns>Current MP.</returns>
         float GetCurrentMP(EntityID entityId);
+
+        /// <summary>Effective maximum HP of the entity (<c>GetEffectiveStat(MaxHP)</c>); read for Step 4(e).</summary>
+        /// <param name="entityId">The entity.</param>
+        /// <returns>Effective Max HP; a value that is not above 0 means no HP pool.</returns>
+        /// <remarks>Players only. Max HP is an int-schema stat: the adapter reads <c>GetEffectiveStat</c> (not
+        /// <c>GetEffectiveStatFloat</c>, which throws for int stats) and widens to float.</remarks>
+        float GetMaxHP(EntityID entityId);
+
+        /// <summary>Effective maximum MP of the entity (<c>GetEffectiveStat(MaxMP)</c>); read for Step 4(e).</summary>
+        /// <param name="entityId">The entity.</param>
+        /// <returns>Effective Max MP; a value that is not above 0 means no MP pool.</returns>
+        /// <remarks>Players only (Max MP is never written for mobs). Max MP is an int-schema stat: the adapter reads
+        /// <c>GetEffectiveStat</c> (not <c>GetEffectiveStatFloat</c>, which throws for int stats) and widens to float.</remarks>
+        float GetMaxMP(EntityID entityId);
     }
 }

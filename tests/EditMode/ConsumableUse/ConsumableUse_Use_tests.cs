@@ -81,6 +81,10 @@ namespace IronGrind.Tests.EditMode.ConsumableUse
             public float GetCurrentHP(EntityID entityId) => Hp[entityId];
 
             public float GetCurrentMP(EntityID entityId) => Mp[entityId];
+
+            public float GetMaxHP(EntityID entityId) => MaxHp;
+
+            public float GetMaxMP(EntityID entityId) => MaxMp;
         }
 
         private sealed class NullOutbox : IClientMessageOutbox
