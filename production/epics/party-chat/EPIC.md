@@ -3,7 +3,7 @@
 > **Layer**: Feature
 > **GDD**: design/gdd/party-chat.md
 > **Architecture Module**: Party Chat (`architecture.md` layer map, Feature), `src/ServerLogic/` (ADR-012)
-> **Status**: Ready
+> **Status**: Complete (2026-11-26)
 > **Stories**: 7 created 2026-11-26 (see Stories)
 > **Manifest Version**: 2026-11-06
 
@@ -92,8 +92,8 @@ This epic is complete when:
 | 004 | Relay — normal path and delivery set | Integration | Complete | ADR-004, ADR-010 |
 | 005 | Relay edge cases | Integration | Complete | ADR-004, ADR-014 |
 | 006 | Zone composition wiring | Integration | Complete | ADR-014 |
-| 007 | End-to-end Party Chat | Integration | Ready | ADR-004, ADR-014 |
+| 007 | End-to-end Party Chat | Integration | Complete | ADR-004, ADR-014 |
 
 ## Next Step
 
-Run `/story-readiness production/epics/party-chat/story-001-party-chat-wire-messages.md`, then `/dev-story`.
+Epic complete (7/7, 2026-11-26). Moved out: client chat panel and display (D1, presentation after `/ux-design`), AC-PC-3c end to end (D2, after TD-119).
