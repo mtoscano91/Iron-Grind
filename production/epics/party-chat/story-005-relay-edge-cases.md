@@ -43,6 +43,14 @@
 - Disband race "returns null or empty" → with the span API, `GetPartyMembersWithStatus` returns 0 for an unknown party; treat 0 as empty. If the sender is no longer in the returned slots, also silent drop.
 - AC-5: wrap each per-recipient resolve + send so an exception is caught and logged (rule: per-recipient isolation); confirm at readiness whether the outbox can fail or only enqueue, and fake the failure at the seam that can.
 - Anomaly names exactly `ChatSpoofAttempt`, `ChatSenderNameMissing`, `ChatMalformedPayload`.
+- **Placeholders left by Story 004** (`PartyChatService`, code review 2026-11-26), each marked with a Story 005 comment:
+  - unknown party (`PartyID.Uninitialized`), solo party and an empty snapshot (`count <= 0`) return silently;
+  - a sender missing from its own snapshot gets `EntityID.Invalid` (0) in `PartyChatMessage` via `FindEntity` — Story 005 should drop silently instead (see the disband-race note above);
+  - `ResolveName` falls back to `"[Unknown]"` with no `ChatSenderNameMissing` log;
+  - `PartyChatMessage.TryWrite` failure (over-long stored name) returns silently;
+  - a resolver failure skips that recipient with no log, and `RecordRelay` still runs.
+- **Open design question (from Story 004 review):** if client resolution fails for every recipient, the sender included, a throttle slot is still used. Decide at readiness whether that is intended (GDD CR-PC-1 step 7 / AC-PC-10).
+- Outbox exception today: propagates out of `HandleRequest`, recipients already enqueued keep the message, no slot used (documented in a remark on `HandleRequest`).
 
 ---
 

@@ -67,7 +67,7 @@ TR-IDs below are registered in `docs/architecture/tr-registry.yaml` (2026-11-26)
 
 1. **Message IDs.** Four new R-OD messages; `0xE191` upward looks free in `src/Foundation/Networking/WireProtocol/` (Consumable Use took 0xE18E–0xE190). Check every ID against the R-OD range 0xE000–0xEFFF and record them in `networking-wire-protocol.md`.
 2. **OQ-PC-1 (GDD implementation blocker).** Add the Party Chat Messages section and the `chatText` type to `networking-wire-protocol.md` (CR-NET-7.2), and the four rows to the `networking-channel-contract.md` CCR-3 routing table, in the codec story. Close OQ-PC-1 and OQ-PC-2 (Party Chat row in `networking-core.md` Dependencies) in the GDD there.
-3. **`GetPartyMembersWithStatus`.** The GDD names `IPartySystem.GetPartyMembersWithStatus(PartyID) → PartyMemberSlot[]`; the code has `PartyRegistry` with `GetPartyID` / `GetMemberStatus` and no `IPartySystem`. Decide at the relay story whether to read the registry directly or add a narrow reader interface.
+3. **`GetPartyMembersWithStatus`.** *Closed 2026-11-26 (Story 004): narrow `IPartyChatPartyReader` over `PartyRegistry` (`PartyRegistryChatReader`).* The GDD names `IPartySystem.GetPartyMembersWithStatus(PartyID) → PartyMemberSlot[]`; the code has `PartyRegistry` with `GetPartyID` / `GetMemberStatus` and no `IPartySystem`. Decide at the relay story whether to read the registry directly or add a narrow reader interface.
 4. **Session mapping.** Step 1 resolves the sender from the connection's `clientId`; confirm which existing seam gives `clientId → (EntityID, CharacterID)` (guard chain ownership check) and that `ICharacterNameLookup` is the "session registry" name source.
 5. **Throttle clock.** Use an injected `Func<double>` wall clock, as Consumable Use did for cooldowns.
 6. **Rate limit overlap.** The guard chain's per-connection rate limit also applies to `PartyChatRequest`. Check its value does not reject legitimate chat below CR-PC-4's limit.
@@ -89,7 +89,7 @@ This epic is complete when:
 | 001 | Party Chat wire messages and `chatText` | Logic | Complete | ADR-004, ADR-014 |
 | 002 | Content validator | Logic | Complete | ADR-014, ADR-012 |
 | 003 | Sliding-window throttle | Logic | Complete | ADR-014 |
-| 004 | Relay — normal path and delivery set | Integration | Ready | ADR-004, ADR-010 |
+| 004 | Relay — normal path and delivery set | Integration | Complete | ADR-004, ADR-010 |
 | 005 | Relay edge cases | Integration | Ready | ADR-004, ADR-014 |
 | 006 | Zone composition wiring | Integration | Ready | ADR-014 |
 | 007 | End-to-end Party Chat | Integration | Ready | ADR-004, ADR-014 |
