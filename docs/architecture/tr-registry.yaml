@@ -1345,3 +1345,52 @@ requirements:
     created: 2026-11-19
     revised: ""
     status: active
+  - id: TR-cus-001
+    system: cus
+    gdd: design/gdd/consumable-use-system.md
+    requirement: "Validation in GDD order: Dead / Respawning -> CharacterDead; HasItem false -> RejectedNoItem; server EffectType cooldown active -> RejectedOnCooldown; ConsumableData non-null (scrolls rejected), EffectType RestoreHP / RestoreMP, EffectMagnitude > 0; GetEffectiveStat(MaxHP / MaxMP) > 0 else RejectedInvalidTarget; no rejection consumes an item or starts a cooldown (Rule 3 Step 4, EC-8, EC-14, AC-CUS-09, 10, 26, 27)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-cus-002
+    system: cus
+    gdd: design/gdd/consumable-use-system.md
+    requirement: "Execution as one uninterruptible step: ConsumeItem(itemId, 1) lowest slot first, ApplyRegen / ApplyManaRegen clamped to the max (F-CUS-1, F-CUS-2), start the EffectType cooldown; UseItemResult with newResourceValue = FloorToInt and newInventoryQuantity = total bag count of the item (Rule 3 Steps 5-6, Rule 6, AC-CUS-20b, 21, 22)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-cus-003
+    system: cus
+    gdd: design/gdd/consumable-use-system.md
+    requirement: "Independent per-character HP and MP server cooldowns set from the consumed item's CooldownSeconds, expired with a <= 0 guard, not persisted, reset to 0 on every zone entry including same-zone reconnect; bag and hotbar uses share them (Rule 5, EC-7, EC-9, AC-CUS-12, 18 server side)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-cus-004
+    system: cus
+    gdd: design/gdd/consumable-use-system.md
+    requirement: "Dedup on (charId, messageType, requestId) for SESSION_TTL_SECONDS, a duplicate returns the cached result; one character's requests processed in order; held during irreversible writes; the character's UseItemRequest dedup entries cleared on zone entry and reconnect (epic D3, in place of lastSeenUseItemRequestId)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-cus-005
+    system: cus
+    gdd: design/gdd/consumable-use-system.md
+    requirement: "Wire: codecs and R-OD IDs for UseItemRequest, UseItemResult, UseItemRejected and UseItemRejectedReason; routing registry and ADR-014 entries; malformed body or quantity != 1 handled per the wire GDD"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-cus-006
+    system: cus
+    gdd: design/gdd/consumable-use-system.md
+    requirement: "A potion use does not change the auto-attack schedule or toggle (Rule 7, AC-CUS-19 restated against the existing auto-attack state)"
+    created: 2026-11-26
+    revised: ""
+    status: active
+  - id: TR-cus-007
+    system: cus
+    gdd: design/gdd/consumable-use-system.md
+    requirement: "Zone wiring: use handler, cooldown state and zone-entry reset composed in the zone server; end-to-end check that an admitted player uses a potion, receives UseItemResult, the restored resource and the bag update, and a second use within the cooldown is rejected"
+    created: 2026-11-26
+    revised: ""
+    status: active
