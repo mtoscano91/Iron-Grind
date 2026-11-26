@@ -75,6 +75,12 @@ namespace IronGrind.Tests.EditMode.PartyChat
                 return Solo.Contains(partyId);
             }
 
+            public bool TryGetEntity(CharacterID character, out EntityID entity)
+            {
+                entity = EntityID.Invalid;
+                return false;
+            }
+
             public PartyMemberStatus GetMemberStatus(CharacterID character)
             {
                 StatusReads++;
@@ -532,6 +538,20 @@ namespace IronGrind.Tests.EditMode.PartyChat
         {
             Assert.IsFalse(_reader.IsSoloParty(PartyID.Uninitialized));
             Assert.AreEqual(PartyID.Uninitialized, _reader.GetPartyID(new CharacterID(99u)));
+        }
+
+        [Test]
+        public void test_party_chat_registry_reader_try_get_entity_forwards_registry_binding()
+        {
+            // Act
+            bool known = _reader.TryGetEntity(CharB, out EntityID entity);
+            bool unknown = _reader.TryGetEntity(new CharacterID(99u), out EntityID none);
+
+            // Assert
+            Assert.IsTrue(known);
+            Assert.AreEqual(EntityOf(CharB), entity);
+            Assert.IsFalse(unknown);
+            Assert.AreEqual(EntityID.Invalid, none);
         }
 
         [Test]

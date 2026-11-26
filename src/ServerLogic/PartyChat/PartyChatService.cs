@@ -11,20 +11,21 @@ using UnityEngine;
 namespace IronGrind.ServerLogic.PartyChat
 {
     /// <summary>
-    /// Server-side <c>PartyChatRequest</c> handler, normal path and delivery set (design/gdd/party-chat.md CR-PC-1
-    /// steps 1-7, CR-PC-2, EC-PC-4; TR-pc-004; Party Chat Story 004). Pipeline: decode, validate, solo check,
-    /// throttle, sender status, delivery, <see cref="PartyChatThrottle.RecordRelay"/>. Every send is not cap-exempt.
+    /// Server-side <c>PartyChatRequest</c> handler (design/gdd/party-chat.md CR-PC-1 steps 1-7, CR-PC-2, CR-PC-4,
+    /// CR-PC-5, EC-PC-1 to 4, 7, 8, 10; TR-pc-004, TR-pc-005; Party Chat Stories 004 and 005). Pipeline: spoof check,
+    /// decode, validate, solo check, throttle, sender status, delivery, <see cref="PartyChatThrottle.RecordRelay"/>.
+    /// Every send is not cap-exempt. The service keeps no message history.
     /// </summary>
     /// <remarks>
     /// No per-request heap allocation on the relay path: the message body and the one-byte rejection body are
-    /// built into reused buffers. Story 005 adds the spoof check, solo-discard logging, missing-name and
-    /// send-failure handling and the disband race; Story 006 registers the handler and wires the zone.
+    /// built into reused buffers (anomaly logs allocate, they are the exception path). Story 006 registers the
+    /// handler and wires the zone.
     /// </remarks>
     public sealed class PartyChatService
     {
         private const string LOG_PREFIX = "[PartyChatService]";
 
-        /// <summary>Placeholder used only when the name lookup fails (Story 005 owns that path).</summary>
+        /// <summary>Sender name used when the server-side lookup yields nothing usable (EC-PC-7).</summary>
         private const string UNKNOWN_NAME = "[Unknown]";
 
         private readonly IPartyChatPartyReader _party;
@@ -53,21 +54,24 @@ namespace IronGrind.ServerLogic.PartyChat
         }
 
         /// <summary>
-        /// Handles <see cref="PartyChatRequest"/>. A malformed body logs one warning and gets no reply; a content
-        /// failure gets <see cref="PartyChatRejected"/>; over the rate limit gets <see cref="PartyChatThrottled"/>;
-        /// an ineligible sender gets <c>SenderNotEligible</c>; otherwise one <see cref="PartyChatMessage"/> goes to
-        /// every Online or Dead party member (the sender included).
+        /// Handles <see cref="PartyChatRequest"/>. A spoofed envelope entity logs <c>ChatSpoofAttempt</c> and a
+        /// malformed body logs <c>ChatMalformedPayload</c>, both with no reply; a content failure gets
+        /// <see cref="PartyChatRejected"/>; over the rate limit gets <see cref="PartyChatThrottled"/>; an ineligible
+        /// sender gets <c>SenderNotEligible</c>; a solo, unknown or vanished party is dropped silently; otherwise one
+        /// <see cref="PartyChatMessage"/> goes to every Online or Dead party member (the sender included).
         /// </summary>
         /// <remarks>
-        /// An exception from the outbox during delivery propagates to the caller: recipients already enqueued keep
-        /// the message, and <see cref="PartyChatThrottle.RecordRelay"/> is not called (no slot is used).
+        /// No exception escapes delivery: the outbox does not throw (Networking Core Story 039) and a failing client
+        /// resolution is caught per recipient (<c>ChatRecipientSendFailed</c>), so the other recipients still receive.
+        /// <see cref="PartyChatThrottle.RecordRelay"/> runs after the delivery loop whatever the per-recipient outcomes.
         /// </remarks>
         /// <param name="context">The request context; <c>CharacterId</c> is the sender.</param>
         /// <param name="body">The request body.</param>
         public void HandleRequest(in InboundRequestContext context, ReadOnlySpan<byte> body)
         {
             CharacterID sender = context.CharacterId;
-            if (!TryPrepare(in context, body, out ReadOnlySpan<byte> text, out PartyID partyId)
+            if (IsSpoof(in context)
+                || !TryPrepare(in context, body, out ReadOnlySpan<byte> text, out PartyID partyId)
                 || !PassesThrottleAndStatus(context.ClientId, sender))
             {
                 return;
@@ -76,23 +80,33 @@ namespace IronGrind.ServerLogic.PartyChat
             Span<PartyMemberStatusEntry> members =
                 stackalloc PartyMemberStatusEntry[PartySystemConfigValues.MAX_PARTY_SIZE_MAX];
             int count = _party.GetPartyMembersWithStatus(partyId, members);
-            if (count <= 0)
-            {
-                return; // Disband race: Story 005.
-            }
+            ReadOnlySpan<PartyMemberStatusEntry> snapshot = members.Slice(0, count < 0 ? 0 : count);
 
-            ReadOnlySpan<PartyMemberStatusEntry> snapshot = members.Slice(0, count);
-
-            // The envelope id is context.SenderEntityId; the registry's entry is used here (Story 005 cross-checks).
-            EntityID senderEntity = FindEntity(snapshot, sender);
-            if (!PartyChatMessage.TryWrite(senderEntity.RawValue, ResolveName(sender), text, _messageBuffer,
-                    out int written))
+            // Disband race (EC-PC-3): an empty snapshot, or a sender missing from it, is dropped silently (no slot).
+            // The snapshot entity feeds senderEntityId (equal to context.SenderEntityId once IsSpoof passed, both from
+            // the registry); a sender whose snapshot entity is EntityID.Invalid counts as "sender absent".
+            if (!TryFindEntity(snapshot, sender, out EntityID senderEntity)
+                || !TryBuildMessage(sender, senderEntity, text, out int written))
             {
-                return; // Story 005 (an over-long stored name).
+                return;
             }
 
             Deliver(new ReadOnlySpan<byte>(_messageBuffer, 0, written), snapshot);
             _throttle.RecordRelay(sender);
+        }
+
+        /// <summary>Step 1: the envelope entity must match the registry's entity for the sender. Logs when it does not.</summary>
+        private bool IsSpoof(in InboundRequestContext context)
+        {
+            if (!_party.TryGetEntity(context.CharacterId, out EntityID registered)
+                || registered == context.SenderEntityId)
+            {
+                return false; // Unregistered is not a spoof; it falls through to the unknown-party silent return.
+            }
+
+            Debug.LogWarning($"{LOG_PREFIX} ChatSpoofAttempt: clientId={context.ClientId} " +
+                $"charId={context.CharacterId} envelopeEntity={context.SenderEntityId} registryEntity={registered}.");
+            return true;
         }
 
         /// <summary>Decode, content validation, party lookup and solo check. False means stop (already answered).</summary>
@@ -114,10 +128,8 @@ namespace IronGrind.ServerLogic.PartyChat
                 return false;
             }
 
-            // Unknown party (not registered, or freed by a disband race): nothing to deliver. Story 005 covers it.
+            // Unknown party and solo party: silent discard, no reply, no slot (AC-PC-10 server side).
             partyId = _party.GetPartyID(context.CharacterId);
-
-            // Solo party: silent discard. Story 005 adds the logging and details.
             return partyId != PartyID.Uninitialized && !_party.IsSoloParty(partyId);
         }
 
@@ -139,24 +151,43 @@ namespace IronGrind.ServerLogic.PartyChat
             return true;
         }
 
-        /// <summary>The sender's entity in the snapshot, or <c>EntityID.Invalid</c> when absent (Story 005).</summary>
-        private static EntityID FindEntity(ReadOnlySpan<PartyMemberStatusEntry> snapshot, CharacterID sender)
+        /// <summary>
+        /// The sender's entity in the snapshot; false when the sender is absent from it. The snapshot entity is the one
+        /// used for <c>senderEntityId</c>: once <see cref="IsSpoof"/> passed it equals <c>context.SenderEntityId</c>
+        /// (both come from the registry). A sender whose snapshot entity is <see cref="EntityID.Invalid"/> counts as
+        /// absent: silent drop, no slot used.
+        /// </summary>
+        private static bool TryFindEntity(ReadOnlySpan<PartyMemberStatusEntry> snapshot, CharacterID sender,
+            out EntityID entity)
         {
             for (int i = 0; i < snapshot.Length; i++)
             {
                 if (snapshot[i].CharacterID == sender)
                 {
-                    return snapshot[i].EntityID;
+                    entity = snapshot[i].EntityID;
+                    return entity != EntityID.Invalid;
                 }
             }
 
-            return EntityID.Invalid;
+            entity = EntityID.Invalid;
+            return false;
         }
 
-        /// <summary>The server-side name, or the placeholder (Story 005 owns the missing-name path and its log).</summary>
-        private string ResolveName(CharacterID sender)
+        /// <summary>
+        /// Builds the relayed message into the reused buffer. A missing, empty or unwritable server-side name logs
+        /// <c>ChatSenderNameMissing</c> once and is replaced by the placeholder (EC-PC-7).
+        /// </summary>
+        private bool TryBuildMessage(CharacterID sender, EntityID senderEntity, ReadOnlySpan<byte> text,
+            out int written)
         {
-            return _names.TryGetCharacterName(sender, out string name) && name != null ? name : UNKNOWN_NAME;
+            if (_names.TryGetCharacterName(sender, out string name) && !string.IsNullOrEmpty(name)
+                && PartyChatMessage.TryWrite(senderEntity.RawValue, name, text, _messageBuffer, out written))
+            {
+                return true;
+            }
+
+            Debug.LogWarning($"{LOG_PREFIX} ChatSenderNameMissing: charId={sender} - using {UNKNOWN_NAME}.");
+            return PartyChatMessage.TryWrite(senderEntity.RawValue, UNKNOWN_NAME, text, _messageBuffer, out written);
         }
 
         /// <summary>Sends the built message to every Online or Dead member, resolving each client now.</summary>
@@ -165,13 +196,23 @@ namespace IronGrind.ServerLogic.PartyChat
             for (int i = 0; i < snapshot.Length; i++)
             {
                 PartyMemberStatusEntry entry = snapshot[i];
-                if (entry.CharacterID == CharacterID.Invalid || !IsEligible(entry.Status)
-                    || !_clients.TryGetClient(entry.CharacterID, out uint clientId))
+                if (entry.CharacterID == CharacterID.Invalid || !IsEligible(entry.Status))
                 {
-                    continue; // Send-failure logging: Story 005.
+                    continue;
                 }
 
-                _outbox.Enqueue(clientId, PartyChatMessage.MessageTypeId, message, false);
+                try
+                {
+                    if (_clients.TryGetClient(entry.CharacterID, out uint clientId))
+                    {
+                        _outbox.Enqueue(clientId, PartyChatMessage.MessageTypeId, message, false);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"{LOG_PREFIX} ChatRecipientSendFailed: charId={entry.CharacterID} " +
+                        $"exception={ex.GetType().Name}.");
+                }
             }
         }
 

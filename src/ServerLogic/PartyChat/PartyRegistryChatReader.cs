@@ -1,4 +1,5 @@
 using System;
+using IronGrind.CharacterStats;
 using IronGrind.Currency;
 using IronGrind.LootTableSystem;
 using IronGrind.PartySystem;
@@ -25,6 +26,10 @@ namespace IronGrind.ServerLogic.PartyChat
         /// <inheritdoc/>
         public bool IsSoloParty(PartyID partyId) =>
             _registry.TryGetParty(partyId, out PartyState party) && party.IsSoloParty;
+
+        /// <inheritdoc/>
+        public bool TryGetEntity(CharacterID character, out EntityID entity) =>
+            _registry.TryGetEntity(character, out entity);
 
         /// <inheritdoc/>
         public PartyMemberStatus GetMemberStatus(CharacterID character) => _registry.GetMemberStatus(character);

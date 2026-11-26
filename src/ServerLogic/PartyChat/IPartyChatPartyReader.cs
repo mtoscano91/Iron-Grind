@@ -1,4 +1,5 @@
 using System;
+using IronGrind.CharacterStats;
 using IronGrind.Currency;
 using IronGrind.LootTableSystem;
 using IronGrind.PartySystem;
@@ -21,6 +22,12 @@ namespace IronGrind.ServerLogic.PartyChat
         /// <param name="partyId">The party.</param>
         /// <returns>True for a known solo party.</returns>
         bool IsSoloParty(PartyID partyId);
+
+        /// <summary>The entity the registry holds for a character (spoof cross-check, Party Chat Story 005).</summary>
+        /// <param name="character">The character.</param>
+        /// <param name="entity">The registered entity, or <c>EntityID.Invalid</c> when the character is not registered.</param>
+        /// <returns>True when the character is registered.</returns>
+        bool TryGetEntity(CharacterID character, out EntityID entity);
 
         /// <summary>The status of a character.</summary>
         /// <param name="character">The character.</param>

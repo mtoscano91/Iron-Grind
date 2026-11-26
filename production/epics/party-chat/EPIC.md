@@ -90,7 +90,7 @@ This epic is complete when:
 | 002 | Content validator | Logic | Complete | ADR-014, ADR-012 |
 | 003 | Sliding-window throttle | Logic | Complete | ADR-014 |
 | 004 | Relay — normal path and delivery set | Integration | Complete | ADR-004, ADR-010 |
-| 005 | Relay edge cases | Integration | Ready | ADR-004, ADR-014 |
+| 005 | Relay edge cases | Integration | Complete | ADR-004, ADR-014 |
 | 006 | Zone composition wiring | Integration | Ready | ADR-014 |
 | 007 | End-to-end Party Chat | Integration | Ready | ADR-004, ADR-014 |
 
