@@ -70,7 +70,7 @@ TR-IDs below are registered in `docs/architecture/tr-registry.yaml` (2026-11-26)
 3. **`GetPartyMembersWithStatus`.** *Closed 2026-11-26 (Story 004): narrow `IPartyChatPartyReader` over `PartyRegistry` (`PartyRegistryChatReader`).* The GDD names `IPartySystem.GetPartyMembersWithStatus(PartyID) → PartyMemberSlot[]`; the code has `PartyRegistry` with `GetPartyID` / `GetMemberStatus` and no `IPartySystem`. Decide at the relay story whether to read the registry directly or add a narrow reader interface.
 4. **Session mapping.** Step 1 resolves the sender from the connection's `clientId`; confirm which existing seam gives `clientId → (EntityID, CharacterID)` (guard chain ownership check) and that `ICharacterNameLookup` is the "session registry" name source.
 5. **Throttle clock.** Use an injected `Func<double>` wall clock, as Consumable Use did for cooldowns.
-6. **Rate limit overlap.** The guard chain's per-connection rate limit also applies to `PartyChatRequest`. Check its value does not reject legitimate chat below CR-PC-4's limit.
+6. **Rate limit overlap.** *Closed 2026-11-26 (Story 006 readiness): new `RpcTypeTag.PartyChatRequest` is unlimited (gap 0); `PartyChatThrottle` owns the limit.* The guard chain's per-connection rate limit also applies to `PartyChatRequest`. Check its value does not reject legitimate chat below CR-PC-4's limit.
 7. **AC-PC-11.** A load test is not practical in EditMode; restate it as a byte count of the R-OD sends for 4 members × 5 max-length messages over the window, compared with F-PC-1.
 8. **Throttle storage growth.** The per-character buffers must be removed at session end, or bounded, so they don't grow with zone uptime.
 
@@ -91,7 +91,7 @@ This epic is complete when:
 | 003 | Sliding-window throttle | Logic | Complete | ADR-014 |
 | 004 | Relay — normal path and delivery set | Integration | Complete | ADR-004, ADR-010 |
 | 005 | Relay edge cases | Integration | Complete | ADR-004, ADR-014 |
-| 006 | Zone composition wiring | Integration | Ready | ADR-014 |
+| 006 | Zone composition wiring | Integration | Complete | ADR-014 |
 | 007 | End-to-end Party Chat | Integration | Ready | ADR-004, ADR-014 |
 
 ## Next Step

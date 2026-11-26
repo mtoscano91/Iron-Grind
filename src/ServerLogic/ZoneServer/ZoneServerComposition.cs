@@ -20,6 +20,7 @@ using IronGrind.ServerLogic.Gateway;
 using IronGrind.ServerLogic.MobSpawning;
 using IronGrind.ServerLogic.Navigation;
 using IronGrind.ServerLogic.NpcShop;
+using IronGrind.ServerLogic.PartyChat;
 using IronGrind.ServerLogic.PartySystem;
 using IronGrind.ServerLogic.ZoneInstancing;
 using IronGrind.SkillSystem;
@@ -543,6 +544,20 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// </summary>
         internal PartySystemConfig PartySystemConfigOverride;
 
+        /// <summary>
+        /// Test seam (Party Chat Story 006): the chat throttle's relays per window. Null means
+        /// <see cref="PartyChatThrottle.PARTY_CHAT_RATE_MAX_DEFAULT"/>. An out-of-range value makes the throttle
+        /// constructor throw, so S5 fails. Set before the run starts.
+        /// </summary>
+        internal int? PartyChatRateMaxOverride;
+
+        /// <summary>
+        /// Test seam (Party Chat Story 006): the chat throttle's window in seconds. Null means
+        /// <see cref="PartyChatThrottle.PARTY_CHAT_RATE_WINDOW_SECONDS_DEFAULT"/>. An out-of-range value makes the
+        /// throttle constructor throw, so S5 fails. Set before the run starts.
+        /// </summary>
+        internal double? PartyChatRateWindowSecondsOverride;
+
         /// <summary>The zone's one party registry (Party System Story 011), built first at S5; null before S5.</summary>
         internal PartyRegistry PartyRegistry { get; private set; }
 
@@ -774,6 +789,15 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>Resets / drops the consumable state on session grant and slot release (Consumable Use Story 006); null before S5.</summary>
         internal ConsumableSessionListener ConsumableSessionListener { get; private set; }
+
+        /// <summary>The zone's party chat service (Party Chat Story 006); null before S5.</summary>
+        internal PartyChatService PartyChat { get; private set; }
+
+        /// <summary>The zone's party chat throttle (Party Chat Story 006); null before S5.</summary>
+        internal PartyChatThrottle PartyChatThrottle { get; private set; }
+
+        /// <summary>Drops the chat throttle state on slot release (Party Chat Story 006); null before S5.</summary>
+        internal PartyChatSessionListener PartyChatSessionListener { get; private set; }
 
         /// <summary>The zone's Status Effects service, built at S5 (Story 009); null before S5.</summary>
         internal StatusEffectsService StatusEffects { get; private set; }
@@ -2241,6 +2265,31 @@ namespace IronGrind.ServerLogic.ZoneServer
                 return listener;
             }
 
+            // Party Chat Story 006 AC-1 / AC-2 / AC-3: the throttle, the chat service over the party registry, the pool
+            // client resolver and the R-OD outbox, the inbound request (before Seal) and the slot-release listener. No
+            // tick step: chat is event-driven.
+            private PartyChatSessionListener BuildPartyChat(InboundRequestDispatcher dispatcher, ZoneInstancingWiring wiring,
+                ClientMessageOutbox outbox)
+            {
+                // Shared with the shop on purpose (as the consumable cooldowns): a test that sets NpcShopClockOverride also
+                // drives the chat throttle window.
+                Func<double> clock = _owner.NpcShopClockOverride ?? _owner._clock;
+                var throttle = new PartyChatThrottle(clock,
+                    _owner.PartyChatRateMaxOverride ?? PartyChatThrottle.PARTY_CHAT_RATE_MAX_DEFAULT,
+                    _owner.PartyChatRateWindowSecondsOverride ?? PartyChatThrottle.PARTY_CHAT_RATE_WINDOW_SECONDS_DEFAULT);
+                var service = new PartyChatService(new PartyRegistryChatReader(_partyRegistry), _owner.PersistenceService,
+                    new PoolPartyClientResolver(_partyRegistry, wiring.Pool, outbox), throttle, outbox);
+                Observe(nameof(PartyChatService));
+
+                PartyChatInboundRegistration.Register(dispatcher, service);
+                var listener = new PartyChatSessionListener(throttle, wiring.Pool);
+
+                _owner.PartyChatThrottle = throttle;
+                _owner.PartyChat = service;
+                _owner.PartyChatSessionListener = listener;
+                return listener;
+            }
+
             private void BuildRelay()
             {
                 _allowlist = CrossZoneRelayAllowlist.CreateProduction();
@@ -2321,6 +2370,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 DeathAndRespawnService deathAndRespawn = BuildDeathAndRespawn(wiring, outbox, statusEffects, movement);
 
                 PartyTickStep partyStep = BuildPartyWiring(dispatcher, wiring, outbox, ruBatch);
+                PartyChatSessionListener partyChatListener = BuildPartyChat(dispatcher, wiring, outbox);
                 IZoneSlotReleaseListener shopReleaseListener = BuildNpcShop(dispatcher, wiring, outbox);
                 ConsumableSessionListener consumableListener = BuildConsumableUse(dispatcher, wiring, outbox);
 
@@ -2340,6 +2390,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 // NPC Shop Story 009 D6: the slot release is the session end of the NPC session, cache and shop.
                 // NPC Shop Story 010 D6: admission, reconnect and a reverted reconnect grant guard-chain ownership and SessionReady; release removes them.
                 // Consumable Use Story 006: the release composite also drops the consumable state (before the guard-chain removal; Combat stays last).
+                // Party Chat Story 006: and the chat throttle state, right after the consumable listener (same position rule).
                 var sessionAuthority = new GuardChainSessionAuthority(_owner.GuardChain, wiring.Pool);
                 // Consumable Use Story 006 AC-4: the guard chain first (SessionReady before the cooldown reset), then the consumable listener.
                 var compositeAuthority = new CompositeZoneSessionAuthority(sessionAuthority, consumableListener);
@@ -2350,10 +2401,10 @@ namespace IronGrind.ServerLogic.ZoneServer
                 IZoneSlotReleaseListener releaseListeners = deathAndRespawn == null
                     ? new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), _partyReleaseListener,
-                        shopReleaseListener, consumableListener, sessionAuthority, _owner.AutoAttackCombat)
+                        shopReleaseListener, consumableListener, partyChatListener, sessionAuthority, _owner.AutoAttackCombat)
                     : new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), deathAndRespawn, _partyReleaseListener,
-                        shopReleaseListener, consumableListener, sessionAuthority, _owner.AutoAttackCombat);
+                        shopReleaseListener, consumableListener, partyChatListener, sessionAuthority, _owner.AutoAttackCombat);
                 wiring.Pool.SetReleaseListener(releaseListeners);
                 var cycleBroadcast = new CycleTimerBroadcastStep(_owner.AutoAttackCombat, wiring.Pool, sendSeam, outbox);
                 Observe(nameof(CycleTimerBroadcastStep));

@@ -22,7 +22,7 @@ namespace IronGrind.ServerLogic.PartyChat
     /// <see cref="RateMax"/> doubles per tracked character; nothing allocates after a character's first record.
     /// </para>
     /// </summary>
-    public sealed class PartyChatThrottle
+    public sealed class PartyChatThrottle : IPartyChatSessionState
     {
         /// <summary>Default PARTY_CHAT_RATE_MAX: relays allowed per window.</summary>
         public const int PARTY_CHAT_RATE_MAX_DEFAULT = 5;

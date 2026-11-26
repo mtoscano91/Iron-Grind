@@ -233,11 +233,12 @@ namespace IronGrind.Tests.EditMode.Networking
             // Story 020: the write queue and the zone locator between the store and Persistence.
             // Party System Story 011: the party registry before Zone Instancing (the wiring takes its presence), the party tick step after Skill.
             // NPC Shop Story 009: the shop service after the party tick step.
+            // Party Chat Story 006: the party chat service right after the party tick step (needs the party registry).
             "TickCompletionQueue", "ServerTickLoop", "CharacterStats", "InventoryService", "EquipmentService", "NpgsqlCharacterRecordStore", "CharacterWriteQueue", "ZoneServerCharacterZoneLocator", "CharacterPersistenceService",
             "CrossZoneRelayAllowlist", "CrossZoneRelayOrigin", "CrossZoneRelayInbox", "CrossZoneRelayReceiver",
             "NpgsqlRelayPublisher", "CrossCuttingRpcGuardChain", "CharacterMutationGate", "InboundRequestDispatcher",
             "ClientMessageOutbox", "PartyRegistry", "ZoneInstancingWiring", "StatusEffectsService",
-            "MovementIntentBuffer", "MovementService", "RUBatchOutboundStep", "HitResultEmitter", "AutoAttackCombatSystem", "SkillSystemService", "PartyTickStep", "NpcShopService", "ConsumableUseService", "CycleTimerBroadcastStep", "PositionBroadcastStep", "ServerWideBroadcaster", "ZoneClientRelayHandler", "ZoneSimulationStep",
+            "MovementIntentBuffer", "MovementService", "RUBatchOutboundStep", "HitResultEmitter", "AutoAttackCombatSystem", "SkillSystemService", "PartyTickStep", "PartyChatService", "NpcShopService", "ConsumableUseService", "CycleTimerBroadcastStep", "PositionBroadcastStep", "ServerWideBroadcaster", "ZoneClientRelayHandler", "ZoneSimulationStep",
             "ZoneTickPipeline", "Seal", "RegisterTickDriven", "CreateInboundTransport"
         };
 

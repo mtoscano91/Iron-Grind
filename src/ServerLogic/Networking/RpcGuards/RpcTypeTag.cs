@@ -106,5 +106,11 @@ namespace IronGrind.Networking
         /// must not carry one (Decision 3); the Consumable Use request cache enforces 10 requests per second (Story 003).
         /// </summary>
         UseItemRequest = 17,
+
+        /// <summary>
+        /// <c>PartyChatRequest</c> (Party Chat Story 006, ADR-014 Decision 1). No guard-chain rate limit (gap 0):
+        /// <c>PartyChatThrottle</c> owns the chat limit (CR-PC-4).
+        /// </summary>
+        PartyChatRequest = 18,
     }
 }

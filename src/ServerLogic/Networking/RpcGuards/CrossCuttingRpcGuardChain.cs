@@ -492,6 +492,8 @@ namespace IronGrind.Networking
                 case RpcTypeTag.SellRequest:
                 // Consumable Use Story 006: UseItemRequest is held too; its request cache rate-limits.
                 case RpcTypeTag.UseItemRequest:
+                // Party Chat Story 006: unlimited here; PartyChatThrottle owns the chat rate limit.
+                case RpcTypeTag.PartyChatRequest:
                     return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(rpcTypeTag), rpcTypeTag,
