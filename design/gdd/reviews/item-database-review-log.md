@@ -1,5 +1,15 @@
 # Item Database — Design Review Log
 
+## Review — 2026-11-27 — Verdict: NEEDS REVISION → Revised, accepted Approved (Review Pass 6 — lean, Amendment #5)
+
+Scope signal: S (one `EquipmentData` field, validator rules, AC-48 tests; no new ADR)
+Specialists: None — lean re-review
+Blocking items: 1 | Recommended: 3
+Summary: Amendment #5 (`EquipmentData.AccessoryLevel`, AC-48, OQ-10) required `MergeResultItemID` to be null exactly at level 10, which made all 8 single-level MVP accessory records invalid. User decision: null is still required at 10 and is also allowed below 10 (top of the authored chain), with merge returning `RejectedMaxLevel` and the Inventory UI hiding Merge. Recommended items applied: the merge target must exist with the same `GearSlot` (AC-48 cases f/g), four Edge Cases bullets, and the `AccessoryLevel` back-references in equipment-system.md (F-EQS-5 note, Dependencies row). inventory-screen.md Merge row and AC-INVS-13 synced. Not applied (nice-to-have): validator warning when an accessory's modifier doesn't equal F-EQS-5 `BaseBonus × AccessoryLevel`; stale "2 × 6 slots = 12" (Pass 5). OQ-10 stays open (accessory record count, GearTier for accessories).
+Prior verdict resolved: Yes — prior verdict was APPROVED (Pass 5); this pass reviewed Amendment #5 only.
+
+---
+
 ## Review — 2026-10-02 — Verdict: APPROVED (Review Pass 5 — lean, Amendment #4)
 
 Scope signal: S for the amendment's code follow-up (one sub-schema, validator rules, 4 records, test counts 34 → 38; no new ADR)

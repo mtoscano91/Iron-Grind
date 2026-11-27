@@ -166,7 +166,7 @@ Merge execution (atomic — all or nothing):
 
 The defense-in-depth equipped check (precondition 1) executes before any item removal. Under normal gameplay an item cannot be simultaneously in inventory and an equipment slot; this check guards against inconsistent server state only.
 
-`MAX_ACCESSORY_LEVEL = 10`. Items at +10 have `MergeResultItemID = null`. Merge UI must disable the merge action for items at +10. Server validates `MergeResultItemID != null` server-side regardless of UI state.
+`MAX_ACCESSORY_LEVEL = 10`. Items at +10 have `MergeResultItemID = null`; so does an accessory below +10 at the top of its authored chain (item-database.md, 2026-11-27). Merge UI must disable the merge action for items at +10 and hide it when `MergeResultItemID` is null below +10 (inventory-screen.md). Server validates `MergeResultItemID != null` server-side regardless of UI state.
 
 ---
 
@@ -362,7 +362,7 @@ Variables:
 
 **Upgrade path:** see CR-EQS-14 (Accessory Merge mechanic).
 
-**Item Database note:** Each Ring/Necklace at each level is a distinct `ItemID`. The Item Database `EquipmentData` schema carries `MergeResultItemID: ItemID?` — the ItemID produced when 3 of this accessory are merged. `null` at +10 (maximum; no further upgrades). See item-database.md.
+**Item Database note:** Each Ring/Necklace at each level is a distinct `ItemID`. The Item Database `EquipmentData` schema carries `AccessoryLevel: byte` (1–10 for Ring/Necklace, 0 otherwise — the `AccessoryLevel` of this formula, added 2026-11-27) and `MergeResultItemID: ItemID?` — the ItemID produced when 3 of this accessory are merged, which must be a record with the same `GearSlot` and `AccessoryLevel` + 1. `null` at +10 (maximum; no further upgrades), and also allowed below +10 at the top of the authored chain (item-database.md OQ-10); either way merge returns `RejectedMaxLevel`. See item-database.md.
 
 ## Edge Cases
 
@@ -417,7 +417,7 @@ Rule: `equipmentAppearanceFlags = 0x00`. Other players see the default unequippe
 
 | System | GDD status | What this GDD takes from it |
 |--------|-----------|----------------------------|
-| Item Database | Approved ✓ | `GearSlot` enum, `GearTier` enum, `EquipmentData` schema (`StatModifiers[]`, `ElementType`, `ElementalDamage`, `EquipRequirementStat: StatID?`, `EquipRequirementMin: float`, `MergeResultItemID: ItemID?`) — additions written 2026-05-22 |
+| Item Database | Approved ✓ | `GearSlot` enum, `GearTier` enum, `EquipmentData` schema (`StatModifiers[]`, `ElementType`, `ElementalDamage`, `EquipRequirementStat: StatID?`, `EquipRequirementMin: float`, `MergeResultItemID: ItemID?`, `AccessoryLevel: byte`) — additions written 2026-05-22; `AccessoryLevel` added 2026-11-27 |
 | Inventory System | Approved ✓ | `HasFreeSlot()`, `GetSlot(slotIndex)` (read-only peek — CR-EQS-4/13), `MoveItemOut(slotIndex): MoveItemOutResult { ItemID, EnhancementLevel, Code }`, `MoveItemIn(ItemID, enhancementLevel)`, `ForceInsert(ItemID, enhancementLevel): bool` — `MoveItemOutResult` extension and `ForceInsert` written 2026-05-22; enhancement-level fields and parameters written 2026-10-01 (TD-045) |
 | Character Stats | Approved ✓ | `AddEquipmentModifier(EntityID, StatID, flatBonus, pctBonus, ItemID)`, `RemoveEquipmentModifier(EntityID, StatID, ItemID)`, `GetBaseStat(EntityID, StatID)`; equipment modifier layer (16 entries); EC-18 MaxHP clamping |
 | Networking Core | Approved ✓ | `ZoneStateSnapshotEntityEntry.EquipmentAppearanceFlags: byte` wire field — Equipment System writes this field |

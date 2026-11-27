@@ -1038,7 +1038,7 @@ constants:
       - design/ux/inventory-screen.md
     type: "byte field on EquipmentData"
     values: "Ring / Necklace: 1..MAX_ACCESSORY_LEVEL (10); every other gear slot: 0"
-    note: "Added 2026-11-27 (user decision, /ux-review of inventory-screen.md): accessory levels were only implicit in the MergeResultItemID chain, so the client could not show them. Each level is a separate item record; the MergeResultItemID target has AccessoryLevel + 1; MergeResultItemID is null exactly at level 10 (validator, item-database.md AC-48). Accessories cannot be enhanced (EnhancementLevel always 0), so the inventory +N badge reads AccessoryLevel for Ring / Necklace. Not in code yet (EquipmentData.cs). Open: how many level records MVP ships (item-database.md OQ-10)."
+    note: "Added 2026-11-27 (user decision, /ux-review of inventory-screen.md): accessory levels were only implicit in the MergeResultItemID chain, so the client could not show them. Each level is a separate item record; the MergeResultItemID target must exist with the same GearSlot and AccessoryLevel + 1; MergeResultItemID must be null at level 10 and may be null below 10 at the top of the authored chain (validator, item-database.md AC-48; null-below-10 allowed at the lean re-review 2026-11-27 so single-level MVP accessories import). Accessories cannot be enhanced (EnhancementLevel always 0), so the inventory +N badge reads AccessoryLevel for Ring / Necklace. Not in code yet (EquipmentData.cs). Open: how many level records MVP ships (item-database.md OQ-10)."
     added: "2026-11-27"
     revised: ""
 
