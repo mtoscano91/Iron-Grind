@@ -1,6 +1,6 @@
 # UX Spec: Login / Registration Flow
 
-> **Status**: Approved (`/ux-review` 2026-11-27: APPROVED, 0 blocking; 6 advisories applied). Implementation gated on OQ-LR-1, OQ-LR-6 (OQ-LR-2 resolved 2026-11-27)
+> **Status**: Approved (`/ux-review` 2026-11-27: APPROVED, 0 blocking; 6 advisories applied). Implementation gated on OQ-LR-1 (OQ-LR-2 and OQ-LR-6 resolved 2026-11-27)
 > **Author**: Manuel Toscano + ux-designer
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: First launch (onboarding) and every returning session (no player journey map yet — `design/player-journey.md` missing)
@@ -82,7 +82,7 @@ Most important first, per surface:
 | 1 | Username + Password fields | Username, Password, Confirm fields | Class cards (Warrior / Healer): name, role, one-line pitch |
 | 2 | **Log in** button | **Next** button | Character name field |
 | 3 | Status / error banner (only when there is one) | Inline per-field errors | **Create character** button + "Your class is permanent" note |
-| 4 | "Create account" link | Note: login name is private, never shown to other players | Note: this is the name other players see |
+| 4 | "Create account" link | Note: the username is private, never shown to other players | Note: this is the name other players see |
 | 5 | Game title / brand | Step indicator 1/2, Back | Step indicator 2/2, Back |
 | 6 | Build / version string (small, corner) | — | — |
 
@@ -116,10 +116,10 @@ On Register 2/2 the class cards rank first but live in Z3. That is deliberate: t
 | Create character button | Reg 2 | Primary CTA, ≥44pt; enabled only when a class is selected and the name passes the local checks; sends Register | Yes | Confirm Button with Spinner |
 | Status banner | Login; Reg 2 (server errors) | One-line message strip with an icon and a tone (error / info); hidden when there is no message | No | **New: Form Banner** |
 | Inline field error | Reg 1, Reg 2 | Small text + error icon under its field | No | **New: Inline Field Error** |
-| Class card (one per class) | Reg 2 | One card per entry of `GetAllClassTypes()`, in registry order, laid out in a single row across Z3 (two at MVP: Warrior, Healer; the row fits up to 3 at the smallest iPhone, more scroll horizontally). A class with no `DisplayName` shows its `ClassType` name. If the list is empty, no cards show, Create character stays disabled and the banner shows "The server is unavailable. Please try again." Selectable chamfered card: role icon, class name (`ClassDefinition.DisplayName`), role label (`ArchetypeRole`), one-line pitch; exactly one selected, **none preselected**; selected state = border + check mark | Yes | **New: Selectable Card** |
-| Permanent-class note | Reg 2 | "Your class is permanent and can't be changed later." Secondary text, always visible | No | — |
-| Private-name note | Reg 1 | "Your login name. It's private — other players never see it." | No | — |
-| Visible-name note | Reg 2 | "This is the name other players see." | No | — |
+| Class card (one per class) | Reg 2 | One card per `ClassType` enum value for which `IClassRegistry.TryGetClass` returns true, in enum order, laid out in a single row across Z3 (two at MVP: Warrior, Healer; the row fits up to 3 at the smallest iPhone, more scroll horizontally). Name, role label and pitch come from the String Table (`class.<type>.name` / `.role` / `.pitch`); a class with no string-table entry shows its `ClassType` enum name and no role or pitch. If no class passes, no cards show, Create character stays disabled and the banner shows `err.server_unavailable`. Selectable chamfered card: role icon, class name, role label, one-line pitch; exactly one selected, **none preselected**; selected state = border + check mark | Yes | **New: Selectable Card** |
+| Permanent-class note | Reg 2 | "Choose carefully. Your class is permanent." Secondary text, always visible | No | — |
+| Private-name note | Reg 1 | "Private. Other players never see it." | No | — |
+| Visible-name note | Reg 2 | "Other players see this name." | No | — |
 | Step indicator | Reg 1, Reg 2 | Text "Step N of 2" | No | — |
 | Back button | Reg 1, Reg 2 | Text button, ≥44pt touch target | Yes | — |
 | Create account link | Login | Text button, ≥44pt touch target | Yes | — |
@@ -130,7 +130,7 @@ New patterns introduced here (to add to `design/ux/interaction-patterns.md`): Pa
 
 ### ASCII Wireframe
 
-iPhone landscape, inside the safe area. Class pitch lines are placeholders (Localization Considerations, Open Questions).
+iPhone landscape, inside the safe area. Copy as in the String Table.
 
 ```
 LOGIN
@@ -146,8 +146,8 @@ LOGIN
 REGISTER 1/2 — ACCOUNT
 ┌──────────────────────────────────────────────────────────────┐
 │ ‹ Back      Create account · Step 1 of 2                     │ Z1
-│ Username  [ __________________ ]  Your login name. It's      │ Z2
-│                                   private — never shown.     │
+│ Username  [ __________________ ]  Private. Other players     │ Z2
+│                                   never see it.              │
 │ Password [ ••••••___ ][👁]  Confirm [ ••••••___ ][👁]  [ NEXT ] │
 │          ⚠ At least 8 characters  ⚠ Passwords don't match    │
 └──────────────────────────────────────────────────────────────┘
@@ -156,20 +156,21 @@ REGISTER 2/2 — CHARACTER
 ┌──────────────────────────────────────────────────────────────┐
 │ ‹ Back      Your character · Step 2 of 2                     │ Z1
 │ Name      [ Gorrak____________ ]  6/16  ┌──────────────────┐ │ Z2
-│           This is the name other        │ CREATE CHARACTER │ │
-│           players see.                  └──────────────────┘ │
+│           Other players see this        │ CREATE CHARACTER │ │
+│           name.                         └──────────────────┘ │
 │ ┌─────────────────────────┐   ┌─────────────────────────┐    │ Z3
 │ │ ⚔ WARRIOR          [✓]  │   │ ✚ HEALER                │    │
-│ │ Damage / Tank           │   │ Support                 │    │
-│ │ Front line, heavy hits  │   │ Keeps the party alive   │    │
+│ │ Tank · Damage           │   │ Support                 │    │
+│ │ Leads the charge and    │   │ Keeps the party         │    │
+│ │ takes the hits.         │   │ standing.               │    │
 │ └─────────────────────────┘   └─────────────────────────┘    │
-│       Your class is permanent and can't be changed later.    │
+│          Choose carefully. Your class is permanent.          │
 └──────────────────────────────────────────────────────────────┘
 
 CONNECTING (overlay over the current surface; surface dimmed and blocked)
 ┌──────────────────────────────────────────────────────────────┐
 │                       ◐  Server starting…                    │
-│                   Retrying — attempt 3 of 8                  │
+│                      Retrying (3 of 8)                       │
 │                        [   CANCEL   ]                        │
 └──────────────────────────────────────────────────────────────┘
 ```
@@ -178,7 +179,7 @@ CONNECTING (overlay over the current surface; surface dimmed and blocked)
 
 ## States & Variants
 
-All player-facing strings below are draft copy, to be finalized in a writer pass and moved to the string table (Localization Considerations).
+Strings below are the final English copy (writer pass 2026-11-27); the String Table section is the source, with keys.
 
 ### Surface states
 
@@ -192,7 +193,7 @@ All player-facing strings below are draft copy, to be finalized in a writer pass
 | Register 2/2 — default | Tap Next | No class selected (no preselection); name empty or kept |
 | Register 2/2 — submitting | Tap Create character | Button spinner; surface locked |
 | Connecting — logging in | Tap Log in, or auto-login after Register | Overlay "Logging in…"; no Cancel |
-| Connecting — server starting | A `ServerStarting` answer (`auth-wire-messages.md`) | "Server starting…" + "Retrying — attempt N of 8" (`LOGIN_SERVER_STARTING_MAX_RETRIES`); **Cancel** shown |
+| Connecting — server starting | A `ServerStarting` answer (`auth-wire-messages.md`) | "Server starting…" + "Retrying (N of 8)" (`LOGIN_SERVER_STARTING_MAX_RETRIES`); **Cancel** shown |
 | Connecting — entering world | `LoginResponse.success`, then zone connect + snapshot | "Entering world…"; no Cancel; hands off to the world on `ClientZoneSession.Entered` |
 | App backgrounded during Connecting or Register 2/2 — submitting | iOS suspends the app with a request in flight | Nothing is retried on resume. Whatever the request returns, or its timeout (`LOGIN_HTTP_TIMEOUT_SECONDS`), follows the normal error tables below. **Register exception:** if a Register sent before the suspend comes back `UsernameTaken` after the resume, the account may have been created by that very request with the answer lost; the client goes to Login with the username filled in and the "Account created. Please log in." info banner instead of the Reg 1 inline error. Accepted risk: if the name was in fact taken by someone else, the login fails with "Invalid username or password." and the player registers again |
 
@@ -206,10 +207,10 @@ The password field is cleared on every failure; the username is kept.
 | `InvalidCredentials`, 5th consecutive failure or later in this app run | "Invalid username or password. Please try again later." |
 | `AuthFailureReason.ServerError`, non-200, transport error, or `LOGIN_HTTP_TIMEOUT_SECONDS` (20 s) elapsed | "The server is unavailable. Please try again." |
 | `ServerStarting` retries exhausted | "The server is unavailable. Please try again." |
-| `EntryFailed: ZoneFull` with `JoinRejectedReason.ZoneFull` | "The world is full right now. Please try again in a moment." |
+| `EntryFailed: ZoneFull` with `JoinRejectedReason.ZoneFull` | "The world is full. Please try again soon." |
 | `EntryFailed: ZoneFull` with `LoadCharacterFailed`, `ZoneDoesNotExist` or `Other` | "Your character couldn't be loaded. Please try again." |
-| `EntryFailed`: `ConnectTimeout`, `ClosedBeforeAck`, `SnapshotTooLarge`, `SnapshotTimeout` | "Couldn't reach the world server. Please try again." |
-| `SessionEnded` in the world, no reconnect left (not `GhostDeath`) | "You were disconnected." (A specific reason — logged in elsewhere, server restarting, kicked — needs `SessionEnded` to carry one; Data Requirements, Open Questions) |
+| `EntryFailed`: `ConnectTimeout`, `ClosedBeforeAck`, `SnapshotTooLarge`, `SnapshotTimeout` | "Couldn't connect to the world. Please try again." |
+| `SessionEnded` in the world, no reconnect left (not `GhostDeath`) | "You were disconnected. Please log in again." (A specific reason — logged in elsewhere, server restarting, kicked — needs `SessionEnded` to carry one; Data Requirements, Open Questions) |
 
 **Repeated failures (user decision 2026-11-27):** the client counts consecutive `InvalidCredentials` answers in memory for the current app run (reset on any successful login and on app restart). From the 5th (`LOGIN_FAILURE_LIMIT`), the banner adds "Please try again later." There is no timer and no disabled button. This is a local count only: the client infers nothing about server lockout state from responses or timing, as `authentication.md` UI Requirements requires, and the count is the same whether the account is locked, banned, unknown, or the password is wrong.
 
@@ -223,8 +224,8 @@ The charset and maximum length of every field are enforced as the player types, 
 | Password shorter than `PASSWORD_MIN_LENGTH` (8) — local | Reg 1, inline | "At least 8 characters." |
 | Confirm ≠ Password — local | Reg 1, inline under Confirm | "Passwords don't match." |
 | Character name shorter than `CHARACTER_NAME_MIN_LENGTH` (3) — local | Reg 2, inline | "At least 3 characters." |
-| Character name equals the username ignoring case — local, and `CharacterNameMatchesUsername` | Reg 2, inline | "Your character name can't be your login name." |
-| `UsernameTaken` | **Return to Reg 1**, inline under Username; Reg 2 entries kept | "That login name is taken." |
+| Character name equals the username ignoring case — local, and `CharacterNameMatchesUsername` | Reg 2, inline | "Your character name can't be your username." |
+| `UsernameTaken` | **Return to Reg 1**, inline under Username; Reg 2 entries kept | "That username is taken." |
 | `UsernameTooShort` / `UsernameTooLong` / `UsernameInvalidChars` (unreachable) | Return to Reg 1, inline under Username | "Use 3–24 letters, numbers or _." |
 | `PasswordTooShort` / `PasswordTooLong` (unreachable) | Return to Reg 1, inline under Password | "Use 8–72 characters." |
 | `CharacterNameTaken` | Reg 2, inline | "That name is taken. Try another." |
@@ -320,10 +321,10 @@ The UI owns no game state. Its only writes are the remembered username (device) 
 | `ServerStarting` progress (attempt N of `LOGIN_SERVER_STARTING_MAX_RETRIES`) | `AuthClient.Login` `onServerStarting` callback | Read | **Gap 1:** `ClientZoneSession.Begin` logs in through `AuthClientLoginService`, which passes `null` for that callback, so the UI never hears about retries. Needs a progress event on the session or the login service |
 | Cancel | `AuthClient` | Write | **Gap 2:** there is no cancel API. Needs one that stops the retry loop, aborts the in-flight post, and guarantees `onDone` is not called after a cancel |
 | World-entry failure reason | `ClientZoneSession.EntryFailed` (`ZoneEntryFailureReason`) + `ClientZoneSession.ZoneFullReason` (`JoinRejectedReason`) | Read | Exists |
-| Session-ended reason | `ClientZoneSession.SessionEnded` | Read | **Gap 3 (non-blocking):** no reason is carried, so the banner is generic ("You were disconnected."). Open Questions |
+| Session-ended reason | `ClientZoneSession.SessionEnded` | Read | **Gap 3 (non-blocking):** no reason is carried, so the banner is generic ("You were disconnected. Please log in again."). Open Questions |
 | Registration result | `AuthClient.Register` → `RegistrationResult` (`RegistrationError`) | Read | Exists |
-| Class list, display name, role | `IClassRegistry` / `ClassRegistry` asset (`src/Foundation/LevelingSystem/`): `GetAllClassTypes()`, `ClassDefinition.DisplayName`, `ArchetypeRole` | Read | Exists (`class-system.md` UI Requirements). Role label and icon are mapped from `ArchetypeRole` in the UI |
-| Class pitch line | UI string table, keyed by `ClassType` | Read | Not a `ClassDefinition` field: flavor text belongs to the UI and localization, and the Class System keeps display data out of game logic |
+| Class list | `ClassType` enum values, each checked with `IClassRegistry.TryGetClass` (`src/Foundation/LevelingSystem/`) | Read | Exists. **User decision 2026-11-27:** `IClassRegistry` has no `GetAllClassTypes()`, and `ClassDefinition` has no `DisplayName` or `ArchetypeRole` (the Class System GDD UI Requirements table lists them, but the code does not have them), so the UI does not use them |
+| Class name, role label, role icon, pitch line | UI String Table, keyed by `ClassType` (`class.<type>.name` / `.role` / `.pitch`); role icon mapped from `ClassType` in the UI | Read | Display data stays out of game logic (Class System); no Class System code change |
 | Field limits: `USERNAME_MIN/MAX_LENGTH`, `PASSWORD_MIN/MAX_LENGTH`, `CHARACTER_NAME_MIN/MAX_LENGTH` | **New client config asset**; values must match the gateway's `AuthOptions` (`gateway/IronGrind.Gateway/Config/AuthOptions.cs`) | Read | Data-driven, never hardcoded. A mismatch fails safely: the server's codes are all mapped (States & Variants) |
 | `LOGIN_FAILURE_LIMIT` (for the "try again later" count) | Same client config asset (copy of the gateway knob, `authentication.md` CR-AUTH-10) | Read | Display only; never used to infer server state |
 | Build version | `Application.version` | Read | — |
@@ -347,25 +348,86 @@ Tier: **Standard** (`design/accessibility-requirements.md`, committed).
 | Motion reduction | Reduce Motion column in Transitions & Animations: crossfades instead of slides, no shake, no scale pop; no looping menu animation on any surface |
 | No time pressure | Banners never auto-dismiss; nothing in the flow is timed for the player; the `ServerStarting` wait is the system's, and Cancel is offered |
 | Safe areas | Every surface's root is a Safe Area Container |
-| Screen reader (VoiceOver for menus — deferred post-launch) | Not implemented at MVP, but every element gets an accessible label and a defined focus order now, so the later bridge needs no redesign. Focus order — Login: Username → Password → Show password → Log in → Create account. Register 1/2: Back → Username → Password → Show password → Confirm → Show password → Next. Register 2/2: Back → Name → Warrior card → Healer card → Create character. Card label example: "Warrior, Damage and Tank, selected". Banner and inline errors are announced when they appear |
+| Screen reader (VoiceOver for menus — deferred post-launch) | Not implemented at MVP, but every element gets an accessible label and a defined focus order now, so the later bridge needs no redesign. Focus order — Login: Username → Password → Show password → Log in → Create account. Register 1/2: Back → Username → Password → Show password → Confirm → Show password → Next. Register 2/2: Back → Name → Warrior card → Healer card → Create character. Card label example (`card.a11y.selected`): "Warrior, Tank · Damage, selected". The confirmation overlay is announced with `confirm.a11y`. Banner and inline errors are announced when they appear |
 
 ---
 
 ## Localization Considerations
 
-- Every player-facing string comes from the string table, including all error messages, notes and the class pitch lines. Nothing is hardcoded. Ranges and counts are format strings with placeholders ("Step {0} of {1}", "Retrying — attempt {0} of {1}", "Use {0}–{1} letters, numbers or _."), filled from the tuning constants.
+- Every player-facing string comes from the string table, including all error messages, notes and the class pitch lines. Nothing is hardcoded. Ranges and counts are format strings with placeholders ("Step {0} of {1}", "Retrying ({0} of {1})", "Use {0}–{1} letters, numbers or _."), filled from the tuning constants. Keys and final English copy: String Table, below.
 - Layout-critical elements under a 40% text expansion (**HIGH PRIORITY** for the localization lead):
 
 | Element | English budget | Rule |
 |---|---|---|
 | Field label column ("Username", "Password", "Confirm", "Name") | Longest English label: 8 characters | Column width is set by the longest label in the active locale ("Benutzername" is +50%); the field shrinks to make room, down to 50% of the band width |
 | Primary buttons ("LOG IN", "NEXT", "CREATE CHARACTER") | ≤ 16 characters | May grow into the right column or wrap to two lines; never truncate |
-| Status banner messages | ≤ 60 characters (longest today: "The world is full right now. Please try again in a moment.", 58) | May wrap to two lines; Z1 grows to fit |
+| Status banner messages | ≤ 60 characters (longest today: "Invalid username or password. Please try again later.", 54) | May wrap to two lines; Z1 grows to fit |
 | Class pitch line | ≤ 40 characters | Wraps to two lines inside the card |
 | Inline errors and notes | ≤ 45 characters | May wrap to two lines |
 
 - **Names are ASCII-only** (`authentication.md` CR-AUTH-7, CR-AUTH-13): players in non-Latin locales cannot use their own script for the username or the character name. This is a known product limit at MVP (Open Questions). The keyboard type for those fields is ASCII-capable.
 - Right-to-left layouts are not targeted at MVP. Numbers here are small integers; no locale-specific number, date or currency formatting.
+
+### String Table
+
+Final English copy (writer pass, OQ-LR-6, approved 2026-11-27). This table is the source for every player-facing string in the flow; the rest of the spec quotes it. Terminology: **username** is the private login name (never "login name"); **character name** is the name other players see. `{n}` placeholders are filled from the tuning constants or the data named in the Notes column. "IRON GRIND" is the title treatment (art, not a string).
+
+| Key | English | Notes |
+|---|---|---|
+| `login.username.label` | Username | Also Reg 1 |
+| `login.password.label` | Password | Also Reg 1 |
+| `login.submit` | LOG IN | |
+| `login.create_account` | Create account › | |
+| `login.version` | v{0} | `Application.version` |
+| `field.password.show` | Show password | Accessible label of the eye toggle |
+| `field.password.hide` | Hide password | Accessible label of the eye toggle |
+| `reg.back` | ‹ Back | Reg 1, Reg 2 |
+| `reg1.header` | Create account · Step {0} of {1} | 1, 2 |
+| `reg1.confirm.label` | Confirm | |
+| `reg1.username.note` | Private. Other players never see it. | |
+| `reg1.next` | NEXT | |
+| `reg2.header` | Your character · Step {0} of {1} | 2, 2 |
+| `reg2.name.label` | Name | |
+| `reg2.name.note` | Other players see this name. | |
+| `reg2.counter` | {0}/{1} | Length, `CHARACTER_NAME_MAX_LENGTH` |
+| `reg2.class_note` | Choose carefully. Your class is permanent. | |
+| `reg2.submit` | CREATE CHARACTER | |
+| `class.warrior.name` | Warrior | |
+| `class.warrior.role` | Tank · Damage | |
+| `class.warrior.pitch` | Leads the charge and takes the hits. | |
+| `class.healer.name` | Healer | |
+| `class.healer.role` | Support | |
+| `class.healer.pitch` | Keeps the party standing. | |
+| `card.a11y.selected` | {0}, {1}, selected | Class name, role |
+| `card.a11y.unselected` | {0}, {1}, not selected | Class name, role |
+| `confirm.title` | Create {0}, {1}? | Character name, class name |
+| `confirm.body` | Your class can't be changed later. | |
+| `confirm.create` | CREATE | |
+| `confirm.back` | GO BACK | |
+| `confirm.a11y` | Confirmation required: create {0}, {1} | Character name, class name |
+| `connect.logging_in` | Logging in… | |
+| `connect.server_starting` | Server starting… | |
+| `connect.retry` | Retrying ({0} of {1}) | Attempt, `LOGIN_SERVER_STARTING_MAX_RETRIES` |
+| `connect.entering` | Entering world… | |
+| `connect.cancel` | CANCEL | |
+| `err.invalid_credentials` | Invalid username or password. | Failures 1 to `LOGIN_FAILURE_LIMIT` − 1 |
+| `err.invalid_credentials_later` | Invalid username or password. Please try again later. | From `LOGIN_FAILURE_LIMIT` |
+| `err.server_unavailable` | The server is unavailable. Please try again. | Login and Reg 2 banners; empty class list |
+| `err.zone_full` | The world is full. Please try again soon. | |
+| `err.character_load` | Your character couldn't be loaded. Please try again. | |
+| `err.world_unreachable` | Couldn't connect to the world. Please try again. | |
+| `info.disconnected` | You were disconnected. Please log in again. | |
+| `info.account_created` | Account created. Please log in. | |
+| `inline.min_length` | At least {0} characters. | `*_MIN_LENGTH` of the field |
+| `inline.password_mismatch` | Passwords don't match. | |
+| `inline.name_is_username` | Your character name can't be your username. | |
+| `inline.username_taken` | That username is taken. | |
+| `inline.name_taken` | That name is taken. Try another. | |
+| `inline.charset_range` | Use {0}–{1} letters, numbers or _. | Username or character name limits |
+| `inline.password_range` | Use {0}–{1} characters. | `PASSWORD_MIN/MAX_LENGTH` |
+| `banner.class_invalid` | That class isn't available. Please choose again. | |
+
+All strings are within the budgets above: banners ≤ 60 characters (longest 54), notes and inline errors ≤ 45 (longest 43), class pitches ≤ 40 (longest 36).
 
 ---
 
@@ -391,7 +453,7 @@ Each criterion can be checked by a tester using only this spec.
 - [ ] **AC-LR-09**: A wrong password shows "Invalid username or password." and clears the password field. On the 5th consecutive failure in the same app run, the banner reads "Invalid username or password. Please try again later." An unknown username shows exactly the same text as a wrong password.
 - [ ] **AC-LR-10**: With the gateway stopped, Log in shows "The server is unavailable. Please try again." within 20 s of the tap.
 - [ ] **AC-LR-11**: With the gateway answering `ServerStarting`, the overlay shows "Server starting…" with the attempt number and a Cancel button. Cancel returns to Login with no banner. No Cancel button is visible in the "Logging in…" or "Entering world…" states.
-- [ ] **AC-LR-12**: Registering a login name that already exists returns to Register 1/2 with "That login name is taken." under Username, and the Register 2/2 entries (class, name) are kept. Registering a character name that already exists shows "That name is taken. Try another." on Register 2/2.
+- [ ] **AC-LR-12**: Registering a username that already exists returns to Register 1/2 with "That username is taken." under Username, and the Register 2/2 entries (class, name) are kept. Registering a character name that already exists shows "That name is taken. Try another." on Register 2/2.
 - [ ] **AC-LR-13**: Next stays disabled while the password is shorter than 8 characters or the two passwords differ. Characters outside `[A-Za-z0-9_]` cannot be typed into Username or Character name, and no character past the field's maximum length is accepted.
 - [ ] **AC-LR-14**: Return in the Character name field never sends a registration. Create character always opens the class confirmation, and Go back on it sends nothing.
 
@@ -411,7 +473,7 @@ Each criterion can be checked by a tester using only this spec.
 | OQ-LR-3 | Should `ClientZoneSession.SessionEnded` carry a reason (logged in elsewhere, server restarting, kicked) so the banner can be specific? (Data Requirements gap 3) | network-programmer | No |
 | OQ-LR-4 | Keychain "remember me" and auto-login, and iOS password AutoFill (not reachable through Unity's keyboard) | ux-designer + unity-specialist | No — post-MVP |
 | OQ-LR-5 | Non-Latin usernames and character names for future markets (ASCII-only by CR-AUTH-7 / CR-AUTH-13) | game-designer / localization-lead | No — before a non-Latin locale ships |
-| OQ-LR-6 | Final copy for every string, including the class pitch lines (writer pass) | writer | Before the implementation story |
+| OQ-LR-6 | ~~Final copy for every string, including the class pitch lines (writer pass)~~ **Resolved 2026-11-27**: String Table section; "username" used throughout (not "login name"); class name, role and pitch come from the string table (user decision) | writer | Resolved |
 | OQ-LR-7 | Background art for Z3 and the title treatment | art-director | No — a plain Panel Dark gradient works until then |
 | OQ-LR-8 | Analytics funnel events once an analytics GDD exists (Events Fired) | analytics-engineer | No |
 | OQ-LR-9 | Account recovery / forgotten password: none at MVP (no email collected); the only recovery is an admin reset (`authentication.md` EC-AUTH-8) | game-designer | No — before public launch |

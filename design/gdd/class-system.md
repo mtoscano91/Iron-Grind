@@ -225,7 +225,7 @@ After spawn is complete, the Class System is stateless per entity. `classType` p
 | **Character Persistence** | CP → Class System (load path) | Reads `persistenceRecord.ClassType` to resolve `ClassDefinition` at SA-2 Step 3. Delegates `_persistence.RestoreStats()` at Step 4 load path. | `RestoreStats()` API; persistence record with `ClassType` and saved base stats |
 | **Party System** | Downstream read-only | Provides `IClassRegistry.TryGetClass()` and `GetAllClassTypes()` for role icon display and composition validation | Reads `ArchetypeRole` from `ClassDefinition` |
 | **HUD** | Downstream read-only | `OnPlayerSpawned` broadcast triggers HUD init. Provides `IClassRegistry` for role icon. | Subscribes to `OnPlayerSpawned`; reads `IClassRegistry` for display data |
-| **Onboarding / Character Creation** | Onboarding → Class System | Provides `IClassRegistry.GetAllClassTypes()` and `DisplayName` for the class selection screen | Presents selection UI; sends `CreateCharacter(accountId, characterName, classType)` to server |
+| **Character Creation** (`design/ux/login-registration.md`, Register 2/2) | Login / Registration UI → Class System | Provides `IClassRegistry.TryGetClass()` to decide which classes are offered; display text comes from the UI string table (user decision 2026-11-27) | Presents selection UI; sends `RegistrationRequest` with `classType` (Authentication CR-AUTH-8) |
 
 ## Formulas
 
@@ -322,7 +322,7 @@ Both Warrior and Healer start at identical L1 values — class differentiation b
 |--------|--------------|-------------------|
 | **Party System** | `ArchetypeRole` per ClassType for composition display | `IClassRegistry.TryGetClass()` |
 | **HUD** | Role icon on spawn; triggers HUD initialization | `OnPlayerSpawned` broadcast; `IClassRegistry` |
-| **Onboarding / Beginner Zone** | Class list and display names for character creation screen | `IClassRegistry.GetAllClassTypes()`, `ClassDefinition.DisplayName` |
+| **Character Creation** (`design/ux/login-registration.md`) | Which classes are offered on the character creation step (names, roles and pitch come from the UI string table, user decision 2026-11-27) | `IClassRegistry.TryGetClass()` per `ClassType` value |
 | **Mob Spawning System** | Shared assembly access to `CharacterStats` internal constructor | Assembly membership — not an IClassRegistry consumer; allocates mob stats independently |
 
 #### Bidirectional Consistency Notes
@@ -438,7 +438,7 @@ The Class System has no standalone UI screens. It is a data provider — all pla
 
 | UI Screen | Owner GDD | Data consumed from Class System |
 |-----------|-----------|--------------------------------|
-| Character creation / class selection | `design/ux/login-registration.md` (Register 2/2) | `GetAllClassTypes()`, `ClassDefinition.DisplayName`, `ClassDefinition.ArchetypeRole`, `ClassDefinition.SkillList` (provisional) |
+| Character creation / class selection | `design/ux/login-registration.md` (Register 2/2) | `TryGetClass()` on each `ClassType` value (which classes are offered). Class name, role label and pitch are **not** Class System data: they come from the UI string table keyed by `ClassType` (user decision 2026-11-27: `DisplayName`, `ArchetypeRole` and `GetAllClassTypes()` are specified in this GDD but not implemented in `src/Foundation/LevelingSystem/`, and the screen does not need them). `SkillList` not shown at MVP |
 | Player HUD (role icon) | HUD GDD | `ArchetypeRole` via `TryGetClass()` on `OnPlayerSpawned` |
 | Party frames (role icons) | HUD GDD | `ArchetypeRole` for each party member's `ClassType` |
 | Respec / stat screen (floor display) | Leveling System GDD | F-CS-1 result — computed and enforced by Leveling System, displayed in the stat screen |
@@ -527,7 +527,7 @@ The Class System has no standalone UI screens. It is a data provider — all pla
 
 - **OQ-CS-1 — RESOLVED (2026-05-28 — Skill System GDD Approved)**. `SkillID` type (`readonly struct wrapping uint`), `ISkillSystem` interface (`OnEntitySpawned`, `OnEntityDespawned`, `OnLevelUp`), Healer INT-scaled offensive skill (Holy Smite, L1 `MagicalDamage`), and distinct per-class combat feel from L1 are all defined in `skill-system.md`. SA-2 Step 5 null-conditional replaced with hard `ISkillSystem` dependency. Pillar 3 solo viability confirmed: L60 INT Healer deals `BaseDamage = floor(246 × 1.5) = 369` via Holy Smite, sufficient for solo grinding without competing with Warrior damage identity (~975 at comparable multiplier).
 
-- **OQ-CS-2 — ClassDefinition description string**: Should `ClassDefinition` include a `Description` string field for the character creation screen? Currently only `DisplayName` is defined. *Owner: Onboarding GDD. Resolve before character creation screen is specced.*
+- **OQ-CS-2 — ClassDefinition description string** — **RESOLVED (2026-11-27)**: No. The character creation screen (`design/ux/login-registration.md`) takes the class name, role label and one-line pitch from the UI string table keyed by `ClassType`, so `ClassDefinition` gets no `Description` field. *Original question: should `ClassDefinition` include a `Description` string field for the character creation screen?*
 
 - **OQ-CS-3 — Auto-alloc sum invariant at Vertical Slice**: CD-10 validates `auto-alloc sum + FreePointsPerLevel == 5`. A third class at Vertical Slice may require a different total. This invariant must be revised before VS class authoring. *Owner: this GDD revision.*
 
