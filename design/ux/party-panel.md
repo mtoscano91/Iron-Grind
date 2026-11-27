@@ -1,6 +1,6 @@
 # UX Spec: Party Panel
 
-> **Status**: In Review (all sections written 2026-11-27; next: `/ux-review`). Implementation gated on OQ-PP-1, -3, -4 (and OQ-PP-2 for invite by name)
+> **Status**: In Review (all sections written 2026-11-27; `/ux-review` 2026-11-27 NEEDS REVISION, 3 blocking + 7 advisory, all fixed the same day; next: lean `/ux-review`). Implementation gated on OQ-PP-1, -3, -4 (and OQ-PP-2 for invite by name)
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Grinding, party combat; no player journey map exists — context taken from `design/gdd/party-system.md` Player Fantasy
@@ -132,7 +132,7 @@ Full screen inside the Safe Area Container, with an 8 dp outer margin and the sa
 | H | Vital strip | Own HP and MP, thin bars with numbers. The edge flashes red on damage | No | Resource Bar compact variant (as in Inventory) |
 | H | Death line (replaces the vital strip while dead) | "Defeated · Respawning in {N} s" / "Defeated · Respawning…". Same clock and 300 ms grace as the death panel (`death-overlay.md`) | No | Status Countdown Panel (inline variant) |
 | H | Close | ✕, 44 × 44 | Yes | — |
-| R | **Member row** × 1–4 | Line 1: role badge 22 dp, name (13 sp), "(you)" on your own row, crown 👑 on the leader, "Lv.24". Line 2: HP bar 120 × 8 dp (Vital Amber) or the status text: "Dead" / "Away 3:12" (Ghost) / "In another zone" (OutOfZone). Right side: "No XP · level range" when `xpEligible = false` | **No** at MVP (no kick or promote messages exist) | **New: Party Member Row** (flag for the library) |
+| R | **Member row** × 1–4 | Line 1: role badge 22 dp, name (14 sp Medium), "(you)" on your own row, crown 👑 on the leader, "Lv.24". Line 2: HP bar 120 × 8 dp (Vital Amber) or the status text: "Dead" / "Away 3:12" (Ghost) / "In another zone" (OutOfZone). Right side: "No XP · level range" when `xpEligible = false` | **No** at MVP (no kick or promote messages exist) | **New: Party Member Row** (flag for the library) |
 | R | Empty slot row (in a party with < 4) | Faint "Open slot" | No | — |
 | R | Solo message (solo only, under your row) | "You're playing solo. Invite someone to form a party." | No | — |
 | R | XP-share line | "{N} sharing XP: {P}% each per kill." N = members with `xpEligible`, P from F-PS-1 (90 / 80 / 70). Hidden when solo or when N ≤ 1 | No | — |
@@ -140,9 +140,9 @@ Full screen inside the Safe Area Container, with an 8 dp outer margin and the sa
 | I | Name field | Placeholder "Character name". 3–16 characters (CR-AUTH-13). Trimmed; no client-side charset check beyond length | Yes | Input Field with Validation |
 | I | Invite button | "Invite", 44 dp, primary. Disabled when the field is empty, the party is full, or an invite is in flight | Yes | Confirm Button with Spinner |
 | I | Full hint (replaces the field and the button at 4/4) | "Your party is full." | No | — |
-| I | Pending line | "Invite sent to Dara: waiting…" / "Dara is busy; your invite is queued." Cleared by the answer or after 60 s | No | — |
-| I bottom | Leave party | Secondary (outlined), 44 dp. Hidden when solo. For the leader the confirmation adds "Leadership passes to {next}." (CR-PS-8) | Yes → confirmation | Destructive Confirmation Overlay (primary-style confirm) |
-| I bottom | Disband | Secondary, 44 dp, **leader only**, beside Leave (two buttons of ~106 dp, 8 dp apart) *(user-confirmed 2026-11-27)* | Yes → confirmation | Same |
+| I | Pending line | "Invite sent to Dara: waiting…" / "Dara has another invite; yours is queued." Stays until that invite's answer arrives (no local timer, States) | No | — |
+| I bottom | Leave party | Secondary (outlined), 44 dp. Hidden when solo. For the leader of 3–4 the confirmation adds "Leadership passes to {next}." (CR-PS-8). With 2 members the confirmation says "This ends the party." instead (the server disbands a party that drops to one member) | Yes → confirmation | Destructive Confirmation Overlay (primary-style confirm) |
+| I bottom | Disband | Secondary, 44 dp, **leader only, 3–4 members**, beside Leave (two buttons of ~106 dp, 8 dp apart) *(user-confirmed 2026-11-27)*. Hidden with 2 members, where Leave already ends the party; Leave then spans the column (220 dp) *(review fix 2026-11-27)* | Yes → confirmation | Same |
 | HUD Zone C | **Party button** | 32 dp people icon, 44 dp target | Yes: opens the panel | New HUD element (hud.md amendment) |
 | HUD Zone B | **Player card** | 220 × ~104 dp, target-frame anchor. Line 1: name (14 sp Bold) and ✕ (44 dp); line 2: "Lv.{N}"; then [Invite] (44 dp). Party members show "In your party" with no button | Yes | **New: Player Card** (flag for the library) |
 
@@ -165,7 +165,7 @@ iPhone SE 667 × 375, leader view, party of 3:
 │ │   ████████████████                         │ │ │        Invite         │ │
 │ ├───────────────────────────────────────────┤ │ └───────────────────────┘ │
 │ │⚔ Cass                   Lv.16             │ │ Invite sent to Dara:      │
-│ │   Away 3:12              No XP · level range│ │ waiting…                  │
+│ │   Away 3:12                                │ │ waiting…                  │
 │ ├───────────────────────────────────────────┤ │                           │
 │ │   Open slot                                │ │                           │
 │ └───────────────────────────────────────────┘ │                           │
@@ -216,6 +216,8 @@ iPhone SE 667 × 375, leader view, party of 3:
         └──────────────────────────────────────────┘
 ```
 
+With 2 members (leader or not), the body reads "This ends the party." and has no leadership line.
+
 ---
 
 ## States & Variants
@@ -226,10 +228,11 @@ iPhone SE 667 × 375, leader view, party of 3:
 |---|---|---|
 | **Solo** | The cached state has `isSoloParty = true` | Title "Party"; only your row; the solo message; no XP line; no Leave/Disband |
 | **Party** (default) | 2–4 members | Rows in join order, empty slots as "Open slot", the XP line, Leave (+ Disband for the leader) |
+| **Two members** | `memberCount = 2` | Disband is hidden for the leader; Leave spans column I. The Leave confirmation reads "Leave the party? This ends the party." with no leadership line, because the server disbands a party that drops to one member (`PartyMembershipStep`) *(review fix 2026-11-27)* |
 | **Full** | `memberCount = 4` | The field and Invite button are replaced by "Your party is full." A typed draft is kept and comes back if a slot opens |
 | **No party data yet** | Opened before the first `PartyStateUpdate` after a zone load (rare) | The roster shows "Loading party…"; Invite stays usable |
 | **Invite in flight** | Invite tapped | Spinner on the button; the field is locked. Answer within 10 s → the next row; none → button and field re-enable, line: "No answer from the server. Try again." (Confirm Button with Spinner timeout) |
-| **Invite pending** | `PartyInviteResult(Sent)` or `(Queued)` | Pending line: "Invite sent to Dara: waiting…" / "Dara has another invite; yours is queued." Kept up to 60 s. Invite stays enabled for someone else; the line shows the **latest** invite, and answers to older ones arrive as toasts |
+| **Invite pending** | `PartyInviteResult(Sent)` or `(Queued)` | Pending line: "Invite sent to Dara: waiting…" / "Dara has another invite; yours is queued." The line stays until that invite's answer arrives, with no local timer: a Queued invite starts its 60 s window only when it reaches the front of the recipient's queue, so its answer can come well after 60 s *(review fix 2026-11-27)*. Invite stays enabled for someone else; the line shows the **latest** invite, and answers to older ones arrive as toasts |
 | **Invite answered** | A result, or a `PartyStateUpdate` that contains the invited character | The line shows the answer for 5 s (table below), then clears. **Joined:** the row appears (fade-in), no message |
 | **Member change while open** | `PartyStateUpdate` (join, leave, status, leader, XP eligibility) | Rows update at once. The crown moves; Disband appears or disappears with leadership. Stale updates are dropped (`IsNewerVersion`, CR-NET-7.5) |
 | **Away (Ghost) row** | Slot status Ghost | "Away m:ss". The client stamps the time it **receives** the Ghost status and counts down 295 s (`SESSION_TTL_SECONDS` 300 − the 5 s grace, CR-PS-11), from real time. With no stamp (for example you reconnected yourself), plain "Away". It never shows "0:00": at zero it reads "Away" until the server removes the slot *(user decision 2026-11-27: local estimate, no wire change)* |
@@ -238,7 +241,8 @@ iPhone SE 667 × 375, leader view, party of 3:
 | **No XP row** | `xpEligible = false` (Online, out of the ±5 range) | "No XP · level range" on that row, your own included. Not shown for Away/Zone/Dead rows, where the status already says why |
 | **Leave in flight** | Confirm in the Leave overlay | Spinner on the overlay's confirm; the solo `PartyStateUpdate` closes the overlay → **Solo**, and the line reads "You left the party." for 5 s. No answer in 10 s → the overlay re-enables with "No answer from the server. Try again." |
 | **Disbanding** | Confirm in the Disband overlay → `PartyDisbanded` | The overlay closes; the roster dims with "Party disbanded."; the solo update follows within 10 s (CR-PS-9) → **Solo** |
-| **Leadership changes under an open overlay** | `PartyStateUpdate` with a new leader | Disband overlay and you're no longer leader: it closes, and the line reads "{Name} is now the leader." Leader Leave overlay: the "passes to" name updates in place |
+| **Party ended by the other member** | `PartyDisbanded` while the cached snapshot has 2 members | The roster dims with "{Name} left. The party has ended." ({Name} = the other member in the cached snapshot), then **Solo**. Disband is hidden at 2 members, so at 2 a `PartyDisbanded` always means the other member left or their slot expired |
+| **Leadership or size changes under an open overlay** | `PartyStateUpdate` with a new leader or member count | Disband overlay and you're no longer leader, or the party dropped to 2: it closes; the line reads "{Name} is now the leader." (leadership) or nothing (size). Leave overlay: the body updates in place (the "passes to" name, or "This ends the party." at 2 members) |
 | **You're dead** | Local death state (`death-overlay.md` OQ-DO-3) | The header shows the death line instead of the vital strip. Everything else works |
 | **Respawn while open** | `RespawnConfirmed` | The panel stays open; the teleport and fades happen behind it. The header switches back to the vital strip at T + 0.7 s (input return) |
 | **Invite banner while open** | `PartyInviteReceived` | The banner draws above the panel (party-system.md UI Requirements: above all layers). Accepting while solo → the panel shows the new party (`invite-banner.md`) |
@@ -251,20 +255,26 @@ iPhone SE 667 × 375, leader view, party of 3:
 | `Sent` | "Invite sent to Dara: waiting…" | Only from the player card: "Invite sent to Dara." |
 | `Queued` | "Dara has another invite; yours is queued." | Yes |
 | Joined (`PartyStateUpdate`) | none (the row appears) | No: the HUD frame appears |
-| `Declined` | "Dara declined your invite." | Yes |
+| `Declined` | "Dara declined your invite." Also what the server sends when Dara's invite queue is full, though Dara never saw it (accepted for MVP, OQ-PP-15) | Yes |
 | `Expired` | "Dara didn't answer." | Yes |
 | `LevelRange` | "Dara is not within your party's level range (±5 of the leader)." | Yes |
 | `AlreadyInParty` | "Dara is already in a party." | Yes |
-| `PartyFull` | "Your party is full." | Yes |
+| `PartyFull` | "Your party is full." Only when it answers one of your own pending invites. A `PartyFull` that matches no pending invite answers your late *accept* of someone else's invite and goes to the banner flow (`invite-banner.md`), not here | Yes |
 | `TargetNotFound` | "No player named Dara is in this zone." (same zone instance only, Data Requirements Gap B) | Yes |
 | `NotLeader` (Disband race) | "Only the leader can disband the party." | Yes |
 
-The client keeps the name it asked for (typed, or from the card) to fill {Dara}, because `PartyInviteResult` carries only the character id.
+**Matching answers to names** *(review fix 2026-11-27)*. `PartyInviteResult` carries only the character id, and an invite by name has no id when it is sent. So the client keeps a queue of the requests it sent (the asked-for name, and the id when it came from the player card):
+- The **first** answer to each request arrives in send order (R-OD is ordered). It is paired with the oldest request still waiting for its first answer. For a by-name request, it carries the resolved id, or 0 for `TargetNotFound` (Gap B). The client then records id → name.
+- Later answers (`Declined`, `Expired`, the `Sent` that follows `Queued`) are matched by id.
+- A `NotLeader` (id 0) answers a Disband, not an invite, and is never paired with an invite request.
+
+**No answer from the player card**: an invite sent from the card that gets no first answer within 10 s shows the Toast "No answer from the server. Try again." (the card is already closed).
 
 **Your own XP notice** (`PartyXpIneligibleNotice`): a Toast "You are outside your party's level range. XP grants are suspended." (CR-PS-5) whether the panel is open or not, plus the No XP mark on your row.
 
 **Party ended while the panel is closed** *(cross-reference check 2026-11-27, user decision: toasts; party-system.md Visual/Audio "system message displayed")*:
 - `PartyDisbanded` → Toast "The party was disbanded." Not shown to the leader who disbanded it (they confirmed it on the panel). With the panel open, the panel line "Party disbanded." is used instead.
+- `PartyDisbanded` while the cached snapshot has 2 members → Toast "{Name} left. The party has ended." (panel open: the same text on the panel line). Not shown to the member who left.
 - Removed while offline (party-system.md Edge Cases) → Toast "You were removed from your party while offline." **No server message carries this today** (OQ-PP-14). Until one exists, the player just finds the solo state.
 
 **Player card**
@@ -294,8 +304,8 @@ Touch only, landscape, no gamepad (`technical-preferences.md`).
 | Invite button | Tap | Spinner (Confirm Button with Spinner) | `PartyInviteRequest` sent; answers per States |
 | Invite button (disabled) | Tap | Shake (Shake Feedback) | Nothing sent. The reason is visible: empty field / full hint / spinner |
 | Member row | Tap | None | Nothing at MVP (no kick or promote messages; Open Questions) |
-| Leave party | Tap | Press state | The confirmation overlay opens ("Leave the party?" …) |
-| Disband (leader) | Tap | Press state | The confirmation overlay opens ("Disband the party? Everyone becomes solo.") |
+| Leave party | Tap | Press state | The confirmation overlay opens ("Leave the party?" …; at 2 members "This ends the party.") |
+| Disband (leader, 3–4 members) | Tap | Press state | The confirmation overlay opens ("Disband the party? Everyone becomes solo.") |
 | Overlay: Cancel / backdrop | Tap | — | The overlay closes; nothing sent |
 | Overlay: Leave party / Disband | Tap | Spinner | `PartyLeaveRequest` / `PartyDisbandRequest`; results per States |
 | World: another player's character | Tap | — | The player card appears in Zone B |
@@ -354,7 +364,7 @@ Art bible 7.4, the same values as the Inventory screen. Durations are UI tuning 
 | Member HP | `PartyMemberHealthUpdate` (R-U, by `entityId`) | Read | In-zone, Online/Dead members only. The first send per pair always arrives, even at full health (party-system.md Story 010 note) |
 | Away timer | Client stamp at Ghost receipt + `SESSION_TTL_SECONDS` (300) − grace (5) | Read (local clock) | Estimate (States). Both constants must be readable by the client (**Gap C**) |
 | XP-share percent | Eligible count from the slots + `XP_PARTY_DEDUCTION_RATE` (F-PS-1) | Read | **Gap C**: the rate exists only in server code (`src/ServerLogic/PartySystem/PartySystemConfig.cs`) |
-| Invite answers | `PartyInviteResult` (0xE177) | Read | The text uses the name the client asked for (client-local) |
+| Invite answers | `PartyInviteResult` (0xE177) | Read | The text uses the name the client asked for (client-local), matched per States "Matching answers to names" |
 | Own XP notice | `PartyXpIneligibleNotice` (0xE178) | Read | Toast |
 | Disband | `PartyDisbanded` (0xE171), then the solo `PartyStateUpdate` | Read | |
 | Own HP/MP | Client stat state (as in the Inventory header) | Read | |
@@ -371,6 +381,7 @@ Art bible 7.4, the same values as the Inventory screen. Durations are UI tuning 
 - R-OD, in the party block: **0xE179**, inside the R-OD range 0xE000–0xEFFF.
 - The server matches the name, case-insensitively, against characters **in the same zone instance**, then runs the same validation as `PartyInviteRequest` (CR-PS-3/4).
 - It answers with the existing `PartyInviteResult`. `TargetNotFound` means nobody by that name is in this zone ("No player named Dara is in this zone.").
+- Every answer carries the **resolved** character id in `targetCharacterId`, so the client can match later answers (`Declined`, `Expired`) to the typed name. `TargetNotFound` carries 0. The first answer to each request is sent in request order *(review fix 2026-11-27)*.
 - Cross-zone invites wait for zone instancing (OQ-PS-1).
 - Needs a wire-protocol + party-system amendment (OQ-PP-2).
 
@@ -410,8 +421,9 @@ Standard tier (`design/accessibility-requirements.md`).
 
 | Element | English (chars) | Room | +40% fits? | Priority |
 |---|---|---|---|---|
-| Status ("In another zone") + No XP mark ("No XP · level range") on one row line | 15 + 19 | ~365 dp at 13 sp (~52 chars) | 21 + 27 = 48: **just** | **HIGH** |
-| Leave party / Disband (106 dp buttons) | 11 / 7 | ~11 chars at 16 sp | **No** for "Leave party" | **HIGH** |
+| No XP mark ("No XP · level range") beside the 120 dp HP bar on row line 2 (status rows never carry the mark, States) | 19 | ~270 dp at 13 sp (~38 chars) | 27: Yes | Medium |
+| Leave party / Disband (106 dp buttons, 3–4 members) | 11 / 7 | ~11 chars at 16 sp | **No** for "Leave party" | **HIGH** |
+| Leave party alone (220 dp, 2 members) | 11 | ~24 chars | Yes | Low |
 | XP line "3 sharing XP: 80% each per kill." | 32 | ~60 chars in 419 dp | Yes | Medium |
 | Pending line (220 dp, wraps) | up to ~57 with a 16-char name | 3 lines before the buttons | Yes (3 lines) | Medium |
 | Solo message | 52 | Wraps to 2 lines | Yes | Low |
@@ -421,7 +433,7 @@ Standard tier (`design/accessibility-requirements.md`).
 
 **Overflow rules:**
 - **Leave / Disband:** if either label doesn't fit 106 dp, the two buttons **stack** (2 × 44 + 8 = 96 dp, pinned to the bottom of column I, y 271–367). The pending line (y 192–246 at 3 lines) stays clear.
-- **Row line 2:** if status plus mark don't fit, the mark wraps under the status, and the row grows to 72 dp (the roster scrolls if needed).
+- **Row line 2:** if the mark doesn't fit beside the HP bar (longer locales, 150% text), it wraps under the bar, and the row grows to 72 dp (the roster scrolls if needed).
 - **Player card:** 220 dp wide, name on line 1 and level on line 2, so a 16-character name never truncates. *(Fixed while writing this section 2026-11-27: at 180 dp a 16-character name, the level and the ✕ didn't fit on one line.)* SE fit: centered at x 223.5–443.5, clear of Zone A (184) and the Party button (475).
 
 **Strings:**
@@ -450,15 +462,19 @@ Standard tier (`design/accessibility-requirements.md`).
   - Type a player's name in a different letter case and tap Invite: a spinner, then "Invite sent to {name}: waiting…".
   - When they accept, their row fades in and the line clears, with no toast.
   - The keyboard's Go key does the same as Invite.
-- [ ] **AC-PP-05 (answers)**: For each `PartyInviteResult` code (injected), the exact text from the States table shows on the pending line with the panel open, and as a toast with it closed. `Sent` with the panel closed shows a toast only from the player card.
+- [ ] **AC-PP-05 (answers)**:
+  - For each `PartyInviteResult` code (injected), the exact text from the States table shows on the pending line with the panel open, and as a toast with it closed. `Sent` with the panel closed shows a toast only from the player card.
+  - After a `Queued` answer, the pending line is still shown 90 s later, and an `Expired` injected then replaces it with "Dara didn't answer.".
+  - A `PartyFull` that matches no pending invite of yours shows nothing on the panel and no panel toast.
 - [ ] **AC-PP-06 (no answer)**: Withhold the server answer. After 10 s the field and Invite re-enable, and the line reads "No answer from the server. Try again."
 - [ ] **AC-PP-07 (full)**: At 4/4 the field and the button are replaced by "Your party is full." A typed draft comes back when a member leaves.
 - [ ] **AC-PP-08 (leave)**:
   - Leave opens the confirmation. Cancel sends nothing (network log).
   - Confirm shows the Solo state and "You left the party.".
-  - As leader, the confirmation names the member who becomes leader (CR-PS-8: lowest non-empty, non-Ghost index).
+  - As leader of 3–4, the confirmation names the member who becomes leader (CR-PS-8: lowest non-empty, non-Ghost index).
+  - In a party of 2 (as leader or not), the confirmation reads "This ends the party." with no leadership line. After confirming, the other member sees "{your name} left. The party has ended." (toast with the panel closed, panel line with it open).
 - [ ] **AC-PP-09 (disband)**:
-  - Only the leader sees Disband.
+  - Only the leader of a party of 3 or 4 sees Disband; at 2 members the leader sees Leave alone, 220 dp wide.
   - Confirm → "Party disbanded." and dimmed rows, then the Solo state within 10 s.
   - If leadership moves while the Disband confirmation is open, it closes and "{Name} is now the leader." shows.
 - [ ] **AC-PP-10 (Away timer)**:
@@ -471,6 +487,7 @@ Standard tier (`design/accessibility-requirements.md`).
   - Invite → the card closes and the toast "Invite sent to {name}." shows.
   - Tap a party member: "In your party", no button.
   - The card closes after 5 s idle; the previous target frame returns.
+  - With the server answer withheld, a card invite shows the toast "No answer from the server. Try again." after 10 s.
   - While dead, tapping a player shows nothing.
 - [ ] **AC-PP-13 (solo / empty)**: Solo, the panel shows only your row and the solo message, with no XP line and no Leave.
 - [ ] **AC-PP-14 (accessibility)**:
@@ -480,10 +497,11 @@ Standard tier (`design/accessibility-requirements.md`).
 - [ ] **AC-PP-15 (layout)**:
   - On an iPhone SE and a Dynamic Island iPhone, the Party button doesn't overlap the target frame, the death panel or the bag button.
   - With the keyboard up, the name field is fully visible (screenshots).
-- [ ] **AC-PP-16 (localization)**: With +40% pseudo-localized strings, Leave and Disband stack, the row mark wraps under the status, and nothing is truncated.
+- [ ] **AC-PP-16 (localization)**: With +40% pseudo-localized strings, Leave and Disband stack, the No XP mark still fits beside the HP bar at 100% text, and nothing is truncated.
 - [ ] **AC-PP-17 (stale data)**: An out-of-order `PartyStateUpdate` (lower `sequenceId`) changes nothing on screen.
 - [ ] **AC-PP-18 (own XP notice)**: `PartyXpIneligibleNotice` shows the toast "You are outside your party's level range. XP grants are suspended." and the No XP mark on your row.
-- [ ] **AC-PP-19 (disband with the panel closed)**: When the leader disbands, every other member with the panel closed sees the toast "The party was disbanded."; the leader sees no toast.
+- [ ] **AC-PP-19 (disband with the panel closed)**: When the leader of a party of 3–4 disbands, every other member with the panel closed sees the toast "The party was disbanded."; the leader sees no toast.
+- [ ] **AC-PP-20 (answer matching)**: Send an invite by name to "dara" from the panel, close it, and send one from the player card to Eli. Inject `Sent` (Dara's id), `Sent` (Eli's id), then `Declined` (Eli's id) and `Expired` (Dara's id): the toasts read "Eli declined your invite." and "Dara didn't answer.", in that order. A by-name invite answered `TargetNotFound` (id 0) shows "No player named dara is in this zone."
 
 ---
 
@@ -492,7 +510,7 @@ Standard tier (`design/accessibility-requirements.md`).
 | ID | Question / action | Owner | Blocking? |
 |---|---|---|---|
 | **OQ-PP-1** | Gap A: add `characterName` + `classType` to `PartyMemberSlot` (`networking-wire-protocol.md`, `party-system.md`, codec). Ask before amending | network-programmer | **Yes**, epic |
-| **OQ-PP-2** | Gap B: `PartyInviteByNameRequest` (0xE179), same zone instance, case-insensitive, answered by `PartyInviteResult`. Ask before amending | network-programmer | **Yes**, for invite by name |
+| **OQ-PP-2** | Gap B: `PartyInviteByNameRequest` (0xE179), same zone instance, case-insensitive, answered by `PartyInviteResult` carrying the resolved id (0 for `TargetNotFound`), first answers in request order. Ask before amending | network-programmer | **Yes**, for invite by name |
 | **OQ-PP-3** | Gap C: `XP_PARTY_DEDUCTION_RATE`, `SESSION_TTL_SECONDS` and the ghost grace readable by the client | lead-programmer | **Yes**, for the XP line and the Away timer |
 | **OQ-PP-4** | Gap D: one client party state (snapshot, HP by entity, Ghost stamps, pending invite), shared with the HUD frames | lead-programmer / ADR if needed | **Yes**, epic |
 | **OQ-PP-5** | Writer pass on all strings | writer | No |
@@ -505,3 +523,4 @@ Standard tier (`design/accessibility-requirements.md`).
 | **OQ-PP-12** | World tap routing when a player and an enemy overlap under the finger. Proposed: the enemy wins (combat first). Part of the "Enemy Tap-to-Target" pattern gap | ux-designer + gameplay-programmer | No (default stands) |
 | **OQ-PP-13** | `death-overlay.md` OQ-DO-9 moves to `invite-banner.md`: accept/decline usable while dead, clear of Zone B | ux-designer | **Applied 2026-11-27** (death-overlay.md OQ-DO-9 note) |
 | **OQ-PP-14** | "You were removed from your party while offline." (party-system.md Edge Cases) has no server message. Needs a signal at the next session start (for example a flag in the session-start data, like `wasKilledWhileDisconnected`) and a rule for when it shows (only after a TTL removal, not after every logout from a party) | network-programmer + game-designer | No |
+| **OQ-PP-15** | When the recipient's invite queue is full, the server answers `Declined` (`PartyInviteService`), so the inviter reads "Dara declined your invite." though Dara never saw it. Accepted for MVP; a separate result code (for example `Busy`) would be a wire change | network-programmer + game-designer | No |
