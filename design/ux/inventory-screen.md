@@ -1,7 +1,8 @@
 # UX Spec: Inventory Screen (Bag + Gear)
 
-> **Status**: In Review (all sections written 2026-11-27; `/ux-review` 2026-11-27: NEEDS REVISION, 2 blocking + 9 advisory — all applied same day; next: lean re-review)
+> **Status**: Approved (lean re-review 2026-11-27: 0 blocking. First `/ux-review` 2026-11-27: NEEDS REVISION, 2 blocking + 9 advisory — all applied same day). Pre-epic gates: OQ-INVS-2, OQ-INVS-4, OQ-INVS-5
 > **Author**: Manuel Toscano + ux-designer
+> **Platform Target**: iOS (primary), Android later — touch only, landscape, safe areas (technical-preferences.md)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Unknown — no `design/player-journey.md`. Assumed: the "breath between grinds" (Inventory GDD Player Fantasy), in town or in the field.
 > **Template**: UX Spec
@@ -399,7 +400,6 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 | **OQ-INVS-8** | `design/ux/hud.md` amendment: bag button in Zone C to the left of the minimap (32pt icon, 44pt target) and the red "FULL" badge at 20 / 20 | ux-designer | **Done 2026-11-27** (applied with approval) |
 | **OQ-INVS-9** | `design/art/art-bible.md` 7.5 correction note: 7 gear slots, no Enhance button (NPC screen), three-column layout and 56pt cells on narrow screens (see "Deviations from Art Bible 7.5") | art-director | **Done 2026-11-27** (applied with approval) |
 | **OQ-INVS-10** | `design/gdd/inventory-system.md`: UI Requirement 5 lists "sell" on the equipment card (selling is NPC-Shop-only; this screen has no Sell); OQ-INV-1 (0.8 s hold) and OQ-INV-3 (sort: Slot order / By type) can be marked resolved by this spec | game-designer | **Done 2026-11-27** (applied with approval) |
-
 | **OQ-INVS-11** | **Accessory level records.** `AccessoryLevel` was added to the Item Database schema (user decision 2026-11-27), but item-database.md lists only 8 MVP accessory records (1 Ring + 1 Necklace type × 4 tiers), while merge needs one record per level (+1 … +10) linked by `MergeResultItemID`. Decide how many accessory records MVP ships and their levels (item-database.md OQ-10). Code: add the field to `EquipmentData.cs` | game-designer / economy-designer; Item Database follow-up story | Blocks the Merge action and the accessory `+N` badge only |
 
 **Resolved here:** OQ-INV-1 (`DISCARD_HOLD_DURATION` = 0.8 s), OQ-INV-3 (sort options), the selection state machine and the equipment card layout (Inventory UI Req 3 and 5).
