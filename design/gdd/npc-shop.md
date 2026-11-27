@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-06-07 — no design gate open: OQ-NS-4 and OQ-NS-6 resolved 2026-10-02; the scroll records still need to be implemented in code before this system can be)
 > **Author**: Manuel Toscano + agents
-> **Last Updated**: 2026-10-01 (Inventory System `SellItem` `quantity` parameter confirmed — CR-SHOP-8 interface dependency resolved). Previous: 2026-06-07
+> **Last Updated**: 2026-11-27 (from `design/ux/npc-shop.md`: CR-SHOP-3 step 4 opening tab; CR-SHOP-7 rule 14 + UI Requirements whole bag with unsellable dimmed, price in the deal panel; CR-SHOP-8 "1" / "All" Sell shortcuts; Visual/Audio fade close and gold fade-through + delta; OQ-NS-2 resolved; no rule, formula or value changed on the server). Previous: 2026-10-01 (Inventory System `SellItem` `quantity` parameter confirmed — CR-SHOP-8 interface dependency resolved). Previous: 2026-06-07
 > **Implements Pillar**: Earned Power (primary), Legendary Gear (secondary)
 
 ## Overview
@@ -55,7 +55,7 @@ The shop does not sell equipment gear. Gear is earned from monster drops only �
 1. Player taps the Shop NPC. Client sends `OpenNPCInteraction(shopNpcId)`.
 2. Server validates: character is in the town hub zone. If not → `RejectedNotInTownHub`; no state change.
 3. If `NPCInteractionActive = true` already exists for this player (from any NPC), the server clears it silently before continuing. No notification is sent to the client for the cleared session. No notification to the Enhancement System is needed either (OQ-NS-6, resolved): enhancement-system.md CR-ENH-17 reads the flag only at `ConfirmEnhancement` validation, so an attempt that has passed validation runs to completion and its `EnhancementAttemptResult` is delivered on the player's session regardless of the flag.
-4. Server sets `NPCInteractionActive = true` and returns `NPCInteractionOpened`. Client opens the shop window to the Sell tab by default. (Dominant player flow for this genre is sell-accumulated-loot → buy-scrolls; sell-first reduces tap count for the majority case. Final tab order to be validated via `/ux-design npc-shop`.)
+4. Server sets `NPCInteractionActive = true` and returns `NPCInteractionOpened`. Client opens the shop window on the Sell tab when the bag holds at least one unlocked item with `SellPriceGold > 0`, otherwise on the Buy tab (`design/ux/npc-shop.md`, 2026-11-27). (Dominant player flow for this genre is sell-accumulated-loot → buy-scrolls; sell-first reduces tap count for the majority case, and buy-only visits do not land on an empty tab.)
 
 **CR-SHOP-4 — Shop Session Lifetime**
 
@@ -84,7 +84,7 @@ The shop does not sell equipment gear. Gear is earned from monster drops only �
 
 **CR-SHOP-7 — Sell-Back Transaction Sequence**
 
-14. The Sell tab displays all non-empty inventory slots where `SellPriceGold > 0`. Locked slots are shown as greyed-out with a lock icon (non-actionable but visible). Enhancement Scrolls (`SellPriceGold = 0`) never appear. Player selects a slot, optionally adjusts the quantity selector (CR-SHOP-8), and taps Confirm Sell. Client sends `SellRequest(slotIndex: byte, itemId: ItemID, quantity: int)`.
+14. The Sell tab shows the whole bag (all 20 slots) in slot order (`design/ux/npc-shop.md`, 2026-11-27). Only unlocked slots holding an item with `SellPriceGold > 0` can be selected. Unsellable items (Enhancement Scrolls, `SellPriceGold = 0`) are dimmed and not tappable. Locked slots are shown as greyed-out with a lock icon (non-actionable but visible). Player selects a slot, optionally adjusts the quantity selector (CR-SHOP-8), and taps Confirm Sell. Client sends `SellRequest(slotIndex: byte, itemId: ItemID, quantity: int)`.
 15. Server validates in order:
     - a. `NPCInteractionActive = true` → else `RejectedNoNPCSession`
     - b. `slotIndex ∈ [0, 19]` → else `RejectedInvalidSlot`
@@ -97,7 +97,7 @@ The shop does not sell equipment gear. Gear is earned from monster drops only �
 
 **CR-SHOP-8 — Sell Quantity Selector**
 
-18. The Sell tab includes a quantity selector for each selected slot. Default: the full stack count ("sell all" is the default; partial sell is opt-in). Minimum: 1. Maximum: the full stack count in the selected slot. Touch model: identical to the Buy tab quantity selector (CR-SHOP-6 rules 12–13).
+18. The Sell tab includes a quantity selector for each selected slot. Default: the full stack count ("sell all" is the default; partial sell is opt-in). Minimum: 1. Maximum: the full stack count in the selected slot. Touch model: identical to the Buy tab quantity selector (CR-SHOP-6 rules 12–13), plus "1" and "All" shortcut buttons on the Sell selector only; the Buy selector has no shortcut (`design/ux/npc-shop.md`, 2026-11-27).
 19. ✅ **Inventory System interface dependency (RESOLVED 2026-10-01)**: Partial-stack sell requires `SellItem(slotIndex, itemId, quantity) → quantitySold` that removes only `quantity` units while leaving the remainder. The Inventory System GDD now defines exactly this signature (Interactions table, AC-INV-16; Inventory Story 008) — its earlier entire-stack-only `SellItem(slotIndex, itemId)` was superseded.
 
 **CR-SHOP-9 — Equipment Sell-Back**
@@ -322,12 +322,14 @@ The NPC Shop has no VFX or animation requirements. Audio is the primary sensory 
 
 | Event | Audio | Visual |
 |-------|-------|--------|
-| Successful purchase | Brief positive transaction chime (clean, short — not celebratory) | Gold counter ticks down to new balance |
+| Successful purchase | Brief positive transaction chime (clean, short — not celebratory) | Gold counter cross-fades down to the new balance (150 ms) with a "−☿ N" delta beside it for 1.5 s |
 | Failed purchase (`RejectedInsufficientFunds`) | Low rejection tone | Confirm Buy button shakes briefly; cost label turns red momentarily |
-| Successful sell | Soft coin deposit sound (lighter than purchase chime) | Gold counter ticks up to new balance |
-| Gold counter update (`GoldSyncEvent`) | No dedicated sound — counter updates silently unless a transaction just completed | Numeric fade-through to new value (no bounce, no flash) |
-| Shop window open | Subtle interaction sound (cloth or wood — shopkeeper aesthetic) | Window slides in from bottom edge (standard mobile modal) |
-| Shop window close | Mirror of open sound, reversed | Window slides out |
+| Successful sell | Soft coin deposit sound (lighter than purchase chime) | Gold counter cross-fades up to the new balance (150 ms) with a "+☿ N" delta beside it for 1.5 s |
+| Gold counter update (`GoldSyncEvent`) | No dedicated sound — counter updates silently unless a transaction just completed | Numeric fade-through to new value (no counting, no bounce, no flash — art bible 7.4) |
+| Shop window open | Subtle interaction sound (cloth or wood — shopkeeper aesthetic) | Window slides up 24px and fades in, 180 ms (art bible 7.4 "Panel open") |
+| Shop window close | Mirror of open sound, reversed | Window fades out, 100 ms (art bible 7.4: no slide on close) |
+
+*Updated 2026-11-27 from `design/ux/npc-shop.md` (Transitions & Animations): "ticks" replaced by the fade-through + delta, and close is a fade, because art bible 7.4 does not animate numbers or slide on close.*
 
 No screen shake, no particle effects, no fanfare. The quiet exchange is the design.
 
@@ -349,11 +351,13 @@ The NPC Shop requires a two-tab modal screen accessible from the town hub.
 - **Scroll purchase confirmation**: Tapping Confirm Buy for any Enhancement Scroll opens the CR-SHOP-11 confirmation overlay before sending `BuyRequest`
 
 **Sell tab:**
-- Grid of eligible inventory slots: all slots where `SellPriceGold > 0`. Both equipment and consumables shown. Locked slots are shown greyed-out with a lock icon — visible but non-actionable. (Hiding locked slots reads as item loss for Korean MMO veterans with an item mid-enhancement; greyed-out communicates deliberate protection.)
-- Each slot shows: item icon, name, stack count, per-unit sell price. For enhanced equipment, display "(Base price only)" beneath the sell price (CR-SHOP-9).
+- Grid of the whole bag (20 slots, slot order — CR-SHOP-7 rule 14). Selectable: unlocked slots where `SellPriceGold > 0` (equipment and consumables). Unsellable items (scrolls) dimmed and not tappable. Locked slots are shown greyed-out with a lock icon — visible but non-actionable. (Hiding locked slots reads as item loss for Korean MMO veterans with an item mid-enhancement; greyed-out communicates deliberate protection.)
+- Each slot shows: item icon, stack count, level badge. The name, per-unit sell price and stack count of the selected slot are shown in the deal panel (per-unit prices on 56pt cells are unreadable — `design/ux/npc-shop.md`, 2026-11-27). For enhanced equipment, the panel displays "(Base price only)" beneath the sell price (CR-SHOP-9).
 - When a slot is selected: a quantity selector appears (identical touch model to Buy tab, CR-SHOP-6 rules 12–13). Default quantity = full stack count. Total gold yield (`SellPriceGold × selectedQuantity`) updates live as quantity changes.
 - Confirm Sell button: enabled when a slot is selected and quantity ≥ 1; disabled and shows spinner after tap until `SellResult` arrives. No optimistic balance update.
-- Sort order: mirrors inventory slot index (0–19) by default. Final sort order deferred to `/ux-design npc-shop`.
+- Sort order: inventory slot index (0–19), the whole bag (OQ-NS-2 resolved 2026-11-27).
+
+Per-screen behaviour — layout, states, per-rejection feedback, session renewal and the 10 s wait — is specified in `design/ux/npc-shop.md`.
 
 > **📌 UX Flag — NPC Shop**: This system has UI requirements. Before writing epics, run `/ux-design npc-shop` to create a UX spec for the Buy and Sell tabs. Stories referencing shop UI should cite `design/ux/npc-shop.md`, not this GDD directly.
 
@@ -552,7 +556,7 @@ GIVEN the CR-SHOP-11 scroll purchase confirmation overlay is displayed, WHEN the
 ### Enhanced Equipment Sell Price Disclosure
 
 **AC-NS-41** [ADVISORY]
-GIVEN a player has enhanced equipment (e.g., a +7 Iron Sword) in inventory, WHEN the player opens the Sell tab, THEN the slot displays "(Base price only)" beneath the per-unit sell price. *(Manual walkthrough acceptable. Verifies CR-SHOP-9 base-price disclosure in UI.)*
+GIVEN a player has enhanced equipment (e.g., a +7 Iron Sword) in inventory, WHEN the player opens the Sell tab and selects that slot, THEN the deal panel displays "(Base price only)" beneath the per-unit sell price (`design/ux/npc-shop.md`: prices are shown in the panel, not on the cell). *(Manual walkthrough acceptable. Verifies CR-SHOP-9 base-price disclosure in UI.)*
 
 ---
 
@@ -566,9 +570,9 @@ GIVEN a player has enhanced equipment (e.g., a +7 Iron Sword) in inventory, WHEN
 `NPCInteractionActive` is a boolean shared by all NPC types (Enhancement NPC, NPC Shop). When more NPC types are added (Respec NPC, Repair NPC in future tiers), the boolean loses specificity — the server knows a session is active but not which NPC. Should this be refactored to a typed `ActiveNpcId: uint?` or `NpcSessionType: enum?` before additional NPC types are introduced? Both Enhancement System and NPC Shop reference it as a boolean; any change requires amending both GDDs.
 *Owner: Lead Programmer / Enhancement System GDD. Target: Before Vertical Slice NPC authoring.*
 
-**OQ-NS-2 — Sell tab sort order**
-Two candidate orders: (A) inventory slot index 0–19 (mirrors the bag, familiar); (B) sell value descending (surfaces most valuable items for quicker sell decisions). No mechanical impact — decision deferred to UX designer.
-*Owner: UX Designer. Target: /ux-design npc-shop.*
+**OQ-NS-2 — Sell tab sort order** ✅ **RESOLVED 2026-11-27**
+Two candidate orders: (A) inventory slot index 0–19 (mirrors the bag, familiar); (B) sell value descending (surfaces most valuable items for quicker sell decisions). Resolved: (A), and the Sell tab shows the whole bag with unsellable items dimmed (`design/ux/npc-shop.md`, user decision).
+*Owner: UX Designer. Resolved: 2026-11-27.*
 
 **OQ-NS-3 — Item Database F-2 constraint amendment** ✅ **RESOLVED 2026-06-07**
 Item Database GDD amended (F-2 Amendment, 2026-06-07): F-2 invariant removed, concrete sell prices filled in (Small=2g, Medium=6g, Large=18g). Large Potion sell = 18g is the authoritative value. Cross-document consistency confirmed.

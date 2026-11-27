@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-27 (NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -215,11 +215,11 @@ Anchor: top-right, top-aligned with the minimap, 8dp left of the minimap's left 
 
 Contextual: shown only in the town hub, while the character is within the interaction range of an NPC that opens a screen (range not yet defined — enhancement-screen.md OQ-ENHS-1). Hidden otherwise.
 - Anchor: right-thumb area, 8dp above the top of the Zone E skill row (above the expanded row when S5–S8 are open), right-aligned with Zone E
-- Visual: text button with the NPC's verb — "Enhance" for the Enhancement NPC (later e.g. "Shop"); 44dp tall, at least 44dp wide; Primary Text on Panel Dark with a 1dp border
+- Visual: text button with the NPC's verb — "Enhance" for the Enhancement NPC, "Shop" for the Merchant (`design/ux/npc-shop.md`); 44dp tall, at least 44dp wide; Primary Text on Panel Dark with a 1dp border
 - Tap: sends `OpenNPCInteraction(npcId)` with a spinner on the button, and opens the NPC's screen on success. Tapping the NPC model in the world does the same
 - One button at a time: if two NPCs are in range, the nearest wins
 - Appears / disappears with the HUD contextual rule (fast in, faster out)
-- Accessibility label: "Enhance — talk to the Enhancement NPC"
+- Accessibility label: "Enhance — talk to the Enhancement NPC" / "Shop — talk to the Merchant"
 
 **Enhancement outcome cards over the HUD** *(added 2026-11-27 — `design/ux/enhancement-screen.md` States "Late result" / "Missed result")*: two one-time modal cards can appear over the HUD, never on the login or connection screens: the late result card (the attempt's result arrived after the Enhancement screen was closed) and the "While you were away" card (at the next `InventoryFullSync` with an unresolved attempt record — any zone entry, including login and reconnect). Both are modal cards styled like the First-Use Rules Card pattern (interaction-patterns.md) and block HUD input until dismissed with one tap, so they wait until the HUD is the top screen and the character is in the town hub (outside town: until the next town entry; several: one at a time, oldest first — lean re-review 2026-11-27). They are specified (copy, trigger, record handling) in enhancement-screen.md.
 

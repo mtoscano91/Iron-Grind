@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -71,7 +71,7 @@ and update this document simultaneously with any implementation change.
 | Tabbed Panel | Navigation | Two-tab switcher within a single modal screen | NPC Shop (Buy / Sell) | Draft |
 | Scrollable Item List | Layout | Vertically scrollable list with optional section headers | NPC Shop | Draft |
 | Item Row | Data Display | Single row in a list or grid showing item icon, name, and a numeric value (price or sell value) | NPC Shop (Inventory uses Item Slot instead) | Draft |
-| Quantity Selector | Input | Integer stepper (− / value / +) with live total preview that updates as the value changes | NPC Shop, Inventory (discard) | Draft |
+| Quantity Selector | Input | Integer stepper (− / value / +) with live total preview, hold-to-repeat, optional "1 / All" shortcuts | NPC Shop, Inventory (discard) | Draft |
 | Confirm Button with Spinner | Input | CTA button that disables and shows a spinner immediately on tap, re-enables only on server response | NPC Shop, Enhancement, Login, Inventory | Draft |
 | Locked Item State | Data Display | Greyed-out item slot with a lock icon — visible but non-interactive; communicates deliberate protection | NPC Shop (Sell tab), Inventory | Draft |
 | Destructive Confirmation Overlay | Modal | Full-screen blocking overlay requiring explicit secondary confirm before an irreversible server action | NPC Shop (scroll purchase), Enhancement, Login (class), Inventory (discard, merge) | Draft |
@@ -87,7 +87,7 @@ and update this document simultaneously with any implementation change.
 | Inline Field Error | Feedback | Short error under a field + red border, shown on focus loss or server answer | Login / Registration, Inventory (requirement line styling) | Draft |
 | Selectable Card | Input | Large single-choice card; check mark + border when selected; no preselection for permanent choices | Login / Registration (class) | Draft |
 | Blocking Progress Overlay | Modal | Dimming overlay with spinner, phase status line, optional retry line and Cancel | Login / Registration (Connecting) | Draft |
-| Item Slot | Data Display / Input | Square grid cell for one item: icon, tier border, quantity and `+N` badges, lock, selection ring; tap selects, optional long-press | Inventory (bag + gear), Enhancement (picker strip); NPC Shop Sell and Loot discard modal (planned) | Draft |
+| Item Slot | Data Display / Input | Square grid cell for one item: icon, tier border, quantity and `+N` badges, lock, selection ring; tap selects, optional long-press | Inventory (bag + gear), Enhancement (picker strip), NPC Shop (Sell tab); Loot discard modal (planned) | Draft |
 | Stat Delta Row | Data Display | One stat: value plus ▲ / ▼ / = signed change against a reference item; inline before → after variant | Inventory (item card), Enhancement (gains line) | Draft |
 | First-Use Rules Card | Modal | One-time card before a screen stating a rule the player must know before acting; "I understand"; never shown again for that character | Enhancement | Draft |
 | Target-Pick Banner | Input | Temporary mode strip ("Tap a slot to …" + Cancel): the next tap on a target completes the action | Inventory (Move) | Draft |
@@ -634,6 +634,8 @@ Spinner — the quantity selector never triggers a server action on its own.
 - **Boundary behavior**: decrement button disables at minimum (1); increment button disables at maximum
 - **Live preview**: total cost/yield label updates on every step without network request; formula: `quantity × unitPrice`
 - **Disabled state**: entire selector dims to 40% opacity and all buttons are non-interactive when `selectorMax = 0` (e.g., cannot afford even 1 unit)
+- **Hold to repeat**: holding − or + repeats after 500 ms at 3 steps/s, and after 1,500 ms at 10 steps/s (npc-shop.md CR-SHOP-6 rule 12); stops at the bound or on release. Optional for the player — every value is reachable by taps
+- **"1 / All" shortcut variant** (added 2026-11-27, `design/ux/npc-shop.md`): two extra 44pt buttons flanking the stepper that jump to the minimum and to the maximum. Used only where the maximum is the player's own stack (NPC Shop Sell); never on a spend-gold selector, so one tap can never commit all the player's gold
 
 **Accessibility**:
 - Accessible name for buttons: "Decrease quantity" / "Increase quantity"
@@ -1066,7 +1068,7 @@ dismisses.
 ### Item Slot
 
 **Category**: Data Display / Input
-**Used In**: Inventory (bag grid, gear column — `design/ux/inventory-screen.md`); Enhancement (picker strip — `design/ux/enhancement-screen.md`); planned: NPC Shop Sell tab, Loot Table discard modal
+**Used In**: Inventory (bag grid, gear column — `design/ux/inventory-screen.md`); Enhancement (picker strip — `design/ux/enhancement-screen.md`); NPC Shop (Sell tab bag grid — `design/ux/npc-shop.md`); planned: Loot Table discard modal
 **Status**: Draft
 
 **Description**: A square cell holding one item (or nothing) in a grid. It is the shared building block for every screen that shows bag or gear slots.
@@ -1078,6 +1080,7 @@ dismisses.
 - Strip variant: one horizontally scrolling row (e.g. the Enhancement picker); a swipe that starts on a slot never selects it
 - Empty: blank cell, or a faint category outline for a gear slot (e.g. a helmet shape)
 - Locked: Locked Item State (lock icon + 40% dim), ignores taps that would act on the item
+- Unavailable for this screen (added 2026-11-27, `design/ux/npc-shop.md`): 40% dim, **no** lock icon, ignores taps — the item is shown so the bag keeps its layout, but the screen cannot act on it (e.g. a scroll on the NPC Shop Sell tab). The screen must make the reason clear elsewhere (the shop never offers it; VoiceOver adds "can't be sold")
 - Selected: selection ring + thicker border; tapping the selected slot again deselects. A slot tap never sends a request
 - Highlighted (a screen asks the player to look here): ring + small corner dot
 - Optional long-press (screen decides): a progress ring fills during the hold; finger movement > 10pt cancels; medium haptic on completion
