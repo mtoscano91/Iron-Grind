@@ -1,6 +1,6 @@
 # UX Spec: Party Chat Panel
 
-> **Status**: In Review (all sections written 2026-11-27; `/ux-review` 2026-11-27 NEEDS REVISION, 3 blocking + 5 advisory fixed; next: lean `/ux-review`). Implementation gated on OQ-PCP-1 (and OQ-PCP-2 for the throttle seconds)
+> **Status**: Approved (lean `/ux-review` 2026-11-27: 0 blocking, 3 nits fixed; first review NEEDS REVISION, 3 blocking + 5 advisory fixed). Implementation gated on OQ-PCP-1 (and OQ-PCP-2 for the throttle seconds)
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Grinding; no player journey map exists — context taken from `design/gdd/party-chat.md` Player Fantasy
@@ -47,7 +47,7 @@ Arrival is never forced: the game never opens the keyboard or the chat by itself
 **Lives at:** HUD → Zone D (party mode only). It is not a screen and never goes on the screen stack.
 
 **Two layouts**, picked from the chat corridor width (`combat-ui.md` F-CUI-3: safe-area width − 292 dp skill bar − joystick zone width; threshold `CHAT_CORRIDOR_MIN_WIDTH_DP` = 140):
-- **Wide** (corridor ≥ 140 dp, which needs a safe-area width of at least 785 dp: Pro Max / Plus-size phones, e.g. iPhone 14 Pro Max ≈ 156 dp): the panel from `party-chat.md` UI Requirements in the corridor, with Compose in its top-right corner.
+- **Wide** (corridor ≥ 140 dp, which needs a safe-area width of at least ≈ 786 dp (785.5): Pro Max / Plus-size phones, e.g. iPhone 14 Pro Max ≈ 156 dp): the panel from `party-chat.md` UI Requirements in the corridor, with Compose in its top-right corner.
 - **Narrow** (corridor < 140 dp, e.g. iPhone SE ≈ 75 dp, iPhone 14 Pro ≈ 112 dp): **passive preview lines** at the upper-left, over the top of the joystick area, which touches pass through, plus a **Compose button** in the corridor. *(User decision 2026-11-27; this is this spec's form of the combat-ui.md CR-CUI-21 "combat-collapsed mode": it applies whenever the corridor is narrow, in or out of combat.)*
 
 The narrow layout is the **main** one: with the joystick zone at 45% of the safe width, the corridor is 0.55 × safe width − 292 dp, so every iPhone except the Pro Max / Plus sizes gets it *(review fix 2026-11-27; the earlier "14 Pro ≈ 172 dp" was wrong)*.
@@ -141,7 +141,7 @@ The input row's position comes from the keyboard frame at runtime, never a fixed
 - The preview lines and the history column stay left of x 193, so they never touch the death panel or the invite banner (x 193.5–473.5) or the target frame (Zone B).
 - The input row (y ≈ 122–166) sits below the death panel (y 8–112) and the alive invite banner (y 8–114).
 - **The invite banner on top of the input row:** while dead, the banner sits at y 120–226 on the top UI layer, so it covers the input row while it shows. A target frame pushed down by the alive banner (y 122–174) goes **behind** the input row. Accepted: the banner is short-lived and one tap clears it *(decision 2026-11-27)*.
-- **A taller keyboard** (emoji, third-party, a predictive bar): the input row follows the keyboard up and can reach the death panel (bottom y 112) or the alive invite banner (bottom y 114). The input row is then drawn **on top of** them; only the dead-state invite banner is drawn over the input row. The row never goes higher than y 96 + one history line; if the keyboard leaves less room, the history column hides and only the row shows *(review fix 2026-11-27)*.
+- **A taller keyboard** (emoji, third-party, a predictive bar): the input row follows the keyboard up and can reach the death panel (bottom y 112) or the alive invite banner (bottom y 114). The input row is then drawn **on top of** them; only the dead-state invite banner is drawn over the input row. The row always follows the keyboard. The history column shows while at least one line fits between y 96 and the row's top; otherwise it hides and only the row shows *(review fix 2026-11-27; wording corrected by the lean re-review)*.
 - **Loot notifications (Zone G)** would cover Compose at the bottom-center. They move up so that their bottom edge is 8 dp above **the top of Compose** on both layouts: narrow, notification y 263–315; wide, Compose sits on the panel's top edge, so the notification starts 8 dp above that (a centered 220 dp notification overlaps Compose's x range on the 14 Pro Max: x ≈ 356–576 vs ≈ 529–573) *(decision 2026-11-27, corrected by the review the same day; `hud.md` amendment, Open Questions)*.
 - At 20 sp (the largest text setting): preview lines take about 26 dp each, so 3 two-line messages could reach y ≈ 252. That is inside the joystick area, but touches pass through. The wide panel shows 3 lines instead of 4; the history column shows 2–3.
 
@@ -320,7 +320,7 @@ Art bible §7.4. Durations are UI tuning values. Under Reduce Motion, positional
 |---|---|---|---|
 | Messages | `PartyChatMessage` (R-OD `0xE192`): `senderEntityId`, `senderName` (server-sourced, ≤ 24 UTF-8 bytes), `textBytes` | Read | Into a client chat state (**Gap A**), 50-message buffer (`CHAT_HISTORY_DISPLAY_COUNT`) |
 | Own entity id | The client session's local player entity | Read | Tells the player's own echo from other members' lines |
-| Rejections, throttle | `PartyChatRejected` (`0xE193`, reason byte), `PartyChatThrottled` (`0xE194`, empty) | Read | Matched to the oldest Sending line (States) |
+| Rejections, throttle | `PartyChatRejected` (`0xE193`, reason byte), `PartyChatThrottled` (`0xE194`, empty) | Read | Matched to the oldest waiting line (matching queue, States) |
 | In a party | The shared client party state (`party-panel.md` OQ-PP-4; **Gap A**) | Read | Shows / hides the chat; party end clears it |
 | Limits | `PartyChatWireConstants.PARTY_CHAT_MAX_BYTES` (384), `.PARTY_CHAT_MAX_CODEPOINTS` (128), in Foundation | Read | Already client-readable |
 | Throttle constants | `PartyChatThrottle.PARTY_CHAT_RATE_MAX_DEFAULT` (5), `.PARTY_CHAT_RATE_WINDOW_SECONDS_DEFAULT` (10), **ServerLogic only** | Read | **Gap B**: the throttle estimate needs them on the client: move them to Foundation next to the limits, or mirror them |

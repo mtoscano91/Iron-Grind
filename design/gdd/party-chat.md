@@ -300,7 +300,7 @@ The party chat UI is a single surface: a **persistent chat panel** embedded in t
 
 *Note 2026-11-27 (`design/ux/party-chat-panel.md`): on narrow screens (chat corridor < 140dp, `combat-ui.md` F-CUI-3, e.g. iPhone SE) the panel is replaced by passive preview lines (newest 3, touch-through, fade after 8 s) under the HP cluster and a Compose button in the corridor; `CHAT_HISTORY_DISPLAY_COUNT` = 50.*
 
-📌 **UX Flag — Party Chat:** Run `/ux-design` to create a UX spec at `design/ux/party-chat-panel.md` before writing implementation epics. Stories referencing chat UI should cite the UX spec, not this GDD directly. *(2026-11-27: `design/ux/party-chat-panel.md` written, In Review.)*
+📌 **UX Flag — Party Chat:** Run `/ux-design` to create a UX spec at `design/ux/party-chat-panel.md` before writing implementation epics. Stories referencing chat UI should cite the UX spec, not this GDD directly. *(2026-11-27: `design/ux/party-chat-panel.md` written; Approved the same day after a lean `/ux-review`.)*
 
 ## Acceptance Criteria
 
