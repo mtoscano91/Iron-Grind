@@ -1,6 +1,6 @@
 # UX Spec: Party Invite Banner
 
-> **Status**: In Review (`/ux-review` 2026-11-27: NEEDS REVISION, 1 blocking + 4 advisory, all fixed; next: lean `/ux-review`). Implementation gated on OQ-IB-9 (and OQ-IB-1 for the class icon)
+> **Status**: Approved (lean `/ux-review` 2026-11-27: 0 blocking, 2 nits fixed; first review NEEDS REVISION, 1 blocking + 4 advisory, all fixed). Implementation gated on OQ-IB-9 (and OQ-IB-1 for the class icon)
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Grinding; no player journey map exists — context taken from `design/gdd/party-system.md` Player Fantasy
@@ -205,6 +205,8 @@ Accept failed:
 **Join-failure texts** ({Name} = the inviter's name from the banner). A `PartyInviteResult` reaches the invited player only as an answer to their Accept (`PartyInviteService.HandleResponse`), with one of five codes: `PartyFull`, `LevelRange`, `AlreadyInParty`, `TargetNotFound` or `Expired`.
 
 **Routing rule** *(review fix 2026-11-27)*: the same player can also have their own invites waiting on the Party Panel, whose answers use the same message. So the client checks the banner first: while the banner is Joining, a `PartyInviteResult` with one of those five codes and an id equal to the banner's `inviterCharacterId` belongs to the banner. Only results the banner doesn't take go on to the panel's answer pairing (`party-panel.md` "Matching answers to names").
+
+*Mutual invites (accepted edge case, lean review 2026-11-27)*: if the player also has their own invite to the same character waiting on the panel, a result for that invite (for example `Expired`) carries the same id and, while Joining, the banner takes it. The wire can't tell the two apart. Accepted: it needs both invites at once and the answer landing inside the one round trip of Joining. If the join then succeeds, the panel drops its pending line for that name when `PartyStateUpdate` shows that character in the player's party (the invite no longer matters).
 
 | `PartyInviteResult` | Text |
 |---|---|

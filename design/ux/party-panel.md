@@ -268,6 +268,7 @@ With 2 members (leader or not), the body reads "This ends the party." and has no
 - Later answers (`Declined`, `Expired`, the `Sent` that follows `Queued`) are matched by id.
 - A `NotLeader` (id 0) answers a Disband, not an invite, and is never paired with an invite request.
 - **The banner goes first** *(invite-banner review fix 2026-11-27)*. While the invite banner is Joining, a result with code `PartyFull`, `LevelRange`, `AlreadyInParty`, `TargetNotFound` or `Expired` whose id equals the banner's inviter answers the player's own Accept and goes to the banner (`invite-banner.md` Routing rule). It is never paired here. The server sends any of those five codes to a player whose Accept failed, not only `PartyFull`.
+- **A pending name joins the party**: when `PartyStateUpdate` shows a character in your party that one of your pending lines is waiting on, that line goes away with no message (the invite no longer matters; covers mutual invites, `invite-banner.md` Routing rule, lean review 2026-11-27).
 
 **No answer from the player card**: an invite sent from the card that gets no first answer within 10 s shows the Toast "No answer from the server. Try again." (the card is already closed).
 

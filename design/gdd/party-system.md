@@ -298,7 +298,7 @@ Party UI has two surfaces: the **persistent party panel** (visible in HUD during
 - Must render above all other UI layers including combat HUD
 - Dismiss by explicit Accept/Decline or timeout only — tapping outside the banner is a no-op *(Note 2026-11-27, `design/ux/invite-banner.md`: "no-op" means the tap doesn't dismiss the banner; it still goes to the game, so the banner never blocks play. The class icon needs a new `inviterClassType` byte in `PartyInviteReceived` (OQ-IB-1, wire amendment pending). The banner sits top-center and pushes the target frame down; while dead it sits below the death panel.)*
 
-📌 **UX Flag — Party System**: This system has UI requirements. Run `/ux-design` to create a UX spec for the party panel and invite banner before writing implementation epics. Stories referencing party UI should cite `design/ux/party-panel.md` and `design/ux/invite-banner.md`, not this GDD directly. *(2026-11-27: `design/ux/party-panel.md` Approved; `design/ux/invite-banner.md` written, In Review.)*
+📌 **UX Flag — Party System**: This system has UI requirements. Run `/ux-design` to create a UX spec for the party panel and invite banner before writing implementation epics. Stories referencing party UI should cite `design/ux/party-panel.md` and `design/ux/invite-banner.md`, not this GDD directly. *(2026-11-27: `design/ux/party-panel.md` Approved; `design/ux/invite-banner.md` Approved after lean re-review.)*
 
 ## Acceptance Criteria
 

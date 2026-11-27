@@ -934,7 +934,7 @@ PartyInviteResponse {
     bool        accepted;           // 1 byte — true = Accept, false = Decline
 }
 ```
-*Standalone: 10 (envelope) + 4 (SenderEntityID) + 5 (body) = 19 bytes. Server validates: (1) invite identified by `inviterCharacterId` is still pending (not expired or already responded to); (2) if `accepted=true`, party capacity still available and level range still valid. On valid accept: party state updated; `PartyStateUpdate` broadcast to all members. On decline or expired: invite cleared; next queued invite (if any) delivered. On invalid: silently discarded (a failed accept of a still-pending invite is answered to the target with `PartyInviteResult` — PartyFull, LevelRange, AlreadyInParty, TargetNotFound or Expired; an accept matching no pending invite gets no answer).*
+*Standalone: 10 (envelope) + 4 (SenderEntityID) + 5 (body) = 19 bytes. Server validates: (1) invite identified by `inviterCharacterId` is still pending (not expired or already responded to); (2) if `accepted=true`, party capacity still available and level range still valid. On valid accept: party state updated; `PartyStateUpdate` broadcast to all members. On decline or expired: invite cleared; next queued invite (if any) delivered. On invalid: no state change (a failed accept of a still-pending invite is answered to the target with `PartyInviteResult` — PartyFull, LevelRange, AlreadyInParty, TargetNotFound or Expired; an accept matching no pending invite gets no answer).*
 
 *MessageTypeID: `0xE174` (Party System Story 006, 2026-11-19). Direction `ClientToServer`. The `accepted` byte must be 0 or 1; any other value is rejected.*
 
