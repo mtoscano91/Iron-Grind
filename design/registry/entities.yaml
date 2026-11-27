@@ -1030,6 +1030,18 @@ constants:
     note: "Outcome of RequestMerge (CR-EQS-14, UI Requirements). RejectedInvalidSources covers preconditions 0-2 (index out of [0,19] or repeated, empty slot, differing ItemIDs, locked source slot, non-Ring/Necklace); added 2026-10-26 by user decision at Equipment Story 006 /story-readiness, appended so values 0-5 stay stable. RejectedEquipped stays the defense-in-depth consistency code only. No wire message for merge exists yet (networking-wire-protocol.md)."
     added: "2026-10-26"
 
+  - name: AccessoryLevel
+    status: active
+    source: design/gdd/item-database.md
+    referenced_by:
+      - design/gdd/equipment-system.md
+      - design/ux/inventory-screen.md
+    type: "byte field on EquipmentData"
+    values: "Ring / Necklace: 1..MAX_ACCESSORY_LEVEL (10); every other gear slot: 0"
+    note: "Added 2026-11-27 (user decision, /ux-review of inventory-screen.md): accessory levels were only implicit in the MergeResultItemID chain, so the client could not show them. Each level is a separate item record; the MergeResultItemID target has AccessoryLevel + 1; MergeResultItemID is null exactly at level 10 (validator, item-database.md AC-48). Accessories cannot be enhanced (EnhancementLevel always 0), so the inventory +N badge reads AccessoryLevel for Ring / Necklace. Not in code yet (EquipmentData.cs). Open: how many level records MVP ships (item-database.md OQ-10)."
+    added: "2026-11-27"
+    revised: ""
+
   - name: MoveItemOutResult
     status: active
     source: design/gdd/equipment-system.md

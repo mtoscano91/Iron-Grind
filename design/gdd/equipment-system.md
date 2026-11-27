@@ -498,7 +498,7 @@ All UI surfaces are owned by the Inventory UI GDD. The Equipment System exposes 
   - `CriticalRollbackFailed` — `ForceInsert(MergeResultItemID, 0)` failed AND one or more rollback `ForceInsert` calls also failed; CriticalError logged; monitoring alert sent; one or more source items unrecovered
   - `RejectedInvalidSources` — CR-EQS-14 preconditions 0–2 failed (index out of range or repeated, empty slot, differing `ItemID`s, locked source slot, or not a Ring/Necklace); no state change. Stale client view or crafted request; the UI refreshes the bag and shows no error text. Enum value 6, appended after `CriticalRollbackFailed = 5` *(added 2026-10-26)*
 
-The equipment panel layout, slot visual design, tap/drag interaction model, and stat comparison overlays are specified in the Inventory UI GDD — not here.
+The equipment panel layout, slot visual design, tap interaction model, stat comparison and accessory level badge are specified in `design/ux/inventory-screen.md` (the Inventory UI spec) — not here. The player-facing texts quoted above are examples; the final per-code feedback is the "Server Failures → Player Feedback" table in that spec (updated 2026-11-27: `SlotMismatch` names the correct slot, `InventoryError` keeps the action available to retry). The accessory level shown to the player comes from Item Database `EquipmentData.AccessoryLevel` (added 2026-11-27).
 
 ## Acceptance Criteria
 

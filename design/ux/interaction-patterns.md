@@ -659,7 +659,7 @@ management.
 **Specification**:
 - **Default state**: enabled CTA button (high visual weight per primary button conventions)
 - **On tap**: immediately disable, replace label text with a centered spinner; send network request
-- **Re-enable trigger**: `BuyResult` / `SellResult` / `EnhancementAttemptResult` arrives (success or error)
+- **Re-enable trigger**: the server's result message for the request arrives, success or error (e.g. `BuyResult`, `SellResult`, `EnhancementAttemptResult`, `EquipResult`, `UseItemResult` / `UseItemRejected`)
 - **Timeout**: if no server response after 10s, re-enable the button and show a Toast Notification ("Connection issue — try again")
 - **Disabled condition** (pre-tap): the button must be pre-disabled when the action cannot be taken (e.g., `selectorMax = 0`, no item selected, item is locked). Pre-disabled state: 40% opacity, no spinner.
 - **Do not** optimistically update any displayed balance or inventory — wait for the server response
@@ -687,7 +687,7 @@ sale). Tap produces no selection or action.
 
 **Specification**:
 - **Visual treatment**: item icon and text at 40% opacity; lock icon (16×16dp) in the bottom-right corner of the item icon
-- **Tap behavior**: no selection highlight; no action; optionally a Toast Notification explaining the lock ("Item is locked — unlock in inventory to sell")
+- **Tap behavior**: no action. By default no selection highlight, optionally a Toast Notification explaining the lock ("Item is locked — unlock in inventory to sell"). A screen with a detail panel may instead allow selection so the panel shows the item with the lock reason and no actions (Inventory: "Being enhanced.", inventory-screen.md)
 - **Lock icon**: must use a shape icon (padlock silhouette), not color alone, to communicate the locked state
 - **Unlock path**: defined by the inventory system; the NPC Shop does not provide an unlock flow — it only shows the state
 
@@ -1069,8 +1069,8 @@ dismisses.
 **Description**: A square cell holding one item (or nothing) in a grid. It is the shared building block for every screen that shows bag or gear slots.
 
 **Specification**:
-- Size: 64pt, or 56pt when the screen's safe width is < 700pt; gear slots 52pt. Visual = tap target
-- Content: item icon; tier border (border colour by `GearTier`); quantity badge bottom-right when quantity > 1; `+N` badge top-left when `EnhancementLevel > 0`; badges 13pt bold on a dark plate, capped at 125% text scale
+- Size: 64pt, or 56pt when the screen's safe width is < 704pt; gear slots 52pt; 8pt gutters between cells. Visual = tap target
+- Content: item icon; tier border (border colour by `GearTier`, from the active colourblind palette); quantity badge bottom-right when quantity > 1; `+N` level badge top-left — `EnhancementLevel` when > 0, or `AccessoryLevel` (always) for a Ring / Necklace (inventory-screen.md "Level badge"); badges 14pt bold on a dark plate, capped at 125% text scale
 - Empty: blank cell, or a faint category outline for a gear slot (e.g. a helmet shape)
 - Locked: Locked Item State (lock icon + 40% dim), ignores taps that would act on the item
 - Selected: selection ring + thicker border; tapping the selected slot again deselects. A slot tap never sends a request

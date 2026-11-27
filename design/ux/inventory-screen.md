@@ -1,6 +1,6 @@
 # UX Spec: Inventory Screen (Bag + Gear)
 
-> **Status**: In Review (all sections written 2026-11-27; next: `/ux-review`)
+> **Status**: In Review (all sections written 2026-11-27; `/ux-review` 2026-11-27: NEEDS REVISION, 2 blocking + 9 advisory — all applied same day; next: lean re-review)
 > **Author**: Manuel Toscano + ux-designer
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Unknown — no `design/player-journey.md`. Assumed: the "breath between grinds" (Inventory GDD Player Fantasy), in town or in the field.
@@ -65,7 +65,7 @@ No exit is one-way: the screen can always be reopened from the HUD.
 
 Ranked (user-approved 2026-11-27):
 
-1. **Bag contents (20 slots).** Icon, tier border, quantity badge for stacks, `+N` badge for enhanced items, lock state. This is the evidence of the grind and the main reason to open the screen.
+1. **Bag contents (20 slots).** Icon, tier border, quantity badge for stacks, `+N` level badge (enhancement level, or accessory level for a Ring / Necklace — see Component Inventory), lock state. This is the evidence of the grind and the main reason to open the screen.
 2. **Selected item card.** Name, tier name, slot or category, stats, requirement (with the shortfall if not met), stat change against the item equipped in the same gear slot, and the actions for that item.
 3. **Equipped gear (7 slots).** Weapon, Helmet, Chest, Legs, Boots, Ring, Necklace (`GearSlot` 0–6), with `+N`. An empty slot shows a faint outline of its category.
 4. **Bag fill.** "17 / 20"; "FULL" at 20.
@@ -81,10 +81,12 @@ Three columns inside the safe area (Safe Area Container), with an 8pt outer marg
 |---|---|---|---|
 | **H — Header** | Top, full width | 44pt tall | Title, vital strip, gold, Close |
 | **G — Gear column** | Left, below H | 2 × 52pt + 8pt gap = 112pt wide | 7 gear slots in a 2-column grid (row 4 holds Necklace alone) |
-| **B — Bag** | Centre, below H | 5 columns × 4 rows. Cell = **64pt** when the safe width is ≥ 700pt, **56pt** below that (iPhone SE: 651pt). 6pt gutters. 32pt footer under the grid | Bag grid + footer (fill count, sort toggle, or the move banner) |
-| **C — Item card** | Right, below H, fills the remaining width | Minimum 200pt (SE about 211pt) | Item details; content scrolls, action buttons pinned to the bottom |
+| **B — Bag** | Centre, below H | 5 columns × 4 rows. Cell = **64pt** when the safe width is ≥ 704pt, **56pt** below that (iPhone SE: 651pt). **8pt gutters** (accessibility-requirements.md touch target spacing; review 2026-11-27). 32pt footer under the grid | Bag grid + footer (fill count, sort toggle, or the move banner) |
+| **C — Item card** | Right, below H, fills the remaining width | Minimum 200pt (SE about 203pt) | Item details; content scrolls, action buttons pinned to the bottom |
 
-Gaps between columns: 12pt (covers the 8pt minimum between tappable elements, art bible 7.6). Height on iPhone SE (375pt): 44 + 274 (4 × 56 + 3 × 6 + margins) + 32 = 350pt.
+Gaps between columns: 12pt (covers the 8pt minimum between tappable elements, art bible 7.6).
+
+Fit check: width on iPhone SE = 8 + 112 + 12 + 312 (5 × 56 + 4 × 8) + 12 + 203 + 8 = 667pt. At the 704pt breakpoint with 64pt cells the bag is 352pt and the card exactly 200pt, which is why the breakpoint is 704 and not 700. Height on iPhone SE (375pt): 44 + 248 (4 × 56 + 3 × 8) + 32 footer + 16 margins = 340pt.
 
 Display order of the bag grid: slot order 0–19, left to right and top to bottom, unless the sort toggle says "By type" (see Component Inventory).
 
@@ -97,8 +99,8 @@ Display order of the bag grid: slot order 0–19, left to right and top to botto
 | H | Gold | `☿ 1,234,567` (same format as the HUD, currency-system.md UI Requirements) | No | — |
 | H | Close | ✕ icon, 44 × 44pt | Yes | — |
 | G | Gear slot × 7 | Icon, tier border, `+N` badge. Empty: faint category outline (e.g. a helmet shape) | Tap = select (shows the equipped item in the card) | **Item Slot (new)** |
-| B | Bag slot × 20 | Icon, tier border, quantity badge (stacks > 1), `+N` badge (enhanced items), lock icon + 40% dim when locked, selection ring when selected | Tap = select / deselect; long-press 0.8 s = discard | **Item Slot (new)**, Locked Item State |
-| B footer | Fill count | "17 / 20"; at 20: "FULL" in Danger text + bold | No | — |
+| B | Bag slot × 20 | Icon, tier border, quantity badge (stacks > 1), `+N` level badge, lock icon + 40% dim when locked, selection ring when selected | Tap = select / deselect; long-press 0.8 s = discard | **Item Slot (new)**, Locked Item State |
+| B footer | Fill count | "17 / 20"; at 20: "FULL" in Primary Text bold beside a Danger-coloured ⚠ icon (Accessibility: Danger on Panel Dark fails small-text contrast) | No | — |
 | B footer | Sort toggle | "Slot order" ⇄ "By type". By type = equipment by gear slot (Weapon → Necklace), then potions, then scrolls; ties by tier (highest first), then enhancement level (highest first), then slot index. Display only — server slot indices never change (Inventory Rule 1, UI Req 7). Remembered per device | Yes | Touch Toggle |
 | B footer | Move banner (replaces the footer while in move mode) | "Tap a slot to move to" + Cancel (44pt) | Yes | **Target-Pick Banner (new)** |
 | C | Empty hint | "Tap an item to see details." | No | — |
@@ -112,12 +114,19 @@ Display order of the bag grid: slot order 0–19, left to right and top to botto
 | Overlay | Merge confirmation | "Merge 3 × {name} into 1 {result name}?" + "Merge" / "Keep" | Yes | Destructive Confirmation Overlay |
 | Screen | Result messages | Failures and "Inventory full" | No | Toast Notification |
 
+**Level badge (`+N`)** — one badge, two sources (review 2026-11-27):
+
+- Weapon, Helmet, Chest, Legs, Boots: the slot's `EnhancementLevel`; no badge at 0.
+- Ring, Necklace: the item's `EquipmentData.AccessoryLevel` (Item Database; 1–10, always shown, so a +1 ring shows "+1"). Accessories cannot be enhanced, so their `EnhancementLevel` is always 0 (equipment-system.md CR-EQS-14) and an accessory's level comes only from its record — each level is a separate `ItemID`.
+
+The same rule applies to the gear slots and the card header.
+
 **Actions by item type:**
 
 | Selected item | Primary action | Secondary actions |
 |---|---|---|
 | Equipment (Weapon–Boots) in the bag | Equip | Move, Discard |
-| Ring / Necklace in the bag | Equip | Merge (shown only when the bag holds ≥ 3 copies of the same `ItemID` that are not locked; disabled at +10 with "Max level" note), Move, Discard |
+| Ring / Necklace in the bag | Equip | Merge (shown only when the bag holds ≥ 3 copies of the same `ItemID` that are not locked; disabled with a "Max level" note when the item's `MergeResultItemID` is null — the `AccessoryLevel` 10 case, equipment-system.md CR-EQS-14 precondition 3), Move, Discard |
 | Potion (`ConsumableData` set) | Use. While its effect type is on cooldown: disabled, label "Use (4s)" counting down (consumable-use-system.md UI Requirements) | Assign to HP slot / Assign to MP slot (matches the potion's effect type; label "Assigned" + disabled if already assigned), Move, Discard |
 | Enhancement scroll (`ScrollData` set) | None. Card note: "Used at the Enhancement NPC." | Move, Discard |
 | Locked item (mid-enhancement) | None. Card note: "Being enhanced." | None |
@@ -154,10 +163,17 @@ iPhone SE (667 × 375pt), 56pt bag cells, bag item selected:
 |---|---|---|
 | 40/60 split, item grid below the silhouette | Three columns: gear, bag, card | Four 64pt columns do not fit in 40% of an iPhone SE; gear, bag and card stay visible together |
 | Character silhouette with slot overlays | 2-column gear grid | MVP simplicity. A silhouette can return later as a background behind the gear column |
-| 64pt cards in the grid | 64pt, or 56pt when the safe width is < 700pt | Fit on iPhone SE (still ≥ 44pt) |
+| 64pt cards in the grid | 64pt, or 56pt when the safe width is < 704pt | Fit on iPhone SE (still ≥ 44pt) |
 | Enhance button in the right panel | No Enhance action here | Enhancement needs an NPC session (enhancement-system.md); it gets its own NPC-opened screen (user decision 2026-11-27) |
 | Slots: Head, Chest, Legs, Weapon, Off-hand, Gloves, Ring × 2, Necklace | 7 slots: Weapon, Helmet, Chest, Legs, Boots, Ring, Necklace | `GearSlot` enum (equipment-system.md CR-EQS-1) |
 | Rarity by border colour only in the grid | Tier border in the grid; tier name always written in the card | accessibility-requirements.md colour-as-only-indicator audit |
+
+### Deviations from the Pattern Library (recorded 2026-11-27, review)
+
+| Pattern | This spec | Why |
+|---|---|---|
+| Destructive Confirmation Overlay: cancel button labelled "Cancel" | Labelled **"Keep"** (discard sheet, merge confirmation); behaviour unchanged (focus starts on it, backdrop and back gesture = Keep) | "Keep" says what happens to the item; the same kind of recorded label deviation as login-registration.md "Go back" |
+| Locked Item State: a tap gives no selection | A locked bag item **can be selected**; its card shows "Being enhanced." and no actions | The player can still read what the item is while it is being enhanced. The pattern now allows this per screen (interaction-patterns.md updated) |
 
 ---
 
@@ -168,21 +184,23 @@ iPhone SE (667 × 375pt), 56pt bag cells, bag item selected:
 | **Default** | Screen opens | Nothing selected. Card: "Tap an item to see details." |
 | **Loading** | Screen opened before `InventoryFullSync` (or the gear sync — see Data Requirements) has arrived for this zone entry | Grid and gear cells show placeholders; the card shows a small spinner and "Loading your bag…". Taps do nothing. Switches to Default when the data arrives |
 | **Empty bag** | All 20 slots empty | 20 empty cells. Card: "Your bag is empty. Items you pick up appear here." Fill count "0 / 20" |
-| **Full bag** | 20 / 20 slots occupied | Footer fill count reads "FULL" (Danger, bold); HUD bag button shows the "FULL" badge. Unequip is disabled with the note "Bag full — free a slot first." Equipping into an occupied gear slot stays enabled (a swap needs no free slot) |
+| **Full bag** | 20 / 20 slots occupied | Footer fill count reads "FULL" (Primary Text bold + Danger ⚠ icon); HUD bag button shows the "FULL" badge. Unequip is disabled with the note "Bag full — free a slot first." Equipping into an occupied gear slot stays enabled (a swap needs no free slot) |
 | **Item selected** | Tap on a bag slot or a gear slot | Selection ring on the slot; card filled per "Actions by item type" (Layout) |
 | **Empty gear slot selected** | Tap on an empty gear slot | Card: "No {slot} equipped." and "Equippable items in your bag are highlighted." Bag items for that gear slot get a highlight ring |
 | **Requirement not met** | Selected bag item's `EquipRequirementMin` > the character's **base** value of `EquipRequirementStat` | Equip button disabled; the ⚠ requirement line shows the shortfall. No tap-then-fail |
-| **Request pending** | Equip, Unequip, Use, Discard, Move or Merge sent | The pressed button shows a spinner (Confirm Button with Spinner); the affected slot(s) show a small spinner and ignore taps. Other slots stay usable. **No optimistic change:** slots update only from the server (`MoveResult`, `DiscardResult`, `EquipResult`, `UseItemResult`, `InventorySlotUpdate`) |
+| **Request pending** | Equip, Unequip, Use, Discard, Move or Merge sent | The pressed button shows a spinner (Confirm Button with Spinner); the affected slot(s) show a small spinner and ignore taps. Other slots stay usable. The Equipment System's gear-slot `Transitioning` state (`IsSlotTransitioning`) is server-internal and never reaches the client; this pending state is its only client-side counterpart. **No optimistic change:** slots update only from the server (`MoveResult`, `DiscardResult`, `EquipResult`, `UseItemResult`, `InventorySlotUpdate`) |
 | **Move mode** | Tap Move on the card | Footer replaced by the Target-Pick Banner "Tap a slot to move to · Cancel"; the source slot pulses (static outline under Reduce Motion); Sort switches back to Slot order. The next bag-slot tap sends `MoveRequest(from, to)` and exits the mode. Tapping the source slot again, Cancel, Close or a gear slot exits without sending |
 | **Sorted by type** | Sort toggle set to "By type" | Grid order changes per the sort rule; nothing else |
 | **Opened from the potbar** | "+" on an unassigned potbar slot | Potions of that slot's effect type get a highlight ring; their assign button reads "Assign to this slot". No matching potion: card reads "No {HP / MP} potions in your bag." |
 | **Selected slot changed by the server** | An `InventorySlotUpdate` entry hits the selected slot | Same `ItemID`, new quantity or level: card updates in place. Different item or empty: selection clears silently and the card shows its hint |
 | **Locked item** | The slot of the client's own pending `EnhancementAttemptRequest` (inventory-system.md Interactions: no wire lock message) | Lock icon + 40% dim; card note "Being enhanced." with no actions; long-press does nothing |
-| **Narrow screen** | Safe width < 700pt | Bag cells 56pt instead of 64pt; nothing else changes |
+| **Narrow screen** | Safe width < 704pt | Bag cells 56pt instead of 64pt; nothing else changes |
 
 ### Server Failures → Player Feedback
 
 Shown as a Toast Notification unless stated otherwise. "Redraw" = clear the selection and re-render from the client bag cache, with no message (stale view; the authoritative `InventorySlotUpdate` has already arrived or will).
+
+The texts below replace the example texts in equipment-system.md UI Requirements (that GDD now points here); final copy comes from the OQ-INVS-4 writer pass. "Retry" = the action stays available on the card with the same selection, so one tap repeats it.
 
 | Request | Reason | Feedback |
 |---|---|---|
@@ -190,7 +208,9 @@ Shown as a Toast Notification unless stated otherwise. "Redraw" = clear the sele
 | | `InventoryFull` | "Bag full — free a slot first." |
 | | `ItemLocked` | "This item is being enhanced." |
 | | `ItemNotInInventory` | Redraw |
-| | `SlotMismatch`, `InventoryError`, `CriticalFailure`, unknown | "Couldn't equip. Try again." |
+| | `SlotMismatch` | "This item goes in the {slot} slot." ({slot} = the item's `GearSlot` name). Normally unreachable: the client sends the item's own gear slot |
+| | `InventoryError` | "Couldn't equip. Try again." + Retry |
+| | `CriticalFailure`, unknown | "Couldn't equip. If this keeps happening, contact support." |
 | Move (`MoveResult.reason`) | `SourceLocked`, `DestLocked` | "That item is being enhanced." |
 | | `InvalidSlot`, unknown | "Couldn't move the item." |
 | Discard (`DiscardResult.reason`) | `SlotLocked` | "This item is being enhanced." |
@@ -205,7 +225,7 @@ Shown as a Toast Notification unless stated otherwise. "Redraw" = clear the sele
 | | `RejectedMergeError` | "Merge failed. Your items are safe." |
 | | `RejectedInvalidSources`, `RejectedEquipped` | Redraw |
 | | `CriticalRollbackFailed` | "Merge failed. Contact support if items are missing." |
-| Any | No response within **10 s** (provisional — OQ-INVS-1) | "No response. Check your connection." The spinner clears and the action can be retried |
+| Any | No response within **10 s** (Confirm Button with Spinner timeout; value provisional — OQ-INVS-1) | The pattern's timeout toast, "Connection issue — try again." The spinner clears and the action can be retried |
 
 ---
 
@@ -288,7 +308,7 @@ This spec says what the screen needs, not how it is delivered; delivery is an ar
 | Bag slots (`ItemID`, quantity, `EnhancementLevel`) | Inventory — `InventoryFullSync` (every zone entry) + `InventorySlotUpdate` (every change); also echoed by `MoveResult`, `DiscardResult`, `UseItemResult.newInventoryQuantity` | Read | **No client bag cache exists yet** (only the server senders are built). Both feeds carry absolute slot state on one ordered channel, so applying both is safe (wire protocol) |
 | Locked slots | Client-derived: the item slot of its own pending `EnhancementAttemptRequest` | Read | No wire lock message by design (inventory-system.md Interactions) |
 | Gear slots (`ItemID`, `EnhancementLevel` × 7) | Equipment | Read | **Gap 1 (blocking):** no message gives the client its gear slots after login, reconnect or zone transfer (networking-wire-protocol.md open item: "blocking for the Equipment UI"). `EquipResult` reports changes only |
-| Item display: `DisplayName`, `Description`, `IconAddress`, `ItemCategory`, `StackLimit`, `GearTier`, `GearSlot`, `StatModifiers`, `EquipRequirementStat` / `Min`, `ConsumableData.EffectType`, `ScrollData`, `MergeResultItemID` | Item Database (Foundation — client-readable) | Read | Icons load by `IconAddress` (Addressables) |
+| Item display: `DisplayName`, `Description`, `IconAddress`, `ItemCategory`, `StackLimit`, `GearTier`, `GearSlot`, `StatModifiers`, `EquipRequirementStat` / `Min`, `AccessoryLevel`, `ConsumableData.EffectType`, `ScrollData`, `MergeResultItemID` | Item Database (Foundation — client-readable) | Read | Icons load by `IconAddress` (Addressables). `AccessoryLevel` added to the Item Database schema 2026-11-27 (user decision at this review); **not in code yet** (`EquipmentData.cs`) — Item Database follow-up story |
 | Stat values including the enhancement bonus (card stat rows and deltas) | Enhancement bonus formula | Read | **Gap 4:** `IEnhancementBonusProvider` is in `ServerLogic`, so the client cannot compute an enhanced item's real values. Options: move the pure formula to Foundation, or show base values with the `+N` badge only |
 | Base stats for the equip requirement | Character Stats — `StatSnapshotEvent` | Read | **Gap 5:** `StatSnapshotEvent` has no wire schema and no code yet. Until it exists, Equip cannot be disabled ahead of time and the server's `StatRequirementNotMet` toast is the only feedback (its text then omits "(you have N)") |
 | Potion cooldown remaining (Use label) | Consumable Use — client predict state (`EffectTypeCooldownRemaining`) | Read | Client side of the cooldown is not built yet (server `ConsumableCooldowns` only) |
@@ -310,10 +330,11 @@ Tier: **Standard** (`design/accessibility-requirements.md`, committed).
 | Requirement | How this screen meets it |
 |---|---|
 | Touch targets ≥ 44 × 44pt (Apple HIG) | Bag cells 56 / 64pt; gear slots 52pt; Close, Cancel, Sort and the card's secondary text buttons padded to 44pt; primary action 44pt tall |
-| Touch target spacing ≥ 8pt | 6pt gutters between bag cells are within one grid control whose cells are ≥ 56pt; 8pt between gear slots; 12pt between columns. At 150% text the card's secondary actions wrap to a second row — gaps and 44pt targets never shrink |
-| Minimum text size (menus: 16pt body) | Card body text, buttons and hints 16pt; requirement line and card notes 14pt; quantity and `+N` badges 13pt bold on a dark backing plate (numerals, one per badge) |
-| Text size adjustment (100% / 125% / 150%) | Card text scales; the card content scrolls; action buttons stay pinned. Grid badges cap at 125% so they fit a 56pt cell. Header items stay on one line; at 150% on screens < 700pt the "Inventory" title is hidden first |
+| Touch target spacing ≥ 8pt | 8pt gutters between bag cells; 8pt between gear slots; 12pt between columns. At 150% text the card's secondary actions wrap to a second row — gaps and 44pt targets never shrink |
+| Minimum text size (menus: 16pt body; item stat values 14pt) | Card body text, buttons and hints 16pt; requirement line, card notes and stat values 14pt; quantity and `+N` badges 14pt bold on a dark backing plate |
+| Text size adjustment (100% / 125% / 150%) | Card text scales; the card content scrolls; action buttons stay pinned. Grid badges cap at 125% so they fit a 56pt cell. Header items stay on one line; at 150% on screens < 704pt the "Inventory" title is hidden first |
 | Text contrast ≥ 4.5:1 body, 3:1 large | All text in Primary Text `#E8E6DF` on Panel Dark `#1A1C1F` (≈ 14:1). Success Green and Danger Red are used **only** for arrows, icons and borders; delta numbers and "FULL" are Primary Text bold beside a coloured icon (Danger on Panel Dark ≈ 4.3:1 fails for small text — same finding as login-registration.md) |
+| Colourblind modes (Protanopia/Deuteranopia, Tritanopia) | Tier borders, the ▲ / ▼ arrows, the "FULL" ⚠ icon and the damage edge flash take their colours from the active colourblind palette (accessibility-requirements.md: red → orange, green → teal; blue → purple, yellow → orange). The shape and text cues in the next row do not depend on it |
 | No colour-only information | Tier: border colour + tier name written in the card. Stat change: ▲ / ▼ / = and a sign. Locked: lock icon + dim. Selected: ring + thicker border. Bag full: the word "FULL". Requirement not met: ⚠ icon + text. Highlighted (potbar entry, empty gear slot): ring + small corner dot |
 | Alternative to sustained input | Discard is reachable with a single tap on the card's Discard button; the 0.8 s long-press is a shortcut, never the only path |
 | Motion reduction and flashes | Reduce Motion column in Transitions & Animations; the damage edge flash follows the flash reduction toggle |
@@ -330,7 +351,7 @@ All player-facing strings come from the UI string table (keys and final English 
 | Element | Constraint | Priority |
 |---|---|---|
 | Card secondary actions ("Assign to HP slot", "Merge", "Move", "Discard") | At +40% they wrap onto a second row in the 200pt card; a label never truncates and never shrinks below 16pt | **HIGH** |
-| Sort toggle ("Slot order" / "By type") beside the fill count in the bag footer | ≤ 14 characters in English. If the localized label does not fit on a < 700pt screen, the toggle shows a sort icon + the short label (`sort.short.*` keys) | **HIGH** |
+| Sort toggle ("Slot order" / "By type") beside the fill count in the bag footer | ≤ 14 characters in English. If the localized label does not fit on a < 704pt screen, the toggle shows a sort icon + the short label (`sort.short.*` keys) | **HIGH** |
 | Target-Pick Banner ("Tap a slot to move to" + Cancel) | ≤ 24 characters in English; wraps to two lines inside the 32pt footer by growing it to 44pt | **HIGH** |
 | Item names (Item Database `DisplayName`) | Up to 2 lines in the card header, never truncated; the grid shows no text | Medium |
 | Stat abbreviations (STR, DEF, …) | ≤ 4 characters per locale; otherwise the full stat name on a wrapped row | Medium |
@@ -345,22 +366,22 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 
 - [ ] **AC-INVS-01 (performance)**: With the bag cache already received, the screen is fully drawn — all 20 bag slots, 7 gear slots and the header — within 200 ms of tapping the HUD bag button (the 180 ms open animation included), on the oldest supported iPhone.
 - [ ] **AC-INVS-02 (navigation)**: The HUD bag button opens the screen with nothing selected; Close returns to the HUD and reopening shows nothing selected. Tapping an unassigned potbar slot opens the screen with that slot's potions highlighted. If the character dies while the screen is open, it closes.
-- [ ] **AC-INVS-03 (grid)**: The 20 slots show in slot order 0–19. Stacks above 1 show their quantity; items with enhancement level > 0 show `+N`; every item has a tier border; a slot locked by the player's pending enhancement shows a lock icon and is dimmed.
+- [ ] **AC-INVS-03 (grid)**: The 20 slots show in slot order 0–19. Stacks above 1 show their quantity; non-accessory items with enhancement level > 0 show `+N`; every Ring and Necklace shows `+N` equal to its Item Database `AccessoryLevel` (a +1 ring shows "+1"; a +1 and a +7 ring of the same type show different badges); every item has a tier border; a slot locked by the player's pending enhancement shows a lock icon and is dimmed.
 - [ ] **AC-INVS-04 (selection)**: Tapping a slot selects it; tapping it again deselects it; tapping another slot moves the selection. No slot tap sends any request to the server (verified with a network log).
 - [ ] **AC-INVS-05 (equip)**: Selecting a bag equipment item shows each stat with ▲ / ▼ / = and a signed change against the item equipped in the same gear slot. After Equip, the gear slot and bag slot change only when the server result arrives (verified with an artificial 2 s server delay: nothing changes for 2 s, then both update).
-- [ ] **AC-INVS-06 (requirement)**: For an item whose requirement exceeds the character's base stat, Equip is disabled and the card shows "⚠ Requires {n} {stat} (you have {m})". A temporary buff that raises the effective stat above the requirement does not enable Equip.
+- [ ] **AC-INVS-06 (requirement)** *(conditional — needs `StatSnapshotEvent`, OQ-INVS-6)*: For an item whose requirement exceeds the character's base stat, Equip is disabled and the card shows "⚠ Requires {n} {stat} (you have {m})". A temporary buff that raises the effective stat above the requirement does not enable Equip. **Until `StatSnapshotEvent` exists, test the fallback instead:** Equip stays enabled, the card shows "⚠ Requires {n} {stat}" with no "(you have …)", and tapping Equip shows the toast "Requires {n} {stat} (you have {m})" from the server's rejection, with no change to gear or bag.
 - [ ] **AC-INVS-07 (full bag)**: With 20 / 20 slots occupied, the footer shows "FULL", the HUD bag button shows the "FULL" badge, and Unequip is disabled with "Bag full — free a slot first." Equipping a bag item into an occupied gear slot still succeeds.
 - [ ] **AC-INVS-08 (discard)**: Holding a bag slot for 0.8 s opens the discard sheet; releasing at 0.7 s, or moving the finger more than 10pt, opens nothing. The card's Discard button opens the same sheet. A stack of N offers quantities 1..N (default 1); an equipment item shows no quantity selector. "Keep" or a backdrop tap closes the sheet and sends nothing.
 - [ ] **AC-INVS-09 (move)**: Move shows "Tap a slot to move to"; tapping another bag slot sends exactly one `MoveRequest` and the slots update from `MoveResult`. Entering move mode sets the sort back to Slot order. Moving onto a locked slot shows "That item is being enhanced." and changes nothing.
 - [ ] **AC-INVS-10 (sort)**: "By type" orders equipment by gear slot (Weapon → Necklace), then potions, then scrolls, ties by tier then enhancement level (highest first). Sorting sends no request. The choice is still set after the app is relaunched.
 - [ ] **AC-INVS-11 (potions)**: After using a potion, its Use button is disabled and counts down "Use (Ns)" until that effect type's cooldown ends; a potion of the other effect type stays usable. Assign changes the label to "Assigned" and the potbar shows the potion.
 - [ ] **AC-INVS-12 (scrolls and locked items)**: An Enhancement Scroll's card has no Use, Assign or Equip action and shows "Used at the Enhancement NPC." A locked item's card has no actions and shows "Being enhanced."; long-press on it does nothing.
-- [ ] **AC-INVS-13 (merge)**: Merge appears only on a Ring or Necklace when the bag holds at least 3 unlocked copies of the same item; at +10 it is disabled with "Max level". Merge always opens the confirmation overlay before anything is sent.
-- [ ] **AC-INVS-14 (empty, loading, errors)**: With an empty bag the card shows "Your bag is empty. Items you pick up appear here." and the footer "0 / 20". Opening the screen before the bag sync arrives shows the Loading state, and taps do nothing. Each failure reason in "Server Failures → Player Feedback" shows its mapped text (or none). With the server not answering for 10 s, "No response. Check your connection." appears and the spinner clears.
+- [ ] **AC-INVS-13 (merge)**: Merge appears only on a Ring or Necklace when the bag holds at least 3 unlocked copies of the same item; for an item whose `MergeResultItemID` is null (a +10 accessory) it is disabled with "Max level". Merge always opens the confirmation overlay before anything is sent.
+- [ ] **AC-INVS-14 (empty, loading, errors)**: With an empty bag the card shows "Your bag is empty. Items you pick up appear here." and the footer "0 / 20". Opening the screen before the bag sync arrives shows the Loading state, and taps do nothing. Each failure reason in "Server Failures → Player Feedback" shows its mapped text (or none). With the server not answering for 10 s, "Connection issue — try again." appears and the spinner clears.
 - [ ] **AC-INVS-15 (server changes)**: When the server changes the selected slot to a different item or empties it (e.g. a discard from another path), the selection clears with no message; when only its quantity changes, the card shows the new quantity.
 - [ ] **AC-INVS-16 (combat)**: With the screen open while a mob attacks, the HP number and bar in the header update with every hit and the red edge flash plays, at most once per 500 ms.
-- [ ] **AC-INVS-17 (accessibility)**: On iPhone SE at 150% text size, every interactive element is at least 44 × 44pt with at least 8pt to its neighbours, and no text is truncated. No state on the screen is distinguishable by colour alone (checked in greyscale). With Reduce Motion on, the screen fades in without sliding, the move-mode source slot does not pulse, and nothing scales on press.
-- [ ] **AC-INVS-18 (narrow screens)**: On iPhone SE all three columns are visible at once with 56pt bag cells and no horizontal scrolling; on a screen with a safe width ≥ 700pt the cells are 64pt.
+- [ ] **AC-INVS-17 (accessibility)**: On iPhone SE at 150% text size, every interactive element is at least 44 × 44pt with at least 8pt to its neighbours (bag cells included), and no text is truncated. Quantity and `+N` badges are at least 14pt. No state on the screen is distinguishable by colour alone (checked in greyscale). With Reduce Motion on, the screen fades in without sliding, the move-mode source slot does not pulse, and nothing scales on press.
+- [ ] **AC-INVS-18 (narrow screens)**: On iPhone SE all three columns are visible at once with 56pt bag cells and no horizontal scrolling; on a screen with a safe width ≥ 704pt the cells are 64pt; on both, the item card is at least 200pt wide.
 
 ---
 
@@ -378,5 +399,7 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 | **OQ-INVS-8** | `design/ux/hud.md` amendment: bag button in Zone C to the left of the minimap (32pt icon, 44pt target) and the red "FULL" badge at 20 / 20 | ux-designer | **Done 2026-11-27** (applied with approval) |
 | **OQ-INVS-9** | `design/art/art-bible.md` 7.5 correction note: 7 gear slots, no Enhance button (NPC screen), three-column layout and 56pt cells on narrow screens (see "Deviations from Art Bible 7.5") | art-director | **Done 2026-11-27** (applied with approval) |
 | **OQ-INVS-10** | `design/gdd/inventory-system.md`: UI Requirement 5 lists "sell" on the equipment card (selling is NPC-Shop-only; this screen has no Sell); OQ-INV-1 (0.8 s hold) and OQ-INV-3 (sort: Slot order / By type) can be marked resolved by this spec | game-designer | **Done 2026-11-27** (applied with approval) |
+
+| **OQ-INVS-11** | **Accessory level records.** `AccessoryLevel` was added to the Item Database schema (user decision 2026-11-27), but item-database.md lists only 8 MVP accessory records (1 Ring + 1 Necklace type × 4 tiers), while merge needs one record per level (+1 … +10) linked by `MergeResultItemID`. Decide how many accessory records MVP ships and their levels (item-database.md OQ-10). Code: add the field to `EquipmentData.cs` | game-designer / economy-designer; Item Database follow-up story | Blocks the Merge action and the accessory `+N` badge only |
 
 **Resolved here:** OQ-INV-1 (`DISCARD_HOLD_DURATION` = 0.8 s), OQ-INV-3 (sort options), the selection state machine and the equipment card layout (Inventory UI Req 3 and 5).

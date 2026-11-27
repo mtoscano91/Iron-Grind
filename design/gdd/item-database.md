@@ -2,7 +2,7 @@
 
 > **Status**: Approved (Review Passes 1–4 complete — 2026-04-25). Amendment #4 applied 2026-10-02 (Enhancement Scroll records, `ScrollData` sub-schema) — lean re-review Pass 5 Approved 2026-10-02
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-10-02 (Amendment #4 — Rule 13 Enhancement Scrolls, `ScrollData { TargetGearTier }` sub-schema, 4 scroll records (38 records total), validator rules and AC-42–47; a Consumable record now carries exactly one of `ConsumableData` / `ScrollData`. Wording only: Overview item count, AC-7 slot list, OQ-4 and OQ-5 marked resolved.) Previous: 2026-06-07 (F-2 invariant superseded; OQ-9 resolved — SmallBasePrice = 2g per NPC Shop authoring session)
+> **Last Updated**: 2026-11-27 (`EquipmentData.AccessoryLevel: byte` added — user decision at the inventory-screen.md `/ux-review`; AC-48 validator rule; OQ-10 accessory records per level. Lean re-review needed.) Previous: 2026-10-02 (Amendment #4 — Rule 13 Enhancement Scrolls, `ScrollData { TargetGearTier }` sub-schema, 4 scroll records (38 records total), validator rules and AC-42–47; a Consumable record now carries exactly one of `ConsumableData` / `ScrollData`. Wording only: Overview item count, AC-7 slot list, OQ-4 and OQ-5 marked resolved.) Previous: 2026-06-07 (F-2 invariant superseded; OQ-9 resolved — SmallBasePrice = 2g per NPC Shop authoring session)
 > **Implements Pillar**: Legendary Gear (primary), Earned Power (secondary)
 
 ## Overview
@@ -188,6 +188,7 @@ Canonical field list for all types. This table is authoritative — it supersede
 | `EquipRequirementStat` | `StatID?` | Nullable. The stat checked against `EquipRequirementMin` before equip is allowed. `null` = no stat gate (Ring, Necklace at MVP). Added 2026-05-22 per Equipment System upstream contract (OQ-EQS-2). |
 | `EquipRequirementMin` | `float` | Minimum base stat value required to equip (checked via `GetBaseStat(entityID, EquipRequirementStat)`). Ignored when `EquipRequirementStat` is `null`. Must be ≥ 0. |
 | `MergeResultItemID` | `ItemID?` | Accessories only (Ring, Necklace). The ItemID produced when 3 of this accessory are merged (CR-EQS-14). `null` for non-accessories and for accessories at AccessoryLevel +10 (maximum — no further upgrades). Added 2026-05-22 per Equipment System upstream contract (F-EQS-5). |
+| `AccessoryLevel` | `byte` | Ring and Necklace: the accessory's level, 1 to `MAX_ACCESSORY_LEVEL` (10) (equipment-system.md F-EQS-5 `AccessoryLevel`). 0 for every other gear slot (validator enforces). Each level is a separate record; the record reached through `MergeResultItemID` has `AccessoryLevel` + 1, and `MergeResultItemID` is `null` exactly when `AccessoryLevel` = 10. Read by the Inventory UI for the `+N` badge (inventory-screen.md "Level badge"). Added 2026-11-27 (user decision, `/ux-review` of inventory-screen.md). |
 
 **`ConsumableData`** (C# `class`, nullable sub-schema)
 
@@ -639,7 +640,10 @@ GIVEN the import validator receives a scroll record with `ItemCategory = Consuma
 **AC-47** [BLOCKING] *(added 2026-10-02 — Amendment #4)*
 GIVEN the database has completed initialization, WHEN all 38 MVP item records are enumerated, THEN exactly 4 have `ScrollData != null`; their `TargetGearTier` values are `Bronze`, `Iron`, `Steel`, and `DarkSteel`, each exactly once; and each of the 4 has `ItemCategory == Consumable`, `ConsumableData == null`, `EquipmentData == null`, `StackLimit == 99`, `SellPriceGold == 0`, and `IsUpgradeable == false`.
 
-**BLOCKING: 39 | ADVISORY: 5 | Total: 44**
+**AC-48** [BLOCKING] *(added 2026-11-27 — `AccessoryLevel` field)*
+GIVEN the import validator receives (a) a Ring record with `AccessoryLevel = 0`, (b) a Necklace record with `AccessoryLevel = 11`, (c) a Helmet record with `AccessoryLevel = 1`, (d) a Ring record with `AccessoryLevel = 10` and a non-null `MergeResultItemID`, and (e) a Ring record with `AccessoryLevel = 3` whose `MergeResultItemID` points to a Ring record with `AccessoryLevel = 5`, WHEN the validator runs on each, THEN each returns an error and the record is rejected; a Ring record with `AccessoryLevel = 10` and `MergeResultItemID = null` returns valid.
+
+**BLOCKING: 40 | ADVISORY: 5 | Total: 45**
 
 *QA lead flag: AC-29a–29c require `OnDatabaseReady` be a standard C# `event Action` (not `UnityEvent`) so the test harness can subscribe counter delegates without editor dependency. AC-29c (late-subscriber guarantee) must be tested by subscribing after `Initialize()` returns and verifying immediate invocation — specifically: set a `bool` flag in the handler and assert it `true` on the next line after the `+=` expression ("synchronously before the assignment returns").*
 
@@ -680,3 +684,7 @@ The Legendary Gear pillar requires that selling a top-tier item is never the rat
 
 **OQ-9 — Consumable sell price defaults** *(RESOLVED 2026-06-06 — NPC Shop GDD authoring session)*
 *Resolution (Path A)*: `SmallBasePrice = 2g`, `SizeMultiplier(Large) = 9.0` unchanged. Consumable sell prices: Small = 2g, Medium = 6g, Large = 18g. The prior invariant `SmallBasePrice × SizeMultiplier(Large) ≤ TierBasePrice(Bronze)` is superseded — Large Potion sell price (18g) intentionally exceeds Bronze gear sell price (10g). Anti-arbitrage is enforced via NPC Shop GDD F-NS-3 (BuyPrice ≥ SellPriceGold × 1.5). AC-33 already reflects the resolved values.
+
+**OQ-10 — Accessory records per level** *(opened 2026-11-27 — `/ux-review` of inventory-screen.md)*
+`AccessoryLevel` (Schema Reference) makes each accessory level a separate record linked by `MergeResultItemID`, as CR-EQS-14 already requires. But the content counts (OQ-3 resolution, AC-18, AC-34) list only 8 MVP accessory records (1 Ring + 1 Necklace type × 4 tiers) — enough for one level each, so merge has nothing to produce. Decide: how many levels MVP ships per accessory type and tier (up to 10 × 4 tiers × 2 types = 80 records), or whether MVP accessories are single-level and merge is post-MVP. The 38-record totals in AC-18 / AC-34 / AC-47 change with the answer.
+*Owner*: Game Designer / Economy Designer. *Target*: Before the inventory screen epic's Merge story (inventory-screen.md OQ-INVS-11).
