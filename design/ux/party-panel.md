@@ -78,7 +78,7 @@ The player always chooses to open this screen; the game never sends them here.
 | HUD | Tap the Party button | The cached party state (latest `PartyStateUpdate`, or solo) and their own HP. A sent invite still waiting for an answer shows as pending. |
 | HUD, dead | The same button during the death countdown | The same, plus the countdown (shown in the panel; Layout). |
 
-The **player card** doesn't open the panel. Its Invite sends `PartyInviteRequest` and the answer comes back as a toast. Accepting an invite from the **banner** doesn't open the panel either: the HUD frames appear (`design/ux/invite-banner.md`, not yet written).
+The **player card** doesn't open the panel. Its Invite sends `PartyInviteRequest` and the answer comes back as a toast. Accepting an invite from the **banner** doesn't open the panel either: the HUD frames appear (`design/ux/invite-banner.md`).
 
 | Exit Destination | Trigger | Notes |
 |---|---|---|

@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (Party Panel `/ux-review`: Confirm Button with Spinner inline timeout variant; Party Member Row mark wraps under the HP bar. Earlier: Party Panel, from `design/ux/party-panel.md`: Party Member Row and Player Card added; Party Frame entry corrected (96 × 46 dp, cap 4, taps = friendly targeting, leader crown + XP-ineligible mark); Status Countdown Panel inline header variant. Earlier: Death Overlay, from `design/ux/death-overlay.md`: Status Countdown Panel and Over-HUD Notice Card added. Earlier: NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (Timed Prompt Banner added, from `design/ux/invite-banner.md`. Earlier: Party Panel `/ux-review`: Confirm Button with Spinner inline timeout variant; Party Member Row mark wraps under the HP bar. Earlier: Party Panel, from `design/ux/party-panel.md`: Party Member Row and Player Card added; Party Frame entry corrected (96 × 46 dp, cap 4, taps = friendly targeting, leader crown + XP-ineligible mark); Status Countdown Panel inline header variant. Earlier: Death Overlay, from `design/ux/death-overlay.md`: Status Countdown Panel and Over-HUD Notice Card added. Earlier: NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -1284,6 +1284,32 @@ dismisses.
 **When to Use**: A single, immediate action on another player found in the world.
 
 **When NOT to Use**: Several actions or anything destructive (use a sheet or Destructive Confirmation Overlay); enemies (use Target Frame).
+
+---
+
+### Timed Prompt Banner
+
+**Category**: Input
+**Used In**: Party Invite Banner (`design/ux/invite-banner.md`)
+**Status**: Draft
+
+**Description**: A prompt that arrives on its own, from the server, on the top UI layer, above the HUD and every screen. It asks for one of two answers before a server-set deadline, and doesn't block play while it waits.
+
+**Specification**:
+- 280 × 106dp, top-center. On the HUD it takes the Zone B slot and pushes Zone B content (target frame, buff tray, player card) down below it; while dead it sits below the death panel; on a pushed screen it sits top-center over the screen
+- Line 1: icon + who (14sp Bold) + time left ("{N} s", 14sp, tabular digits); line 2: what it is (14sp Secondary); then two 128 × 44dp buttons: decline-type secondary on the left, accept-type primary on the right; a 4dp time bar drains along the bottom edge, amber at ≤ 10 s
+- The timer counts to the server's deadline (converted at receipt from the message's envelope tick), in real time; at 0 both buttons disable and the banner fades out with no message
+- The accept button follows Confirm Button with Spinner; a failure or 10 s with no answer replaces line 2 and the buttons with the reason (wraps up to 3 lines) and a 44dp ✕; closes after 5 s or on ✕
+- Taps on the body do nothing and don't reach the world; taps outside go to the game as usual and don't dismiss it
+- One at a time; a repeat of the same prompt changes nothing; a different prompt while one shows replaces it (crossfade); a new prompt after a close waits 300 ms so it reads as new
+- Animation: 180 ms slide-down 16dp + fade in; 100 ms fade out; fades only under Reduce Motion. One arrival sound, never for a repeat
+
+**Accessibility**:
+- Fixed text size (HUD layer), all lines ≥ 14sp; announced once (assertive) with who, what and the time to answer; buttons name the subject ("Accept invite from {name}")
+
+**When to Use**: A server-initiated question with a deadline that the player may answer at any time, including in combat, on menus or while dead.
+
+**When NOT to Use**: Information with no answer (use Toast Notification or Over-HUD Notice Card); a player-initiated confirmation (use Destructive Confirmation Overlay); anything that must block play.
 
 ---
 

@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (Party button in Zone C, player card in Zone B, leader crown + XP-ineligible mark on party frames, Party button in Player Dead State — from `design/ux/party-panel.md` OQ-PP-6; earlier: Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-27 (Party Invite Banner in Zone B with push-down + Player Dead State line, from `design/ux/invite-banner.md` OQ-IB-5; earlier: Party button in Zone C, player card in Zone B, leader crown + XP-ineligible mark on party frames, Party button in Player Dead State — from `design/ux/party-panel.md` OQ-PP-6; earlier: Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -226,6 +226,12 @@ Anchor: top-right, top-aligned with the minimap, 8dp left of the bag button's ta
 *Added 2026-11-27 — `design/ux/party-panel.md` (OQ-PP-6), Player Card pattern.*
 
 Tapping another player's character in the world shows a 220 × ~104dp card at the target-frame anchor: name, "Lv.{N}", an **Invite** button and ✕ ("In your party" and no button for party members). While shown it replaces the target frame (the target itself is unchanged) and draws above the buff tray. It closes on Invite, ✕, a tap elsewhere, 5 s with no touch, the player leaving relevance, or the local player's death; the target frame returns. Never shown while the local player is dead. Timing as the target frame. Full spec: `design/ux/party-panel.md`.
+
+### Party Invite Banner (Top-Center, Zone B, Transient)
+
+*Added 2026-11-27 — `design/ux/invite-banner.md` (OQ-IB-5), Timed Prompt Banner pattern.*
+
+When a party invite arrives, a 280 × 106dp banner appears on the top UI layer (above the HUD and every screen) at the top-center slot: class icon, "{name} · Lv.{N}", "invites you to a party", the seconds left, Decline and Accept. While it shows, the target frame, buff tray and player card slide down to start 8dp below it (y 122 on iPhone SE) and return when it closes. While the local player is dead it sits directly below the death panel instead. Taps outside it go to the game and don't dismiss it. Full spec: `design/ux/invite-banner.md`.
 
 ---
 
@@ -452,6 +458,7 @@ While the local player is dead:
 - Target selection (taps on enemies or party frames) selects nothing.
 - The bag button is dimmed to 50% and shakes when tapped; the Inventory doesn't open.
 - The Party button stays enabled: the Party Panel opens while dead (`design/ux/party-panel.md`, added 2026-11-27).
+- A party invite banner sits directly below the death panel, and Accept / Decline work (`design/ux/invite-banner.md`, added 2026-11-27).
 - Auto-run is switched off at death and the toggle is dimmed.
 - The joystick doesn't spawn.
 - Skills, auto-attack and potions are disabled and shake when tapped (Combat UI).
