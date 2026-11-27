@@ -1,9 +1,9 @@
 # Control Manifest
 
 > **Engine**: Unity 6.3 LTS (6000.3)
-> **Last Updated**: 2026-11-06
-> **Manifest Version**: 2026-11-06
-> **ADRs Covered**: ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-011, ADR-012, ADR-013, ADR-014, ADR-015 (and ADR-001 Amendment A2 with its addendum, 2026-10-26; ADR-006 Amendments 1–3, 2026-10-01 and 2026-10-19, and the 2026-10-26 note on Decision 3; ADR-004 Amendment 1, 2026-10-09; ADR-009 Amendment 1, 2026-10-19, and its 2026-10-22 notes (quit request → T-4 drain; Story 043 Start signature and S-fail teardown gating; Story 045 listen port at S8) and its 2026-10-26 note (Story 045 A1 results); the 2026-10-16 notes on ADR-014 Decision 6 and ADR-009 Decision 3; the 2026-10-19 notes on ADR-011 Decision 2 and ADR-010; the 2026-10-23 notes on ADR-010 (`IPartyZonePresence`) and ADR-014 (`ZoneEntryAck`); the 2026-10-19 and 2026-10-22 notes on ADR-015 Decision 2 (`WaitAsync`, wake channel) and its 2026-10-26 note (Verification 4 and 6 results); ADR-016 (Accepted 2026-11-06, as amended the same day) and its 2026-11-06 notes on ADR-006, ADR-007, ADR-009 and ADR-012; the 2026-10-30 and 2026-11-04 notes on ADR-010 (XP direct call, `IMobKillReporter`))
+> **Last Updated**: 2026-11-27
+> **Manifest Version**: 2026-11-27
+> **ADRs Covered**: ADR-001, ADR-002, ADR-003, ADR-004, ADR-005, ADR-006, ADR-007, ADR-008, ADR-009, ADR-010, ADR-011, ADR-012, ADR-013, ADR-014, ADR-015 (and ADR-001 Amendment A2 with its addendum, 2026-10-26; ADR-006 Amendments 1–3, 2026-10-01 and 2026-10-19, and the 2026-10-26 note on Decision 3; ADR-004 Amendment 1, 2026-10-09; ADR-009 Amendment 1, 2026-10-19, and its 2026-10-22 notes (quit request → T-4 drain; Story 043 Start signature and S-fail teardown gating; Story 045 listen port at S8) and its 2026-10-26 note (Story 045 A1 results); the 2026-10-16 notes on ADR-014 Decision 6 and ADR-009 Decision 3; the 2026-10-19 notes on ADR-011 Decision 2 and ADR-010; the 2026-10-23 notes on ADR-010 (`IPartyZonePresence`) and ADR-014 (`ZoneEntryAck`); the 2026-10-19 and 2026-10-22 notes on ADR-015 Decision 2 (`WaitAsync`, wake channel) and its 2026-10-26 note (Verification 4 and 6 results); ADR-016 (Accepted 2026-11-06, as amended the same day) and its 2026-11-06 notes on ADR-006, ADR-007, ADR-009 and ADR-012; the 2026-10-30 and 2026-11-04 notes on ADR-010 (XP direct call, `IMobKillReporter`); the 2026-11-27 ADR-005 scope note (menu screens))
 > **Status**: Active — regenerate with `/create-control-manifest update` when ADRs change
 
 `Manifest Version` is the date this manifest was generated. Story files embed this date when created. `/story-readiness` compares a story's embedded version to this field to detect stories written against stale rules. Always matches `Last Updated` — they are the same date, serving different consumers.
@@ -480,6 +480,7 @@ This manifest is a programmer's quick-reference extracted from all Accepted ADRs
 
 **HUD UI framework — UI Toolkit (ADR-005):**
 - HUD screen-space layer: UI Toolkit (`UIDocument` / `VisualElement` / UXML / USS) — source: ADR-005
+- Menu screens (login / registration and every later screen-space menu): UI Toolkit, one `UIDocument` per screen; never UGUI. HUD-only rules (HUD_Static / HUD_Dynamic / HUD_Overlay tree, scale fills, 0.3 ms per-tick budget, `HUD_PanelSettings`) do not apply; the safe area, `style.translate`, `PickingMode.Ignore`, USS validation and `InputSystemUIInputModule` rules below do. Menu `PanelSettings` are set by the first menu implementation story — source: ADR-005 scope note (2026-11-27)
 - World-space damage numbers: separate UGUI world-space Canvas (two-layer mixed-framework is mandatory; the layers are strictly isolated) — source: ADR-005
 - Fill bars: `style.scale` on X axis with `UsageHints.DynamicTransform`; USS `transform-origin: left center;` — not `fillAmount`, not `style.width` percentage — source: ADR-005
 - All non-interactive HUD leaf elements: `pickingMode = PickingMode.Ignore` explicitly via `.hud-display-only` USS class — **does not propagate to children automatically** — source: ADR-005

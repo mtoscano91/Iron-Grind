@@ -56,6 +56,10 @@ The HUD GDD (`design/gdd/hud.md`) requires a UI framework choice for the persist
 
 The world-space damage number layer retains UGUI (a separate world-space Canvas), making this a two-layer mixed-framework architecture. The layers are strictly isolated: UI Toolkit handles all screen-space HUD elements; UGUI handles only world-space floating text in 3D camera space.
 
+### Scope Note — menu screens (2026-11-27)
+
+UI Toolkit is also the framework for all screen-space **menu** screens, not only the HUD — starting with the login / registration flow (`design/ux/login-registration.md`, OQ-LR-2) and including every later full-screen or modal menu. UGUI stays limited to the world-space damage number layer. Each menu screen uses its own `UIDocument`; the HUD-specific parts of this ADR (the HUD_Static / HUD_Dynamic / HUD_Overlay tree, scale-based fills, the < 0.3 ms per-tick budget) do not apply to menus. The general rules do: safe area via `RuntimePanelUtils.ScreenToPanel`, `element.style.translate` for positional animation, explicit `PickingMode.Ignore` on display-only elements, USS syntax validation, and `InputSystemUIInputModule` on the `EventSystem`. Menu `PanelSettings` configuration is decided in the first menu implementation story.
+
 ### Architecture
 
 ```
@@ -287,6 +291,7 @@ Debug.Assert(
 
 ## Related Decisions
 - Resolves: `design/gdd/hud.md` OQ-HUD-1
+- Resolves: `design/ux/login-registration.md` OQ-LR-2 (menu scope note, 2026-11-27)
 - Requires amendment: `design/gdd/auto-attack-combat.md` (charge bar spec: `fillAmount` → `style.scale`)
 - ADR-004: Networking Library (NGO) — unrelated to UI layer
 - ADR-008: Combat UI Framework — Painter2D arc + MonoBehaviour presenter (Accepted 2026-06-27)

@@ -1,6 +1,6 @@
 # UX Spec: Login / Registration Flow
 
-> **Status**: Approved (`/ux-review` 2026-11-27: APPROVED, 0 blocking; 6 advisories applied). Implementation gated on OQ-LR-1, OQ-LR-2, OQ-LR-6
+> **Status**: Approved (`/ux-review` 2026-11-27: APPROVED, 0 blocking; 6 advisories applied). Implementation gated on OQ-LR-1, OQ-LR-6 (OQ-LR-2 resolved 2026-11-27)
 > **Author**: Manuel Toscano + ux-designer
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: First launch (onboarding) and every returning session (no player journey map yet — `design/player-journey.md` missing)
@@ -407,7 +407,7 @@ Each criterion can be checked by a tester using only this spec.
 | # | Question | Owner | Blocking? |
 |---|---|---|---|
 | OQ-LR-1 | Does `TouchScreenKeyboard.hideInput = true` hide the iOS input bar for UI Toolkit `TextField` in Unity 6.3, including secure (password) fields? If it does not, the keyboard-safe band loses about 44pt and the layout must be rechecked | ui-programmer (device check) | **Yes** — before the implementation story |
-| OQ-LR-2 | Framework: ADR-005 (Accepted 2026-06-27) puts the screen-space layer on UI Toolkit, and the pattern library assumes UI Toolkit for all screens, but ADR-005's text is scoped to the HUD. Confirm with a one-line scope note in ADR-005 that menu screens (this flow) also use UI Toolkit | technical-director | **Yes** — the scope note only, before the implementation story |
+| OQ-LR-2 | ~~Framework: confirm in ADR-005 that menu screens (this flow) also use UI Toolkit~~ **Resolved 2026-11-27**: ADR-005 "Scope Note — menu screens" puts all screen-space menus on UI Toolkit, one `UIDocument` per screen; menu `PanelSettings` decided in the first menu implementation story | technical-director | Resolved |
 | OQ-LR-3 | Should `ClientZoneSession.SessionEnded` carry a reason (logged in elsewhere, server restarting, kicked) so the banner can be specific? (Data Requirements gap 3) | network-programmer | No |
 | OQ-LR-4 | Keychain "remember me" and auto-login, and iOS password AutoFill (not reachable through Unity's keyboard) | ux-designer + unity-specialist | No — post-MVP |
 | OQ-LR-5 | Non-Latin usernames and character names for future markets (ASCII-only by CR-AUTH-7 / CR-AUTH-13) | game-designer / localization-lead | No — before a non-Latin locale ships |

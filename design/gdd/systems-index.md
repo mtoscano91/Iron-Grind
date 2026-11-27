@@ -58,7 +58,7 @@ Project Iron Grind is a focused mobile MMORPG built around four design pillars (
 | 26i | Networking OWL Compensation | Core | MVP | Approved (lean re-review Pass 2, 2026-05-18) | design/gdd/networking-owl-compensation.md | Networking Core (CR-NET-8), Networking Session, Networking Test Harness |
 | 27 | Client-Side Prediction *(inferred)* | Core | MVP | Approved (lean re-review #2, 2026-06-15) | design/gdd/client-side-prediction.md | Networking Core, Movement System, Wire Protocol, Navigation/Pathfinding |
 | 28 | Combat UI *(inferred)* | UI | MVP | Approved (lean re-review, 2026-06-20) | design/gdd/combat-ui.md | Auto-Attack Combat, Skill System, Character Stats |
-| 29 | HUD *(inferred)* | UI | MVP | Approved (lean re-review Pass 2, 2026-06-20; 3 pre-implementation gates open before sprint: OQ-HUD-1/7/8) | design/gdd/hud.md | Character Stats, Party System, Zone Instancing, Auto-Attack Combat, Movement System, Party Chat |
+| 29 | HUD *(inferred)* | UI | MVP | Approved (lean re-review Pass 2, 2026-06-20; OQ-HUD-1 resolved by ADR-005 (2026-06-27); 2 pre-implementation gates open: OQ-HUD-7/8) | design/gdd/hud.md | Character Stats, Party System, Zone Instancing, Auto-Attack Combat, Movement System, Party Chat |
 | 30 | Inventory UI *(inferred)* | UI | MVP | Not Started | — | Inventory System, Equipment System, Item Database |
 | 31 | Enhancement UI *(inferred)* | UI | MVP | Not Started | — | Enhancement System |
 | 32 | Map / Minimap *(inferred)* | UI | MVP | Not Started | — | Zone Instancing, Movement System |

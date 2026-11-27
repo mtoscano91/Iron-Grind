@@ -460,7 +460,7 @@ To prevent full-HUD redraws on every HP tick, the UGUI Canvas hierarchy uses thr
 
 Rationale: separating `HUD_Static` from `HUD_Dynamic` means a single HP tick update redraws only the 5–7 fill images in `HUD_Dynamic`, not the 40+ background shapes and static icons in `HUD_Static`. On mobile GPU, a full-HUD dirty costs ~2ms/frame at 60fps — the three-layer split targets < 0.3ms per tick update.
 
-If UI Toolkit is chosen (pending OQ-HUD-1 ADR): equivalent isolation is achieved via separate `VisualElement` subtrees with `usageHints = UsageHints.DynamicColor` applied to fill elements. The Canvas layer spec above is the reference architecture; the UI Toolkit equivalent must match the same dirty-isolation boundaries between static, dynamic, and overlay content.
+UI Toolkit was chosen (ADR-005, resolving OQ-HUD-1): equivalent isolation is achieved via separate `VisualElement` subtrees (`HUD_Static` / `HUD_Dynamic` / `HUD_Overlay`), with scale-based fills using `usageHints = UsageHints.DynamicTransform` (see ADR-005). The Canvas layer spec above is the reference architecture; the UI Toolkit equivalent must match the same dirty-isolation boundaries between static, dynamic, and overlay content.
 
 **UX Spec Dependency**
 Exact pixel dimensions, animation curves, transition durations, and element anchor positions are specified in `design/ux/hud.md`. This GDD defines behavioral rules and minimum constraints; the UX spec defines exact visual implementation.
@@ -551,7 +551,9 @@ Select an enemy target. Fire an `OnStatChanged` event for the targeted entity (a
 
 ## Open Questions
 
-**OQ-HUD-1** *(blocking implementation)*: **HUD Layer Framework Choice — Mixed Architecture Now Mandatory**
+**OQ-HUD-1** ~~*(blocking implementation)*~~ **RESOLVED (2026-06-27, ADR-005)**: **HUD Layer Framework Choice — Mixed Architecture Now Mandatory**
+ADR-005 (Accepted 2026-06-27) chose **Option B**: UI Toolkit for the HUD screen-space layer, UGUI only for the world-space damage numbers. Fills use `style.scale` with `UsageHints.DynamicTransform` (not `DynamicColor`); `raycast target = false` in this GDD maps to `PickingMode.Ignore`; the static / dynamic / overlay isolation is kept as `VisualElement` subtrees. Where this GDD's UI Requirements and AC-HUD-13 / AC-HUD-24 use UGUI terms, read them through ADR-005's mapping and Validation Criteria. This blocker is closed; the original question is kept below for history.
+
 World-space damage numbers (Auto-Attack Combat GDD) require a UGUI world-space Canvas overlay regardless of what framework the HUD panel uses. Mixed UGUI + UI Toolkit is therefore mandatory at the project level. The ADR question is re-scoped: **which framework owns the HUD layer specifically**, given that a UGUI overlay already exists.
 
 - **Option A (UGUI throughout)**: HUD uses UGUI Canvas with the three-layer dirty-isolation architecture (CR-HUD-22 / Canvas Layer Architecture in UI Requirements). Charge bar uses `Image.FillMethod.Horizontal` / `fillAmount` as Auto-Attack Combat specifies. Single renderer, no framework bridge. Simpler implementation.
