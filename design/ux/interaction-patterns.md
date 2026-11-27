@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-06-27
+> **Last Updated**: 2026-11-27 (5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed). Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -82,6 +82,11 @@ and update this document simultaneously with any implementation change.
 | Input Field with Validation | Input | Text input that enforces byte/codepoint limits; send action disabled when field is empty or limit exceeded | Party Chat | Draft |
 | Character Counter | Feedback | Live X/N counter inside or below an input field; turns red when the limit is reached or exceeded | Party Chat | Draft |
 | Keyboard-Slide Layout Shift | Layout | Panel or screen region that animates upward in sync with the iOS soft keyboard animation when the keyboard raises | Party Chat | Draft |
+| Password Field | Input | Masked input with a 44pt show/hide toggle; never trimmed, logged or stored | Login / Registration | Draft |
+| Form Banner | Feedback | One-line form result strip (error / info); no auto-dismiss; clears on edit or new submit | Login / Registration | Draft |
+| Inline Field Error | Feedback | Short error under a field + red border, shown on focus loss or server answer | Login / Registration | Draft |
+| Selectable Card | Input | Large single-choice card; check mark + border when selected; no preselection for permanent choices | Login / Registration (class) | Draft |
+| Blocking Progress Overlay | Modal | Dimming overlay with spinner, phase status line, optional retry line and Cancel | Login / Registration (Connecting) | Draft |
 
 ---
 
@@ -495,7 +500,7 @@ taps the panel. The text layer always remains at full opacity — only the backg
 ### Safe Area Container
 
 **Category**: Layout
-**Used In**: All screens (HUD, Combat UI, all future screens)
+**Used In**: All screens (HUD, Combat UI, all future screens) — including Login / Registration
 **Status**: Draft
 
 **Description**: The root layout element of any screen that applies `Screen.safeArea`
@@ -638,7 +643,7 @@ Spinner — the quantity selector never triggers a server action on its own.
 ### Confirm Button with Spinner
 
 **Category**: Input
-**Used In**: NPC Shop (Confirm Buy, Confirm Sell), Enhancement (Confirm Attempt)
+**Used In**: NPC Shop (Confirm Buy, Confirm Sell), Enhancement (Confirm Attempt), Login / Registration (Log in, Create character)
 **Status**: Draft
 
 **Description**: A primary call-to-action button that disables and replaces its label
@@ -694,7 +699,7 @@ sale). Tap produces no selection or action.
 ### Destructive Confirmation Overlay
 
 **Category**: Modal
-**Used In**: NPC Shop (scroll purchase confirmation before BuyRequest), Enhancement (attempt confirmation)
+**Used In**: NPC Shop (scroll purchase confirmation before BuyRequest), Enhancement (attempt confirmation), Login / Registration (class confirmation before RegistrationRequest)
 **Status**: Draft
 
 **Description**: A full-screen blocking overlay that presents a summary of the
@@ -846,7 +851,7 @@ opens the keyboard on tap — this prevents accidental keyboard open during comb
 ### Input Field with Validation
 
 **Category**: Input
-**Used In**: HUD (party chat input when compose mode is active)
+**Used In**: HUD (party chat input when compose mode is active), Login / Registration (Username, Character name)
 **Status**: Draft
 
 **Description**: A single-line text input field that enforces dual limits (codepoint
@@ -876,7 +881,7 @@ is empty or either limit is exceeded. The Character Counter pattern is displayed
 ### Character Counter
 
 **Category**: Feedback
-**Used In**: HUD (party chat input field)
+**Used In**: HUD (party chat input field), Login / Registration (Character name)
 **Status**: Draft
 
 **Description**: A live counter displayed inside or below an input field showing the
@@ -930,6 +935,126 @@ dismisses.
 
 ---
 
+### Password Field
+
+**Category**: Input
+**Used In**: Login / Registration (`design/ux/login-registration.md`)
+**Status**: Draft
+
+**Description**: A masked single-line text input with a show/hide toggle beside it.
+
+**Specification**:
+- Secure keyboard; autocorrect and auto-capitalize off; maximum length from config (`PASSWORD_MAX_LENGTH`); the value is sent as entered (never trimmed, never hashed on the client)
+- Eye toggle: 44pt button beside the field; tap toggles masking; keyboard and focus stay on the field
+- Masked again every time the surface opens; the value is cleared on every failed submit and when the player leaves the surface
+- Never logged, stored, or put into any event
+
+**Accessibility**:
+- Toggle accessible label flips "Show password" / "Hide password"
+- Field accessible label names the field ("Password", "Confirm password"); the value is never read aloud while masked
+
+**When to Use**: Any secret text input.
+
+**When NOT to Use**: Non-secret inputs, even short ones.
+
+---
+
+### Form Banner
+
+**Category**: Feedback
+**Used In**: Login / Registration
+**Status**: Draft
+
+**Description**: A one-line (wrapping to two) message strip at the top of a form that reports the result of a submit: server errors, connection failures, or an info message.
+
+**Specification**:
+- Hidden when there is no message; one message at a time (a new one replaces the old)
+- Tone: error (Danger Alert icon) or info (neutral icon); the text is always Primary Text (`#E8E6DF`) — red is never used for the text itself (Danger Alert on Panel Dark is about 4.3:1, below 4.5:1)
+- Does **not** auto-dismiss and is not interactive; it clears when the player edits any field or starts a new submit
+- Appears with a 150 ms fade (instant with Reduce Motion)
+
+**Accessibility**:
+- Announced when it appears (when screen reader support exists)
+- Icon + text, never color alone
+
+**When to Use**: Results of a form submit that are not tied to one field.
+
+**When NOT to Use**: Errors about one field (use Inline Field Error). Non-blocking in-game notices (use Toast Notification).
+
+---
+
+### Inline Field Error
+
+**Category**: Feedback
+**Used In**: Login / Registration
+**Status**: Draft
+
+**Description**: A short error under its input field, plus a red field border, for a problem with that field's value.
+
+**Specification**:
+- 14pt Primary Text with a Danger Alert icon; the field border turns Danger Alert
+- Local checks show it when the field loses focus (not on every keystroke); server answers show it at once
+- Clears as soon as the field becomes valid
+- May wrap to two lines; never truncates
+
+**Accessibility**:
+- Icon + text + border, never color alone
+- Announced when it appears; associated with its field
+
+**When to Use**: Validation errors for one field.
+
+**When NOT to Use**: Errors that are not about one field (use Form Banner).
+
+---
+
+### Selectable Card
+
+**Category**: Input
+**Used In**: Login / Registration (Register 2/2 class cards)
+**Status**: Draft
+
+**Description**: A large chamfered card in a single-choice group; tapping it selects it and deselects the others.
+
+**Specification**:
+- Exactly one card selected at most; none preselected when the choice is permanent
+- Selected state: border in UI Interactive Blue + check mark; tapping the selected card again does nothing
+- Feedback: light haptic; border change 100 ms + scale pop to 1.03 (border change only with Reduce Motion)
+- Touch target is the whole card (well above 44pt)
+
+**Accessibility**:
+- Accessible label states the content and the state ("Warrior, Damage and Tank, selected")
+- Selection is shown by check mark + border, never color alone
+
+**When to Use**: Choosing one of a few options that need room to explain themselves (class, mode).
+
+**When NOT to Use**: Binary settings (use Touch Toggle). Long lists (use Scrollable Item List).
+
+---
+
+### Blocking Progress Overlay
+
+**Category**: Modal
+**Used In**: Login / Registration (Connecting state)
+**Status**: Draft
+
+**Description**: A dimming overlay that blocks the surface beneath it while a multi-step background operation runs, with a spinner, a status line, and an optional Cancel.
+
+**Specification**:
+- Status line changes with the operation's phase ("Logging in…", "Server starting…", "Entering world…"); an optional second line shows retry progress ("Retrying — attempt N of M")
+- Cancel (≥44pt) is shown only in phases where cancelling is safe and meaningful; cancelling returns to the surface beneath with no error
+- Fade in / out 150 ms; the spinner keeps turning with Reduce Motion (it shows status)
+- Ends by handing off to the next screen or by returning to the surface beneath with a Form Banner
+
+**Accessibility**:
+- Status line changes are announced
+- Never time-limited from the player's side
+
+**When to Use**: Operations that take seconds and must not be interrupted by other input (login, zone entry).
+
+**When NOT to Use**: One quick request on one button (use Confirm Button with Spinner).
+
+---
+
 ## Gaps & Patterns Needed
 
 The following patterns are referenced in GDDs or the HUD spec but not yet formally
@@ -942,8 +1067,8 @@ defined. Add them as new screens are designed.
 | **Inventory Grid** | Inventory System (not yet in UX) | 4×5 slot grid; tappable cells; drag-to-swap? Needed before inventory UX spec |
 | **Equipment Slot Display** | Equipment System (not yet in UX) | Named equipment slots (weapon, armor, etc.) with icon + stat delta preview |
 | **Loading Screen** | Zone Instancing | Transition between zones; progress indicator; Iron Grind visual branding |
-| **Login / Auth Screen** | Authentication | Credential input + submit; error states for invalid credentials |
-| **Character Select** | Authentication / Zone Instancing | Character roster display; create new character CTA |
+| ~~**Login / Auth Screen**~~ | Authentication | **Resolved 2026-11-27** — `design/ux/login-registration.md` (Password Field, Form Banner, Inline Field Error, Selectable Card, Blocking Progress Overlay) |
+| ~~**Character Select**~~ | Authentication / Zone Instancing | **Not needed at MVP** (2026-11-27) — one character per account (`authentication.md` CR-AUTH-12); character creation is Register 2/2 of `design/ux/login-registration.md`. Revisit with multi-character support |
 | **Map / Minimap** | Map/Minimap GDD (not yet authored) | In-game minimap widget; tap to expand to full map |
 
 ---

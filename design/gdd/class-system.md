@@ -438,12 +438,12 @@ The Class System has no standalone UI screens. It is a data provider — all pla
 
 | UI Screen | Owner GDD | Data consumed from Class System |
 |-----------|-----------|--------------------------------|
-| Character creation / class selection | Onboarding GDD | `GetAllClassTypes()`, `ClassDefinition.DisplayName`, `ClassDefinition.ArchetypeRole`, `ClassDefinition.SkillList` (provisional) |
+| Character creation / class selection | `design/ux/login-registration.md` (Register 2/2) | `GetAllClassTypes()`, `ClassDefinition.DisplayName`, `ClassDefinition.ArchetypeRole`, `ClassDefinition.SkillList` (provisional) |
 | Player HUD (role icon) | HUD GDD | `ArchetypeRole` via `TryGetClass()` on `OnPlayerSpawned` |
 | Party frames (role icons) | HUD GDD | `ArchetypeRole` for each party member's `ClassType` |
 | Respec / stat screen (floor display) | Leveling System GDD | F-CS-1 result — computed and enforced by Leveling System, displayed in the stat screen |
 
-> **📌 UX Flag — Class System**: The character creation class selection screen has UI requirements (class cards, confirmation moment, permanent choice framing). In Phase 4 (Pre-Production), run `/ux-design` to create a UX spec for the character creation screen **before** writing epics. Stories that implement the character creation UI should cite `design/ux/character-creation.md`, not this GDD directly.
+> **📌 UX Flag — Class System**: The character creation class selection screen has UI requirements (class cards, confirmation moment, permanent choice framing). In Phase 4 (Pre-Production), run `/ux-design` to create a UX spec for the character creation screen **before** writing epics. Stories that implement the character creation UI should cite `design/ux/login-registration.md` (Register 2/2: class cards, character name, class confirmation overlay; user decision 2026-11-27 — character creation is step 2 of registration because `RegistrationRequest` carries the class, so no separate `character-creation.md` exists at MVP), not this GDD directly.
 
 ## Acceptance Criteria
 

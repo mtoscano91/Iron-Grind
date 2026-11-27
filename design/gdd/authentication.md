@@ -308,7 +308,7 @@ Authentication has no visual effects or audio events. The gateway is invisible t
 
 **Registration error messages**: The server returns `RegistrationError` codes; the client maps each to a user-readable string: `UsernameTaken`, `UsernameTooShort/TooLong`, `UsernameInvalidChars`, `PasswordTooShort`, `PasswordTooLong`, `ClassInvalid`, `CharacterNameTaken`, `CharacterNameTooShort/TooLong`, `CharacterNameInvalidChars`, `CharacterNameMatchesUsername`, `ServerError`.
 
-> **📌 UX Flag — Authentication**: This system has UI requirements (login screen, registration screen). In Phase 4 (Pre-Production), run `/ux-design` to create UX specs for these screens before writing implementation epics. Stories that reference the login or registration UI should cite `design/ux/login-screen.md` and `design/ux/registration-screen.md`, not this GDD directly.
+> **📌 UX Flag — Authentication**: This system has UI requirements (login screen, registration screen). In Phase 4 (Pre-Production), run `/ux-design` to create UX specs for these screens before writing implementation epics. Stories that reference the login or registration UI should cite `design/ux/login-registration.md` (one flow spec for login, two-step registration and the connecting state; user decision 2026-11-27 — replaces the separate `login-screen.md` / `registration-screen.md` named here before), not this GDD directly.
 
 ## Acceptance Criteria
 
