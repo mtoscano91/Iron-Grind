@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-27 (Party button in Zone C, player card in Zone B, leader crown + XP-ineligible mark on party frames, Party button in Player Dead State — from `design/ux/party-panel.md` OQ-PP-6; earlier: Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -123,7 +123,7 @@ Safe area (after 8dp interior margin)
 
 *Note: skill buttons [SK1–SK4] are Combat UI (#28) scope. The bottom-right zone boundary is defined here for layout adjacency only.*
 
-*Note (2026-11-27): Zone C also holds the **bag button**, immediately left of the minimap (not drawn in the map above) — see "Bag Button" below.*
+*Note (2026-11-27): Zone C also holds the **bag button**, immediately left of the minimap, and the **Party button**, left of the bag button (neither drawn in the map above) — see "Bag Button" and "Party Button" below. Zone B also hosts the transient **player card** (see "Player Card" below).*
 
 ### Zone Definitions
 
@@ -131,7 +131,7 @@ Safe area (after 8dp interior margin)
 |------|-------|--------|---------|
 | **A** | Player Resource Cluster | Top-left, 8dp from safe area edges | Name + level badge, HP bar, MP bar, charge bar, XP bar, gold display |
 | **B** | Target / Buff Layer | Top-center, horizontally centered, 8dp from top safe area edge | Target frame (contextual); buff tray below or instead |
-| **C** | Status Column | Top-right, 8dp from top + right safe area edges | Minimap (top), bag button (left of the minimap, added 2026-11-27), party frames stacked below |
+| **C** | Status Column | Top-right, 8dp from top + right safe area edges | Minimap (top), bag button (left of the minimap, added 2026-11-27), Party button (left of the bag button, added 2026-11-27), party frames stacked below |
 | **D** | Party Chat Panel | Bottom-center, 8dp above bottom safe area edge | Chat history + input (party mode only); must not enter left-half joystick zone |
 | **E** | Right Action Zone | Bottom-right, 8dp from right + bottom safe area edges | Auto-attack toggle; Combat UI skill buttons adjacent |
 | **F** | Left Movement Zone | Bottom-left | Virtual joystick (finger-relative spawn, left 45% of screen / bottom 60% of height); auto-run toggle (fixed, bottom-left corner) |
@@ -142,7 +142,7 @@ Safe area (after 8dp interior margin)
 - Zone F (joystick) boundary: left half of the safe-area-inset screen width. Zone D (chat panel) left edge must be ≥ safe area midpoint.
 - Zone E right edge must stay within right 45% of screen.
 - Zone A must not overlap Zone B. If Zone A content extends rightward beyond the left-panel boundary, target frame re-positions downward (not implemented at MVP — parties of ≤4 make overlap unlikely at standard safe area widths).
-- Zone C auto-run toggle relocated out of Zone C to Zone E (CR-HUD-20). Zone C is minimap + party frames only.
+- Zone C auto-run toggle relocated out of Zone C to Zone E (CR-HUD-20). Zone C is minimap, bag button, Party button and party frames (buttons added 2026-11-27).
 
 ---
 
@@ -209,6 +209,26 @@ Anchor: top-right, top-aligned with the minimap, 8dp left of the minimap's left 
 
 ---
 
+### Party Button (Top-Right, Left of the Bag Button)
+
+*Added 2026-11-27 — `design/ux/party-panel.md` (OQ-PP-6).*
+
+Anchor: top-right, top-aligned with the minimap, 8dp left of the bag button's tap target.
+- Visual: 32×32dp people icon (art bible 7.3 iconography); tap target 44×44dp
+- Tap: opens the Party Panel (`design/ux/party-panel.md`) any time in the world — in or out of combat, alive or dead, solo or in a party. Party frame taps don't open it (they pick a friendly target, `skill-system.md`)
+- Placement proof, iPhone SE (667pt wide, no insets): tap target x 475–519dp; the bag button's starts at 527, the centred target frame ends at 423, the death panel (`death-overlay.md`) ends at 473.5. No overlap; the top-right column gets no taller (CR-HUD-22 proof unchanged)
+- Accessibility label: "Party" / "Party, {N} members"
+
+---
+
+### Player Card (Top-Center, Zone B, Transient)
+
+*Added 2026-11-27 — `design/ux/party-panel.md` (OQ-PP-6), Player Card pattern.*
+
+Tapping another player's character in the world shows a 220 × ~104dp card at the target-frame anchor: name, "Lv.{N}", an **Invite** button and ✕ ("In your party" and no button for party members). While shown it replaces the target frame (the target itself is unchanged) and draws above the buff tray. It closes on Invite, ✕, a tap elsewhere, 5 s with no touch, the player leaving relevance, or the local player's death; the target frame returns. Never shown while the local player is dead. Timing as the target frame. Full spec: `design/ux/party-panel.md`.
+
+---
+
 ### NPC Interaction Button (Right Thumb, Above Zone E)
 
 *Added 2026-11-27 — `design/ux/enhancement-screen.md` (OQ-ENHS-4).*
@@ -234,6 +254,12 @@ Anchor: top-right, left-aligned with minimap, 8dp below minimap bottom edge.
 - Stack height (4 frames): 4 × 46 + 3 × 8 = **208dp**
 - Hidden when `IsSoloParty = true`
 - Non-interactive (`PickingMode.Ignore` per element)
+- *Note 2026-11-27 (`design/ux/party-panel.md`):* `skill-system.md` uses a frame tap to pick the friendly target for `SingleFriendly` skills; the frames never open a screen (the Party button does)
+
+**Leader crown and XP mark** *(added 2026-11-27 — `design/ux/party-panel.md` OQ-PP-6, party-system.md Visual/Audio)*:
+- Leader: a 12dp crown icon at the top-right corner of the leader's pill, inside the pill
+- XP-ineligible (`xpEligible = false` on an Online member): name dims to 60% and a small struck "XP" icon (12dp) sits right of the name; the shape carries the meaning, not colour
+- Level stays in the Party Panel (no room in 96dp)
 
 **Per-frame internal layout:**
 - Left 8dp: role badge icon, 22×22dp, vertically centered
@@ -425,6 +451,7 @@ While the local player is dead:
 - Zone B holds the **death panel** (280 × 104 dp, top-center), since the target frame and buff tray are empty.
 - Target selection (taps on enemies or party frames) selects nothing.
 - The bag button is dimmed to 50% and shakes when tapped; the Inventory doesn't open.
+- The Party button stays enabled: the Party Panel opens while dead (`design/ux/party-panel.md`, added 2026-11-27).
 - Auto-run is switched off at death and the toggle is dimmed.
 - The joystick doesn't spawn.
 - Skills, auto-attack and potions are disabled and shake when tapped (Combat UI).
@@ -532,6 +559,8 @@ All interactive HUD elements satisfy 44×44dp (Apple HIG minimum) and 52×52dp f
 | Buff tray scroll arrows | 24×24dp visual | 44×44dp | ✓ |
 | Minimap tap | 80×80dp | 80×80dp | ✓ |
 | Bag button (added 2026-11-27) | 32×32dp visual | 44×44dp | ✓ |
+| Party button (added 2026-11-27) | 32×32dp visual | 44×44dp | ✓ |
+| Player card Invite / ✕ (added 2026-11-27) | 44dp tall | ≥ 44×44dp | ✓ |
 | Chat send button | 32×32dp visual | 44×44dp | ✓ |
 
 ### Font Size Minimums (Art Bible §7.2)

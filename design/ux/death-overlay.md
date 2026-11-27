@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean `/ux-review` 2026-11-27: APPROVED, 0 blocking + 3 advisory — applied). Implementation gated on OQ-DO-2 and OQ-DO-3
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27
+> **Last Updated**: 2026-11-27 (after approval: Party button row in the HUD-while-dead table and OQ-DO-9 note, from `design/ux/party-panel.md` — cross-reference only, no design change)
 > **Journey Phase(s)**: Any in-world phase (grinding, party combat); no player journey map exists — context taken from `design/gdd/death-and-respawn.md` Player Fantasy
 > **Template**: UX Spec
 > **GDD Source**: design/gdd/death-and-respawn.md (Approved) — UI Requirements, Visual/Audio Events 1–4, CR-DR-15/16/17, EC-DR-1, EC-DR-9
@@ -65,6 +65,7 @@ The **Ghost-death card** is a separate one-time card over the HUD in town. It us
 | Target frame | Cleared | hud.md CR-HUD-19 |
 | Target selection (taps on enemies or party frames) | Selects nothing, so the target frame can't return to Zone B on top of the death panel | This spec; combat is prohibited anyway (CR-DR-3) |
 | **Bag button (Zone C)** | **Dimmed to 50% and does nothing.** The "FULL" badge stays readable | **User decision 2026-11-27.** Amends CR-DR-15 (see below) |
+| **Party button (Zone C)** | **Enabled**: the Party Panel opens while dead | `design/ux/party-panel.md` (added 2026-11-27); CR-DR-15 keeps party actions open |
 | Party frames, minimap, Zone A bars | Visible and live. Own HP bar at 0 | CR-DR-15 |
 | Party chat (Zone D) | **Fully usable**: read, compose, send | CR-DR-15; Purpose commitment 4 |
 
@@ -407,6 +408,6 @@ Standard tier (`design/accessibility-requirements.md`).
 | **OQ-DO-4** | Writer pass on all strings (panel, VoiceOver, card) | writer | No (working copy ships if needed) |
 | **OQ-DO-5** | Pattern library: add **Status Countdown Panel** (non-interactive panel, server-ended countdown, gap text) and **Over-HUD Notice Card** (the one-time modal card over the HUD; it formalizes the enhancement Late / missed-result cards and this ghost-death card, with the "wait for HUD top + town, oldest first" rule) | ux-designer | **Applied 2026-11-27** (`enhancement-screen.md` card rule now names the ghost-death card) |
 | **OQ-DO-6** | **`hud.md` amendment** (ask before applying): a "while dead" section listing Zone B occupied by the death panel, the bag button dimmed and shaking, target selection blocked, auto-run switched off at death, and the joystick not spawning | ux-designer | **Applied 2026-11-27** (hud.md "Player Dead State") |
-| **OQ-DO-9** | The Party Invite Banner spec (not yet written) must keep accept / decline usable while dead (CR-DR-15) and stay clear of Zone B, where the death panel sits | ux-designer (Party Panel + Invite Banner spec) | No |
+| **OQ-DO-9** | The Party Invite Banner spec (`design/ux/invite-banner.md`, not yet written) must keep accept / decline usable while dead (CR-DR-15) and stay clear of Zone B, where the death panel sits. *(2026-11-27: `party-panel.md` covers the Party Panel while dead; this item now belongs to the invite banner spec, `party-panel.md` OQ-PP-13)* | ux-designer (Invite Banner spec) | No |
 | **OQ-DO-7** | Post-MVP: "Defeated by {Mob} Lv.{N}". Needs a killer field on `DeathStateEntered` | game-designer + network-programmer | No, post-MVP |
 | **OQ-DO-8** | Flash audit: add the respawn fade to the photosensitivity audit list (`accessibility-requirements.md` names "death/respawn screen flash") | accessibility-specialist | No |

@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (Death Overlay, from `design/ux/death-overlay.md`: Status Countdown Panel and Over-HUD Notice Card added. Earlier: NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (Party Panel, from `design/ux/party-panel.md`: Party Member Row and Player Card added; Party Frame entry corrected (96 × 46 dp, cap 4, taps = friendly targeting, leader crown + XP-ineligible mark); Status Countdown Panel inline header variant. Earlier: Death Overlay, from `design/ux/death-overlay.md`: Status Countdown Panel and Over-HUD Notice Card added. Earlier: NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -60,10 +60,12 @@ and update this document simultaneously with any implementation change.
 | Skill Slot | Combat UI | Tap-to-activate ability slot with cooldown arc overlay and long-press binding | Combat UI | Draft |
 | Cooldown Arc | Combat UI | Radial arc + countdown number that depletes over a skill's cooldown duration | Combat UI | Draft |
 | Long-Press Context Menu | Gesture | Hold ≥ 500ms to open a bottom-anchored option sheet; drag cancels | Combat UI (skill binding) | Draft |
-| Toast Notification | Feedback | Non-blocking temporary message that auto-dismisses after a fixed duration | Combat UI, HUD (loot), Inventory | Draft |
+| Toast Notification | Feedback | Non-blocking temporary message that auto-dismisses after a fixed duration | Combat UI, HUD (loot), Inventory, Party Panel | Draft |
 | Shake Feedback | Feedback | Brief horizontal oscillation applied to a UI element to signal a rejected or blocked action | Combat UI (skill rejection) | Draft |
 | Status Effect Icon | Data Display | Small icon displaying an active buff or debuff with optional stack count; tray scrolls when count exceeds max visible | HUD | Draft |
-| Party Frame | Data Display | Compact panel showing one party member's name, role, HP fill, and status | HUD | Draft |
+| Party Frame | Data Display | Compact pill showing one party member's role, name, HP fill, status, leader crown and XP-ineligible mark; tap = friendly target | HUD | Draft |
+| Party Member Row | Data Display | Two-line roster row: role, name, level, crown, then HP bar or status words, plus an XP-ineligible mark; display only | Party Panel | Draft |
+| Player Card | Input | Small card in the target-frame slot after tapping another player in the world: name, level, one action (Invite) | HUD (Party Panel spec) | Draft |
 | Target Frame | Data Display | Enemy name + level + HP bar shown while a hostile target is selected; tap anywhere on frame to dismiss | HUD | Draft |
 | Loot Countdown Notification | Feedback | Item assignment toast with a shrinking pie-timer indicating pickup expiry | HUD | Draft |
 | Context-Adaptive Overlay | Feedback | A panel background that dims during active gameplay and restores on new content or tap | HUD (chat panel) | Draft |
@@ -72,14 +74,14 @@ and update this document simultaneously with any implementation change.
 | Scrollable Item List | Layout | Vertically scrollable list with optional section headers | NPC Shop | Draft |
 | Item Row | Data Display | Single row in a list or grid showing item icon, name, and a numeric value (price or sell value) | NPC Shop (Inventory uses Item Slot instead) | Draft |
 | Quantity Selector | Input | Integer stepper (− / value / +) with live total preview, hold-to-repeat, optional "1 / All" shortcuts | NPC Shop, Inventory (discard) | Draft |
-| Confirm Button with Spinner | Input | CTA button that disables and shows a spinner immediately on tap, re-enables only on server response | NPC Shop, Enhancement, Login, Inventory | Draft |
+| Confirm Button with Spinner | Input | CTA button that disables and shows a spinner immediately on tap, re-enables only on server response | NPC Shop, Enhancement, Login, Inventory, Party Panel | Draft |
 | Locked Item State | Data Display | Greyed-out item slot with a lock icon — visible but non-interactive; communicates deliberate protection | NPC Shop (Sell tab), Inventory | Draft |
-| Destructive Confirmation Overlay | Modal | Full-screen blocking overlay requiring explicit secondary confirm before an irreversible server action | NPC Shop (scroll purchase), Enhancement, Login (class), Inventory (discard, merge) | Draft |
+| Destructive Confirmation Overlay | Modal | Full-screen blocking overlay requiring explicit secondary confirm before an irreversible server action | NPC Shop (scroll purchase), Enhancement, Login (class), Inventory (discard, merge), Party Panel (Leave, Disband) | Draft |
 | Risk Warning Badge | Feedback | Colored border + warning icon applied to a UI element when a high-risk outcome probability exceeds a threshold | Enhancement | Draft |
 | Outcome Animation | Feedback | Distinct VFX + label sequence communicating a binary irreversible outcome (success burst vs. destruction crack) | Enhancement | Draft |
 | Persistent Chat Panel | Layout | Always-visible scrollable message history with passive read surface and dedicated compose trigger | Party Chat | Draft |
 | Compose Button | Input | Dedicated 44pt button at the edge of the chat panel that opens the keyboard; the panel itself does not open the keyboard on tap | Party Chat | Draft |
-| Input Field with Validation | Input | Text input that enforces byte/codepoint limits; send action disabled when field is empty or limit exceeded | Party Chat | Draft |
+| Input Field with Validation | Input | Text input that enforces byte/codepoint limits; send action disabled when field is empty or limit exceeded | Party Chat, Party Panel (name) | Draft |
 | Character Counter | Feedback | Live X/N counter inside or below an input field; turns red when the limit is reached or exceeded | Party Chat | Draft |
 | Keyboard-Slide Layout Shift | Layout | Panel or screen region that animates upward in sync with the iOS soft keyboard animation when the keyboard raises | Party Chat | Draft |
 | Password Field | Input | Masked input with a 44pt show/hide toggle; never trimmed, logged or stored | Login / Registration | Draft |
@@ -91,7 +93,7 @@ and update this document simultaneously with any implementation change.
 | Stat Delta Row | Data Display | One stat: value plus ▲ / ▼ / = signed change against a reference item; inline before → after variant | Inventory (item card), Enhancement (gains line) | Draft |
 | First-Use Rules Card | Modal | One-time card before a screen stating a rule the player must know before acting; "I understand"; never shown again for that character | Enhancement | Draft |
 | Target-Pick Banner | Input | Temporary mode strip ("Tap a slot to …" + Cancel): the next tap on a target completes the action | Inventory (Move) | Draft |
-| Status Countdown Panel | Feedback | Non-interactive panel with a server-ended countdown; shows a gap text instead of 0 until the server confirms | Death Overlay | Draft |
+| Status Countdown Panel | Feedback | Non-interactive panel with a server-ended countdown; shows a gap text instead of 0 until the server confirms; inline header variant | Death Overlay, Party Panel (inline) | Draft |
 | Over-HUD Notice Card | Modal | One-time card over the HUD for something that happened off-screen; OK; waits for HUD top + town; queued oldest first | Enhancement (Late / missed result), Death Overlay (ghost death) | Draft |
 
 ---
@@ -398,17 +400,19 @@ exceeds the tray's visible capacity (6), scroll arrows appear.
 **Used In**: HUD (right edge, up to 4 members)
 **Status**: Draft
 
-**Description**: A compact panel showing one party member's name, role icon, HP fill
-bar, and member status (online, offline, dead). Frames are stacked vertically. The
-full panel is hidden when `IsSoloParty = true`.
+**Description**: A compact pill showing one party member's role icon, name, HP fill
+bar, and member status. Frames are stacked vertically. The whole stack is hidden when
+`IsSoloParty = true`. *(Corrected 2026-11-27 from `design/ux/party-panel.md` to match `hud.md` and `skill-system.md`.)*
 
 **Specification**:
-- **Frame dimensions**: full width ≈ 120dp; height ≈ 48dp per member
-- **Contents**: role icon (16×16dp), member name (truncated at 80dp), HP bar (Resource Bar pattern, scaled), MemberStatus indicator
-- **MemberStatus states**: Online (neutral), Offline (grey overlay), Dead (skull icon overlay), Out-of-range (faded)
-- **Non-interactive**: entire frame is display-only (PickingMode.Ignore). No tap-to-target from party frame in MVP.
-- **Update trigger**: `PartyMemberStatusChanged` events from server
-- **Max count**: 4 frames (party cap is 5; player's own frame is in the resource cluster)
+- **Frame dimensions**: 96 × 46dp pill, 8dp gaps (`hud.md` Party Frames — the authority for size and position)
+- **Contents**: role icon (22×22dp), member name (11sp), HP bar 80 × 8dp (Resource Bar pattern, scaled), MemberStatus indicator
+- **Leader crown**: 12dp crown at the top-right of the leader's pill (party-system.md CR-PS-8)
+- **XP-ineligible mark**: when `xpEligible = false` on an Online member, the name dims and a small struck "XP" icon shows (shape, not colour alone)
+- **MemberStatus states** (`hud.md` table): Online (fill), Dead (fill 0, skull overlay), Ghost (frozen fill, dotted border), OutOfZone (fill 0, "OUT" badge)
+- **Tap**: picks the member as the friendly target for `SingleFriendly` skills (`skill-system.md`); never opens a screen. The Party Panel opens from the HUD Party button
+- **Update trigger**: `PartyStateUpdate` (status, leader, eligibility) and `PartyMemberHealthUpdate` (HP)
+- **Max count**: 4 frames (`MAX_PARTY_SIZE = 4`). Level, the Away timer and full status words live in the Party Panel (Party Member Row), not on the frame
 
 **Accessibility**:
 - HP bar uses numeric value (Resource Bar pattern applies)
@@ -1182,7 +1186,7 @@ dismisses.
 ### Status Countdown Panel
 
 **Category**: Feedback
-**Used In**: Death Overlay (`design/ux/death-overlay.md`)
+**Used In**: Death Overlay (`design/ux/death-overlay.md`), Party Panel header (inline variant, `design/ux/party-panel.md`)
 **Status**: Draft
 
 **Description**: A small, non-interactive panel that counts down to an event the server ends, not the client. It tells the player what state they are in and how long it lasts, without asking them to do anything.
@@ -1195,6 +1199,7 @@ dismisses.
 - Numbers change instantly (no tick animation, no sound); tabular digits
 - Absorbs taps on itself with no action, so stray taps don't fall through
 - Enter: fade 180 ms ease-out, no slide; exit: 100 ms linear fade
+- **Inline variant** (added 2026-11-27, `design/ux/party-panel.md`): one line inside another screen's header ("Defeated · Respawning in {N} s" / "Defeated · Respawning…"), same clock, grace and gap rules as the panel it mirrors; no own enter/exit animation, no tap absorption (it sits in a header)
 
 **Accessibility**:
 - Announce once on entry (state + seconds) and once on exit; no per-tick announcements; the countdown label can be focused to read the current value
@@ -1228,6 +1233,56 @@ dismisses.
 **When to Use**: The player missed an outcome that matters to them and would otherwise be confused later.
 
 **When NOT to Use**: Live feedback the player can see as it happens (use Toast Notification or the screen's own result state); rules before a first action (use First-Use Rules Card).
+
+---
+
+### Party Member Row
+
+**Category**: Data Display
+**Used In**: Party Panel (`design/ux/party-panel.md`)
+**Status**: Draft
+
+**Description**: One member in a full party roster: everything the HUD Party Frame has no room for, in words.
+
+**Specification**:
+- Height 56dp (72dp when line 2 wraps); rows in join order, 4dp apart; the local player's row says "(you)"
+- Line 1: role badge 22dp, name 14sp, leader crown, "Lv.{N}"
+- Line 2: HP bar 120 × 8dp for Online and Dead (empty) members; for others the status in words: "Away m:ss" (Ghost, client estimate, never "0:00"), "In another zone", "Dead"
+- Right side of line 2: "No XP · level range" when `xpEligible = false` on an Online member; wraps under the status when it doesn't fit
+- Display only at MVP (no row actions); updates instantly, no animation except the join fade (180 ms) and leave fade (100 ms)
+
+**Accessibility**:
+- One label per row: "{name}, leader, {role}, level {N}, health {P} percent" / "…, away, about {M} minutes left" / "…, no XP, outside level range"
+- Status, leadership and eligibility are words or labelled icons, never colour alone
+
+**When to Use**: A roster screen where the player needs the full state of each member.
+
+**When NOT to Use**: Always-on HUD display (use Party Frame).
+
+---
+
+### Player Card
+
+**Category**: Input
+**Used In**: HUD, Zone B (`design/ux/party-panel.md`)
+**Status**: Draft
+
+**Description**: A small card that appears after the player taps another player's character in the world, offering the one social action available on that player.
+
+**Specification**:
+- 220 × ~104dp, at the target-frame anchor (Zone B); replaces the target frame while shown, without changing the target
+- Line 1: name (14sp Bold) + ✕ (44dp); line 2: "Lv.{N}"; then one 44dp action button ("Invite")
+- Variants: the player is in your party → "In your party", no button; your party is full → button disabled with "Your party is full."
+- Closes on: the action, ✕, a tap anywhere else (that tap also does its normal job), 5 s with no touch, the player leaving relevance, or the local player's death. Never shown while the local player is dead
+- Animation: the target frame's timing (100 ms slide-down 12dp + fade in; 80 ms fade out); fade only under Reduce Motion
+- The action's answer comes back as a Toast; the card doesn't wait for it
+
+**Accessibility**:
+- Label "{name}, level {N}"; the button "Invite {name} to your party"
+
+**When to Use**: A single, immediate action on another player found in the world.
+
+**When NOT to Use**: Several actions or anything destructive (use a sheet or Destructive Confirmation Overlay); enemies (use Target Frame).
 
 ---
 

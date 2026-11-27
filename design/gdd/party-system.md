@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review 2026-05-17) — amended 2026-05-29 (MemberStatus.Dead added for Death & Respawn integration); amended 2026-06-19 (PartyMemberSlot data type + GetPartyMembersWithStatus added for Party Chat)
 > **Author**: Manuel Toscano + agents
-> **Last Updated**: 2026-11-19 (Party System Story 010: `PartyMemberHealthUpdate` MP threshold, first send, full / zero edges); 2026-11-19 (Party System Story 009: AC-PS-21 leader transfer measured from the Ghost transition, after the CR-PS-11 grace); 2026-11-19 (Party System Story 006: `PartyMemberStatusChanged` has no wire schema — status rides in `PartyStateUpdate`; AC-PS-26 "zero `PartyMemberStatusChanged`" = no `PartyStateUpdate` showing that member Ghost); 2026-11-19 (Party System Story 004: "Disconnected" = Ghost note under CR-PS-5); 2026-11-18 (Party System Story 001 readiness: F-PS-1 midpoint example corrected to banker's rounding + float result 4; `MAX_PARTY_SIZE` safe range [2, 4] because the wire schema is fixed at 4 slots)
+> **Last Updated**: 2026-11-27 (`design/ux/party-panel.md` OQ-PP-10: CR-PS-4 entry 1 is a player card, not a context menu; UI Requirements notes — panel vs HUD frame split, Ghost countdown in the panel (client estimate), solo rule, UX flag; Visual/Audio frame row: level panel-only); 2026-11-19 (Party System Story 010: `PartyMemberHealthUpdate` MP threshold, first send, full / zero edges); 2026-11-19 (Party System Story 009: AC-PS-21 leader transfer measured from the Ghost transition, after the CR-PS-11 grace); 2026-11-19 (Party System Story 006: `PartyMemberStatusChanged` has no wire schema — status rides in `PartyStateUpdate`; AC-PS-26 "zero `PartyMemberStatusChanged`" = no `PartyStateUpdate` showing that member Ghost); 2026-11-19 (Party System Story 004: "Disconnected" = Ghost note under CR-PS-5); 2026-11-18 (Party System Story 001 readiness: F-PS-1 midpoint example corrected to banker's rounding + float result 4; `MAX_PARTY_SIZE` safe range [2, 4] because the wire schema is fixed at 4 slots)
 > **Implements Pillar**: Social Gravity (primary) — Earned Power (supporting)
 
 ## Overview
@@ -37,8 +37,8 @@ A player may only join a party if their current level is within ±5 of the party
 
 **CR-PS-4 — Party Formation (Invite Flow)**
 Two entry points:
-1. **Proximity tap-target**: Player taps another character in the game world → context menu → "Party Invite" → sends `PartyInviteRequest`.
-2. **Character search**: From the party panel, enter a character name → "Invite."
+1. **Proximity tap-target**: Player taps another character in the game world → ~~context menu → "Party Invite"~~ a player card (name, level, **Invite**) → sends `PartyInviteRequest`. *(Amended 2026-11-27, `design/ux/party-panel.md`: one-tap card instead of a menu.)*
+2. **Character search**: From the party panel, enter a character name → "Invite." *(Note 2026-11-27, `design/ux/party-panel.md` Gap B / OQ-PP-2: needs a by-name request — `PartyInviteRequest` carries only a `CharacterID`; proposed `PartyInviteByNameRequest`, same zone instance only, pending a wire amendment.)*
 
 Level range (CR-PS-3) is enforced server-side. Recipients see a push-style banner (inviter name, level, Accept/Decline). Banner expires after 60 seconds — treated as Decline. Server re-sends `PartyInviteReceived` once after 5 seconds if no `PartyInviteResponse` is received (mobile packet-loss mitigation, 1 retry only). One pending invite per recipient at a time; additional invites queue. Invites are delivered regardless of the recipient's combat state — client UX governs display mode.
 
@@ -267,7 +267,7 @@ The Party System has no standalone VFX. Visual and audio requirements are fulfil
 
 | Event | Required Signal | Notes |
 |-------|----------------|-------|
-| Member joins party | `PartyStateUpdate` → HUD adds member frame | Frame: name, level, HP bar, ArchetypeRole badge, leader crown if LeaderIndex |
+| Member joins party | `PartyStateUpdate` → HUD adds member frame | Frame: name, ~~level,~~ HP bar, ArchetypeRole badge, leader crown if LeaderIndex. *(2026-11-27, `design/ux/party-panel.md` OQ-PP-10: level shows in the Party Panel only — no room on the 96dp HUD frame. Name and class are not on the wire yet: OQ-PP-1.)* |
 | Member disconnects / Ghost | `PartyMemberStatusChanged (Ghost)` — client-side event raised from the slot status in `PartyStateUpdate`; no separate wire message (Party System Story 006, 2026-11-19) | HUD grays out member frame; Ghost indicator shown. Suppressed during 5s reconnect grace (CR-PS-11). |
 | Member dies | `PartyStateUpdate` with `MemberStatus.Dead` | HUD shows HP=0 on member frame; `PartyMemberHealthUpdate` continues with HP=0 (EC-RFR-2). Visual treatment (greyscale frame or skull badge) defined in `death-and-respawn.md` Visual/Audio requirements. |
 | Leader transfer | `PartyStateUpdate` with new LeaderIndex | HUD moves leader crown to new leader frame |
@@ -280,13 +280,15 @@ The Party System has no standalone VFX. Visual and audio requirements are fulfil
 
 Party UI has two surfaces: the **persistent party panel** (visible in HUD during play) and the **invite banner** (transient, push-style).
 
+*(Note 2026-11-27, `design/ux/party-panel.md`: the "persistent party panel" below is split in two. The **HUD party frames** (`design/ux/hud.md`) are the always-on display: role, name, HP, status, leader crown, XP-ineligible mark. The **Party Panel** is a full screen opened from a HUD Party button: the full roster with level, status in words, the Ghost countdown, the XP share, invite by name, Leave and Disband.)*
+
 **Party panel (persistent):**
 - Displays up to 4 member frames in join order
-- Each frame: character name, level, HP bar (updated via `PartyMemberHealthUpdate`), ArchetypeRole badge, leader crown at LeaderIndex
-- Ghost/disconnected frames: grayed out with reconnect TTL countdown
+- Each frame: character name, level, HP bar (updated via `PartyMemberHealthUpdate`), ArchetypeRole badge, leader crown at LeaderIndex *(2026-11-27: level in the Party Panel only)*
+- Ghost/disconnected frames: grayed out with reconnect TTL countdown *(2026-11-27: the countdown shows in the Party Panel as "Away m:ss", a client estimate from the time the Ghost status arrived; no expiry time is sent. The HUD frame shows the Ghost style only)*
 - Out-of-zone frames: distinct out-of-zone indicator (different from Ghost)
 - XP-ineligible members (outside ±5 of leader level): visual indicator showing bonus deduction does not apply
-- Panel collapses to minimal display (names + HP bars only) during solo play
+- ~~Panel collapses to minimal display (names + HP bars only) during solo play~~ *(2026-11-27: replaced by the `hud.md` rule — the HUD frames are hidden when solo; the Party Panel still opens from the Party button and shows the solo state)*
 - All elements must be reachable with thumbs in landscape hold (per `technical-preferences.md`)
 
 **Invite banner (transient):**
@@ -296,7 +298,7 @@ Party UI has two surfaces: the **persistent party panel** (visible in HUD during
 - Must render above all other UI layers including combat HUD
 - Dismiss by explicit Accept/Decline or timeout only — tapping outside the banner is a no-op
 
-📌 **UX Flag — Party System**: This system has UI requirements. Run `/ux-design` to create a UX spec for the party panel and invite banner before writing implementation epics. Stories referencing party UI should cite `design/ux/party-panel.md` and `design/ux/invite-banner.md`, not this GDD directly.
+📌 **UX Flag — Party System**: This system has UI requirements. Run `/ux-design` to create a UX spec for the party panel and invite banner before writing implementation epics. Stories referencing party UI should cite `design/ux/party-panel.md` and `design/ux/invite-banner.md`, not this GDD directly. *(2026-11-27: `design/ux/party-panel.md` written, In Review; `design/ux/invite-banner.md` not yet written.)*
 
 ## Acceptance Criteria
 
