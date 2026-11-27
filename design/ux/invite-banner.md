@@ -1,6 +1,6 @@
 # UX Spec: Party Invite Banner
 
-> **Status**: In Review (all sections written 2026-11-27; next: `/ux-review`). Implementation gated on OQ-IB-9 (and OQ-IB-1 for the class icon)
+> **Status**: In Review (`/ux-review` 2026-11-27: NEEDS REVISION, 1 blocking + 4 advisory, all fixed; next: lean `/ux-review`). Implementation gated on OQ-IB-9 (and OQ-IB-1 for the class icon)
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Grinding; no player journey map exists — context taken from `design/gdd/party-system.md` Player Fantasy
@@ -71,8 +71,8 @@ The banner is not a screen and isn't on the screen stack. It lives on its own **
 
 | Entry Source | Trigger | Player carries this context |
 |---|---|---|
-| Server | `PartyInviteReceived`: a new `inviterCharacterId`, with an expiry tick still in the future | Whatever they were doing: world, menu, dead. Nothing is paused |
-| Server, a repeat | The same `PartyInviteReceived` again (the 5 s re-send, CR-PS-4) | Ignored: the banner is already showing that inviter (dedupe by `inviterCharacterId`). The banner and its timer don't restart |
+| Server | `PartyInviteReceived` that isn't a repeat of the banner on screen, with an expiry tick still in the future | Whatever they were doing: world, menu, dead. Nothing is paused |
+| Server, a repeat | The same `PartyInviteReceived` again (the 5 s re-send, CR-PS-4): same `inviterCharacterId` **and** same `inviteExpiryTick` as the banner on screen | Ignored. The banner and its timer don't restart. A message from the same inviter with a **different** expiry tick is a new invite (the old one expired on the server and the inviter invited again): the timer restarts from the new tick *(review fix 2026-11-27)* |
 | Server, the next invite | `PartyInviteReceived` from a *different* inviter after the previous banner closed | A fresh banner (Player Context #6) |
 
 | Exit Destination | Trigger | Notes |
@@ -114,6 +114,7 @@ The banner is one 280 × 106 dp panel, centered horizontally inside the Safe Are
 | **HUD, alive** | Top-center slot, y 8–114, x 193.5–473.5 | The target frame, buff tray or player card slide down to start at y 122 (8 dp below the banner) while it shows, and return when it closes |
 | **HUD, dead** | Directly **below** the death panel: y 120–226 | Nothing; the death panel stays on top (`death-overlay.md` OQ-DO-9) |
 | **On a pushed screen** (Inventory, Shop, Enhancement, Party Panel), alive or dead | Top-center, y 8–114 | Nothing. The banner covers the top-middle of the screen while it shows; the screen's ✕ (top-right) stays clear. The screens are opaque, so the HUD's death panel isn't visible there |
+| **Over a modal card** (Destructive Confirmation Overlay, Enhancement outcome cards, Blocking Progress Overlay, First-Use Rules Card) | Top-center, y 8–114, above the backdrop | Nothing; the card doesn't move. The banner may cover the top of a centered card (its title or summary) while it shows. Accepted: the card's buttons sit at its bottom and stay clear, and one tap on Decline clears the banner *(review fix 2026-11-27)* |
 
 **Fit checks (SE):**
 - Width: it sits between the player's bars (ending at x 184) and the Party button (starting at x 475), the same footprint as the death panel.
@@ -186,21 +187,24 @@ Accept failed:
 |---|---|---|
 | **Shown** (default) | `PartyInviteReceived` from a new inviter, with time left ≥ 1 s | The banner appears (Transitions); Zone B content slides down. The timer counts down to the expiry tick in real time |
 | **Arrived too late** | Expiry already passed or < 1 s left (for example, delivered as the app returned from background) | Nothing shows; no response is sent |
-| **Repeat** | The same `inviterCharacterId` again (the 5 s re-send) | Nothing changes |
+| **Repeat** | The same `inviterCharacterId` and the same `inviteExpiryTick` again (the 5 s re-send) | Nothing changes |
+| **Re-invited** | The same `inviterCharacterId` with a different `inviteExpiryTick` while the banner shows (the old invite expired on the server a moment before the local timer reached 0, and the inviter invited again) | The timer and bar restart from the new expiry tick; no sound, no animation *(review fix 2026-11-27)* |
 | **Last 10 s** | Time left ≤ 10 s | The time bar turns Warning amber. The digits already show the time, so color isn't the only signal. No sound |
 | **Joining** | Accept tapped | Accept shows a spinner and "Joining…"; Decline is disabled; the timer stops and hides (the answer decides now) |
 | **Joined** | `PartyStateUpdate` showing a real party that contains you | The banner fades out. The HUD party frames appear and the join sound plays (HUD). If the Party Panel is open, it shows the new party (`party-panel.md`) |
 | **Join failed** | `PartyInviteResult` for this invite while Joining | The failure line (texts below) and ✕. Closes after 5 s or on ✕ |
 | **No answer** | Joining, with nothing within 10 s | Failure line: "Couldn't join. The invite may have ended." |
 | **Expired** | Timer reaches 0 | Both buttons disable at 0 and the banner fades out. No message, no response sent (the server expires it) |
-| **Replaced** | `PartyInviteReceived` from a *different* inviter while a banner is shown | The old inviter vanished and the server promoted the next queued invite without telling this player (`PartyInviteService.CancelFor`), so the old invite is over. The old banner crossfades to the new one. While Joining or showing a failure, the new banner waits until that one closes |
+| **Replaced** | `PartyInviteReceived` from a *different* inviter while a banner is shown | The old inviter vanished and the server promoted the next queued invite without telling this player (`PartyInviteService.CancelFor`), so the old invite is over. The old banner crossfades to the new one. **While Joining:** the Accept can't have worked (after a successful join the server fails the next queued invite with `AlreadyInParty` and never delivers it), so Joining ends at once and the banner crossfades to the new one; no failure line *(review fix 2026-11-27)*. While showing a failure line, the new banner waits until that one closes |
 | **Next invite** | A queued invite is delivered after this banner closed | A fresh banner after a 300 ms gap, so it reads as a new invite, not the same one |
 | **Death while shown** | Local death | The banner moves below the death panel (180 ms slide); its timer and buttons keep working (CR-DR-15) |
 | **Respawn while shown** | The death panel leaves | The banner moves back up to the top slot (180 ms slide) |
 | **Screen opened or closed underneath** | A screen pushes or pops | The banner jumps to that context's position (Layout), with no animation |
 | **Closed by the session** | Zone change, transport lost, session ended | Closes at once; no message |
 
-**Join-failure texts** ({Name} = the inviter's name from the banner). A `PartyInviteResult` reaches the invited player only as an answer to their Accept. The Party Panel routes a `PartyFull` that matches none of its own pending invites here (`party-panel.md`).
+**Join-failure texts** ({Name} = the inviter's name from the banner). A `PartyInviteResult` reaches the invited player only as an answer to their Accept (`PartyInviteService.HandleResponse`), with one of five codes: `PartyFull`, `LevelRange`, `AlreadyInParty`, `TargetNotFound` or `Expired`.
+
+**Routing rule** *(review fix 2026-11-27)*: the same player can also have their own invites waiting on the Party Panel, whose answers use the same message. So the client checks the banner first: while the banner is Joining, a `PartyInviteResult` with one of those five codes and an id equal to the banner's `inviterCharacterId` belongs to the banner. Only results the banner doesn't take go on to the panel's answer pairing (`party-panel.md` "Matching answers to names").
 
 | `PartyInviteResult` | Text |
 |---|---|
@@ -270,11 +274,11 @@ Art bible 7.4. Durations are UI tuning values. The Reduce Motion column applies 
 
 | Data | Source | Read / Write | Notes |
 |---|---|---|---|
-| Invite id | `PartyInviteReceived.inviterCharacterId` (R-OD 0xE173) | Read | Dedupes the 5 s re-send; echoed in the response; matches `PartyInviteResult` answers |
+| Invite id | `PartyInviteReceived.inviterCharacterId` (R-OD 0xE173), with `inviteExpiryTick` | Read | The pair (inviter, expiry tick) dedupes the 5 s re-send; the inviter id is echoed in the response and matches `PartyInviteResult` answers (Routing rule, States) |
 | Inviter name, level | `PartyInviteReceived.inviterName` (≤ 24 UTF-8 bytes) / `.inviterLevel` | Read | |
 | Inviter class icon | **Gap A: a new `byte inviterClassType`** in `PartyInviteReceived` → `IClassRegistry.GetClass(classType)` → icon | Read | Not on the wire today (the same gap as `party-panel.md` Gap A). The body becomes 16–40 bytes |
-| Time left | At receipt: `(inviteExpiryTick − that message's envelope ServerTickNumber) / TICK_RATE_HZ`, then counted down locally in real time | Read | No new clock: `ClientZoneSession` already reads the envelope tick. The real-time countdown survives the app being backgrounded |
-| Join result | `PartyStateUpdate` (joined) or `PartyInviteResult` (failure; sent to the invited player only as an answer to Accept) | Read | Via the shared client party state (`party-panel.md` OQ-PP-4), which also holds the current invite |
+| Time left | At receipt: `(inviteExpiryTick − newest server tick) / TICK_RATE_HZ`, where the newest server tick is the latest envelope `ServerTickNumber` the client has seen after processing that frame's messages, not the invite message's own tick. Then counted down locally on a wall clock that keeps running while the app is suspended | Read | No new clock: `ClientZoneSession` already keeps the last envelope tick. Using the newest tick matters when messages were held in the socket buffer while the app was suspended: the invite's own tick is old, so it would show a full 60 s for an invite that has already expired *(review fix 2026-11-27)*. On resume, time left is recomputed the same way once fresh messages arrive |
+| Join result | `PartyStateUpdate` (joined) or `PartyInviteResult` (failure; sent to the invited player only as an answer to Accept, taken by the banner first per the Routing rule) | Read | Via the shared client party state (`party-panel.md` OQ-PP-4), which also holds the current invite |
 | Position | The client death state (`death-overlay.md` OQ-DO-3) and the screen stack | Read | Which layout context applies |
 | Answer | `PartyInviteResponse` (R-OD 0xE174) | Write (server request) | The UI owns no party state |
 
@@ -336,16 +340,20 @@ Standard tier (`design/accessibility-requirements.md`).
   - Accept → spinner and "Joining…" → the banner closes, the HUD party frames appear, and the join sound plays once.
   - With the Party Panel open, the panel shows the new party.
 - [ ] **AC-IB-06 (decline)**: Decline closes the banner at once. The network log shows `PartyInviteResponse(accepted = false)`, and the inviter sees "{name} declined your invite."
-- [ ] **AC-IB-07 (repeat)**: A second `PartyInviteReceived` from the same inviter changes nothing: the timer doesn't restart and no second sound plays.
+- [ ] **AC-IB-07 (repeat)**:
+  - A second, identical `PartyInviteReceived` (same inviter, same expiry tick) changes nothing: the timer doesn't restart and no second sound plays.
+  - A `PartyInviteReceived` from the same inviter with a later expiry tick, injected while the banner shows, restarts the timer from the new tick, with no sound.
 - [ ] **AC-IB-08 (expiry)**:
   - At 0 s both buttons disable and the banner fades out, with no message and no response sent (network log).
   - An invite arriving with < 1 s left shows nothing.
 - [ ] **AC-IB-09 (join failures)**:
   - After Accept, each injected `PartyInviteResult` code shows its exact text from the States table; the failure closes after 5 s or on ✕.
   - With the answer withheld, "Couldn't join. The invite may have ended." appears after 10 s.
+  - With the player's own invite to Dara still waiting for its first answer on the Party Panel, accepting Bren's invite and injecting `PartyInviteResult(LevelRange, Bren)` shows the level-range text on the banner. The panel's pending line for Dara doesn't change.
 - [ ] **AC-IB-10 (replaced)**:
   - An invite from a different inviter while a banner shows crossfades to the new banner, and the invite sound plays once.
-  - While "Joining…", the new banner waits until the current one closes.
+  - While "Joining…", the new inviter's invite ends Joining at once and the banner crossfades to it, with no failure line.
+  - While a failure line shows, the new banner waits until the failure line closes.
 - [ ] **AC-IB-11 (next invite)**: After Decline, a queued invite's banner appears after a visible gap (≥ 300 ms).
 - [ ] **AC-IB-12 (play not blocked)**: With the banner shown, the joystick, the skill buttons and target selection work as usual. A tap on the banner's body does nothing and doesn't reach the world.
 - [ ] **AC-IB-13 (screens)**: Over the Inventory and the Party Panel, the banner sits top-center, and the screen's ✕ stays reachable. With the Party Panel keyboard up, the banner is fully visible.
@@ -354,7 +362,9 @@ Standard tier (`design/accessibility-requirements.md`).
   - All banner text is ≥ 14 sp.
   - With Reduce Motion on, there's no slide: fades only.
 - [ ] **AC-IB-15 (localization)**: With +40% pseudo-localized strings nothing truncates, and the longest failure text wraps to at most 3 lines.
-- [ ] **AC-IB-16 (background)**: Background the app for 20 s with 50 s left; on return the timer shows about 30 s.
+- [ ] **AC-IB-16 (background)**:
+  - Background the app for 20 s with 50 s left; on return the timer shows about 30 s.
+  - An invite delivered on resume whose expiry tick is already behind the newest server tick shows nothing.
 
 ---
 
@@ -370,4 +380,5 @@ Standard tier (`design/accessibility-requirements.md`).
 | **OQ-IB-6** | `party-system.md` notes (ask first): "tapping outside the banner is a no-op" means it doesn't dismiss, and taps pass through to the game; the class icon needs the new field (OQ-IB-1); the UX flag points to this spec | game-designer | **Applied 2026-11-27** (dated note under the invite banner bullets; UX flag) |
 | **OQ-IB-7** | Block or mute invites (post-MVP; none at MVP, user decision 2026-11-27) | game-designer | No |
 | **OQ-IB-8** | The invite-received sound asset (Audio System GDD, not yet authored) | audio-director | No |
+| **OQ-IB-10** | Review fix 2026-11-27: `networking-wire-protocol.md` `PartyInviteResult` direction note said the accepting player gets only `PartyFull`; the server sends `PartyFull`, `LevelRange`, `AlreadyInParty`, `TargetNotFound` or `Expired` | ux-designer | **Applied 2026-11-27** (note corrected; `party-panel.md` routing line and AC-PP-05 widened) |
 | **OQ-IB-9** | The shared client party state (`party-panel.md` OQ-PP-4) and the client death state (`death-overlay.md` OQ-DO-3) | lead-programmer | **Yes**, epic |

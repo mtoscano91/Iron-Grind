@@ -921,7 +921,7 @@ PartyInviteReceived {
     uint        inviteExpiryTick;   // 4 bytes — tick at which this invite expires (60s window, CR-PS-4)
 }
 ```
-*Variable-length: minimum body 15 bytes (empty name), maximum 39 bytes (24 UTF-8 bytes). Standalone range: 25–49 bytes. Server re-sends once after 5 server-side seconds if no `PartyInviteResponse` is received (1 retry only, CR-PS-4). Both sends are identical messages — client deduplicates by `inviterCharacterId`. Client renders the invite banner with `inviterName`, `inviterLevel`, Accept/Decline buttons, and a countdown to `inviteExpiryTick`.*
+*Variable-length: minimum body 15 bytes (empty name), maximum 39 bytes (24 UTF-8 bytes). Standalone range: 25–49 bytes. Server re-sends once after 5 server-side seconds if no `PartyInviteResponse` is received (1 retry only, CR-PS-4). Both sends are identical messages — client deduplicates by `inviterCharacterId` plus `inviteExpiryTick` (a new expiry tick from the same inviter is a new invite; `design/ux/invite-banner.md` review 2026-11-27). Client renders the invite banner with `inviterName`, `inviterLevel`, Accept/Decline buttons, and a countdown to `inviteExpiryTick`.*
 
 *MessageTypeID: `0xE173` (Party System Story 006, 2026-11-19). Direction `ServerToOwningClient`. The name is cut to 24 UTF-8 bytes at a character boundary on encode; the decoder rejects a name length above 24, a truncated name and missing trailing bytes.*
 
@@ -934,7 +934,7 @@ PartyInviteResponse {
     bool        accepted;           // 1 byte — true = Accept, false = Decline
 }
 ```
-*Standalone: 10 (envelope) + 4 (SenderEntityID) + 5 (body) = 19 bytes. Server validates: (1) invite identified by `inviterCharacterId` is still pending (not expired or already responded to); (2) if `accepted=true`, party capacity still available and level range still valid. On valid accept: party state updated; `PartyStateUpdate` broadcast to all members. On decline or expired: invite cleared; next queued invite (if any) delivered. On invalid: silently discarded (a late accept on a full party is answered with `PartyInviteResult(PartyFull)`).*
+*Standalone: 10 (envelope) + 4 (SenderEntityID) + 5 (body) = 19 bytes. Server validates: (1) invite identified by `inviterCharacterId` is still pending (not expired or already responded to); (2) if `accepted=true`, party capacity still available and level range still valid. On valid accept: party state updated; `PartyStateUpdate` broadcast to all members. On decline or expired: invite cleared; next queued invite (if any) delivered. On invalid: silently discarded (a failed accept of a still-pending invite is answered to the target with `PartyInviteResult` — PartyFull, LevelRange, AlreadyInParty, TargetNotFound or Expired; an accept matching no pending invite gets no answer).*
 
 *MessageTypeID: `0xE174` (Party System Story 006, 2026-11-19). Direction `ClientToServer`. The `accepted` byte must be 0 or 1; any other value is rejected.*
 
@@ -973,7 +973,7 @@ enum PartyInviteResultCode : byte
     TargetNotFound = 5, NotLeader = 6, Expired = 7, Declined = 8
 }
 ```
-*Standalone: 10 (envelope) + 5 (body) = 15 bytes. Sent to the inviter (Sent, Queued, LevelRange, AlreadyInParty, TargetNotFound, NotLeader, Expired, Declined) or to the accepting target (PartyFull on a late accept). A result code above 8 is rejected by the decoder. MessageTypeID: `0xE177` (Party System Story 006, 2026-11-19). Direction `ServerToOwningClient`.*
+*Standalone: 10 (envelope) + 5 (body) = 15 bytes. Sent to the inviter (Sent, Queued, LevelRange, AlreadyInParty, TargetNotFound, NotLeader, Expired, Declined) or to the accepting target when the accept fails (PartyFull, LevelRange, AlreadyInParty, TargetNotFound or Expired; `targetCharacterId` then holds the inviter. *Corrected 2026-11-27 from `design/ux/invite-banner.md` review, matching `PartyInviteService.HandleResponse`; previously "PartyFull on a late accept" only*). A result code above 8 is rejected by the decoder. MessageTypeID: `0xE177` (Party System Story 006, 2026-11-19). Direction `ServerToOwningClient`.*
 
 ---
 

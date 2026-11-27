@@ -1298,10 +1298,11 @@ dismisses.
 **Specification**:
 - 280 × 106dp, top-center. On the HUD it takes the Zone B slot and pushes Zone B content (target frame, buff tray, player card) down below it; while dead it sits below the death panel; on a pushed screen it sits top-center over the screen
 - Line 1: icon + who (14sp Bold) + time left ("{N} s", 14sp, tabular digits); line 2: what it is (14sp Secondary); then two 128 × 44dp buttons: decline-type secondary on the left, accept-type primary on the right; a 4dp time bar drains along the bottom edge, amber at ≤ 10 s
-- The timer counts to the server's deadline (converted at receipt from the message's envelope tick), in real time; at 0 both buttons disable and the banner fades out with no message
+- The timer counts to the server's deadline (converted at receipt against the newest server tick the client has seen, not the message's own tick), on a wall clock that keeps running while the app is suspended; at 0 both buttons disable and the banner fades out with no message
 - The accept button follows Confirm Button with Spinner; a failure or 10 s with no answer replaces line 2 and the buttons with the reason (wraps up to 3 lines) and a 44dp ✕; closes after 5 s or on ✕
 - Taps on the body do nothing and don't reach the world; taps outside go to the game as usual and don't dismiss it
-- One at a time; a repeat of the same prompt changes nothing; a different prompt while one shows replaces it (crossfade); a new prompt after a close waits 300 ms so it reads as new
+- One at a time; a repeat of the same prompt (same sender and same deadline) changes nothing; the same sender with a new deadline restarts the timer; a different prompt while one shows replaces it (crossfade), and while the accept is waiting it ends that wait at once; a new prompt after a close waits 300 ms so it reads as new
+- Server answers to the accept are routed to the banner first when they name its sender, before any other screen that uses the same message
 - Animation: 180 ms slide-down 16dp + fade in; 100 ms fade out; fades only under Reduce Motion. One arrival sound, never for a repeat
 
 **Accessibility**:

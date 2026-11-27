@@ -259,7 +259,7 @@ With 2 members (leader or not), the body reads "This ends the party." and has no
 | `Expired` | "Dara didn't answer." | Yes |
 | `LevelRange` | "Dara is not within your party's level range (±5 of the leader)." | Yes |
 | `AlreadyInParty` | "Dara is already in a party." | Yes |
-| `PartyFull` | "Your party is full." Only when it answers one of your own pending invites. A `PartyFull` that matches no pending invite answers your late *accept* of someone else's invite and goes to the banner flow (`invite-banner.md`), not here | Yes |
+| `PartyFull` | "Your party is full." Only when it answers one of your own pending invites. A result the invite banner takes (its Routing rule, `invite-banner.md` States) never reaches this table | Yes |
 | `TargetNotFound` | "No player named Dara is in this zone." (same zone instance only, Data Requirements Gap B) | Yes |
 | `NotLeader` (Disband race) | "Only the leader can disband the party." | Yes |
 
@@ -267,6 +267,7 @@ With 2 members (leader or not), the body reads "This ends the party." and has no
 - The **first** answer to each request arrives in send order (R-OD is ordered). It is paired with the oldest request still waiting for its first answer. For a by-name request, it carries the resolved id, or 0 for `TargetNotFound` (Gap B). The client then records id → name.
 - Later answers (`Declined`, `Expired`, the `Sent` that follows `Queued`) are matched by id.
 - A `NotLeader` (id 0) answers a Disband, not an invite, and is never paired with an invite request.
+- **The banner goes first** *(invite-banner review fix 2026-11-27)*. While the invite banner is Joining, a result with code `PartyFull`, `LevelRange`, `AlreadyInParty`, `TargetNotFound` or `Expired` whose id equals the banner's inviter answers the player's own Accept and goes to the banner (`invite-banner.md` Routing rule). It is never paired here. The server sends any of those five codes to a player whose Accept failed, not only `PartyFull`.
 
 **No answer from the player card**: an invite sent from the card that gets no first answer within 10 s shows the Toast "No answer from the server. Try again." (the card is already closed).
 
@@ -465,7 +466,7 @@ Standard tier (`design/accessibility-requirements.md`).
 - [ ] **AC-PP-05 (answers)**:
   - For each `PartyInviteResult` code (injected), the exact text from the States table shows on the pending line with the panel open, and as a toast with it closed. `Sent` with the panel closed shows a toast only from the player card.
   - After a `Queued` answer, the pending line is still shown 90 s later, and an `Expired` injected then replaces it with "Dara didn't answer.".
-  - A `PartyFull` that matches no pending invite of yours shows nothing on the panel and no panel toast.
+  - While the invite banner is Joining on Bren's invite, an injected `PartyInviteResult` (`PartyFull`, `LevelRange` or `Expired`) naming Bren shows nothing on the panel and no panel toast, and doesn't pair with a request of yours still waiting for its first answer.
 - [ ] **AC-PP-06 (no answer)**: Withhold the server answer. After 10 s the field and Invite re-enable, and the line reads "No answer from the server. Try again."
 - [ ] **AC-PP-07 (full)**: At 4/4 the field and the button are replaced by "Your party is full." A typed draft comes back when a member leaves.
 - [ ] **AC-PP-08 (leave)**:
