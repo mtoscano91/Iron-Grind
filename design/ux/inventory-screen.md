@@ -3,7 +3,7 @@
 > **Status**: Approved (lean re-review 2026-11-27: 0 blocking. First `/ux-review` 2026-11-27: NEEDS REVISION, 2 blocking + 9 advisory — all applied same day). Pre-epic gates: OQ-INVS-2, OQ-INVS-4, OQ-INVS-5
 > **Author**: Manuel Toscano + ux-designer
 > **Platform Target**: iOS (primary), Android later — touch only, landscape, safe areas (technical-preferences.md)
-> **Last Updated**: 2026-11-27
+> **Last Updated**: 2026-11-27 (after approval: 64pt cell breakpoint gains a safe-height ≥ 372pt condition — `design/ux/npc-shop.md` `/ux-review` A3; no other change)
 > **Journey Phase(s)**: Unknown — no `design/player-journey.md`. Assumed: the "breath between grinds" (Inventory GDD Player Fantasy), in town or in the field.
 > **Template**: UX Spec
 > **Scope (user decision 2026-11-27)**: one combined screen — 7 gear slots + 20-slot bag + item card (art bible 7.5). Covers the Inventory UI Requirements (inventory-system.md), the gear UI the Equipment GDD hands to the Inventory UI (equipment-system.md UI Requirements: equip, unequip, `EquipResult` messages, stat comparison, accessory merge), the bag side of the Consumable Use System (Use / Assign to potbar). **Not in scope:** enhancement — it keeps its own NPC-opened screen (enhancement-system.md requires an NPC session; art bible 7.5 "Enhance button in the right panel" to be corrected); NPC Shop Sell tab and the Loot discard modal (separate screens that reuse this spec's bag grid component).
@@ -82,12 +82,12 @@ Three columns inside the safe area (Safe Area Container), with an 8pt outer marg
 |---|---|---|---|
 | **H — Header** | Top, full width | 44pt tall | Title, vital strip, gold, Close |
 | **G — Gear column** | Left, below H | 2 × 52pt + 8pt gap = 112pt wide | 7 gear slots in a 2-column grid (row 4 holds Necklace alone) |
-| **B — Bag** | Centre, below H | 5 columns × 4 rows. Cell = **64pt** when the safe width is ≥ 704pt, **56pt** below that (iPhone SE: 651pt). **8pt gutters** (accessibility-requirements.md touch target spacing; review 2026-11-27). 32pt footer under the grid | Bag grid + footer (fill count, sort toggle, or the move banner) |
+| **B — Bag** | Centre, below H | 5 columns × 4 rows. Cell = **64pt** when the safe width is ≥ 704pt **and** the safe height is ≥ 372pt, **56pt** otherwise (iPhone SE: 651pt wide; an 844 × 390 iPhone: 369pt safe height — amended 2026-11-27 from the `design/ux/npc-shop.md` review, A3). **8pt gutters** (accessibility-requirements.md touch target spacing; review 2026-11-27). 32pt footer under the grid | Bag grid + footer (fill count, sort toggle, or the move banner) |
 | **C — Item card** | Right, below H, fills the remaining width | Minimum 200pt (SE about 203pt) | Item details; content scrolls, action buttons pinned to the bottom |
 
 Gaps between columns: 12pt (covers the 8pt minimum between tappable elements, art bible 7.6).
 
-Fit check: width on iPhone SE = 8 + 112 + 12 + 312 (5 × 56 + 4 × 8) + 12 + 203 + 8 = 667pt. At the 704pt breakpoint with 64pt cells the bag is 352pt and the card exactly 200pt, which is why the breakpoint is 704 and not 700. Height on iPhone SE (375pt): 44 + 248 (4 × 56 + 3 × 8) + 32 footer + 16 margins = 340pt.
+Fit check: width on iPhone SE = 8 + 112 + 12 + 312 (5 × 56 + 4 × 8) + 12 + 203 + 8 = 667pt. With 64pt cells the height is 44 + 280 + 32 + 16 = 372pt, which is why 64pt cells also need a 372pt safe height. At the 704pt breakpoint with 64pt cells the bag is 352pt and the card exactly 200pt, which is why the breakpoint is 704 and not 700. Height on iPhone SE (375pt): 44 + 248 (4 × 56 + 3 × 8) + 32 footer + 16 margins = 340pt.
 
 Display order of the bag grid: slot order 0–19, left to right and top to bottom, unless the sort toggle says "By type" (see Component Inventory).
 
@@ -164,7 +164,7 @@ iPhone SE (667 × 375pt), 56pt bag cells, bag item selected:
 |---|---|---|
 | 40/60 split, item grid below the silhouette | Three columns: gear, bag, card | Four 64pt columns do not fit in 40% of an iPhone SE; gear, bag and card stay visible together |
 | Character silhouette with slot overlays | 2-column gear grid | MVP simplicity. A silhouette can return later as a background behind the gear column |
-| 64pt cards in the grid | 64pt, or 56pt when the safe width is < 704pt | Fit on iPhone SE (still ≥ 44pt) |
+| 64pt cards in the grid | 64pt, or 56pt when the safe width is < 704pt or the safe height is < 372pt | Fit on iPhone SE (still ≥ 44pt) |
 | Enhance button in the right panel | No Enhance action here | Enhancement needs an NPC session (enhancement-system.md); it gets its own NPC-opened screen (user decision 2026-11-27) |
 | Slots: Head, Chest, Legs, Weapon, Off-hand, Gloves, Ring × 2, Necklace | 7 slots: Weapon, Helmet, Chest, Legs, Boots, Ring, Necklace | `GearSlot` enum (equipment-system.md CR-EQS-1) |
 | Rarity by border colour only in the grid | Tier border in the grid; tier name always written in the card | accessibility-requirements.md colour-as-only-indicator audit |
@@ -195,7 +195,7 @@ iPhone SE (667 × 375pt), 56pt bag cells, bag item selected:
 | **Opened from the potbar** | "+" on an unassigned potbar slot | Potions of that slot's effect type get a highlight ring; their assign button reads "Assign to this slot". No matching potion: card reads "No {HP / MP} potions in your bag." |
 | **Selected slot changed by the server** | An `InventorySlotUpdate` entry hits the selected slot | Same `ItemID`, new quantity or level: card updates in place. Different item or empty: selection clears silently and the card shows its hint |
 | **Locked item** | The slot of the client's own pending `EnhancementAttemptRequest` (inventory-system.md Interactions: no wire lock message) | Lock icon + 40% dim; card note "Being enhanced." with no actions; long-press does nothing |
-| **Narrow screen** | Safe width < 704pt | Bag cells 56pt instead of 64pt; nothing else changes |
+| **Narrow or short screen** | Safe width < 704pt, or safe height < 372pt (e.g. 844 × 390 iPhones) | Bag cells 56pt instead of 64pt; nothing else changes |
 
 ### Server Failures → Player Feedback
 

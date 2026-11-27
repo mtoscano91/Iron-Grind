@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -604,6 +604,7 @@ no separate select button.
 - **Selection state**: selected row shows a 2dp colored border or a 10% background tint; the border is the non-color indicator
 - **Rarity indicator**: item rarity shown as a colored border on the icon + a rarity label badge (not color-only — see accessibility-requirements.md color audit)
 - **Disabled state** (locked items): greyed-out row with lock icon; tap produces no selection; uses Locked Item State pattern
+- **Two-line variant** (added 2026-11-27, `design/ux/npc-shop.md` Buy tab): 64dp row, 40dp icon; line 1 = row label (16pt) + the value right-aligned (never wraps); line 2 = secondary facts, 16pt Secondary Text (menu body text, accessibility-requirements.md), e.g. "You have 3 · Fits your gear". A row label may be a short string-table label when the full name does not fit (the full name then shows wherever the item is selected, and is the accessible name). At larger text sizes lines wrap and the row grows; nothing truncates
 
 **Accessibility**:
 - Accessible name: "[Item Name], [rarity], [price]"
@@ -722,6 +723,7 @@ in this overlay.
 - **Layout**: semi-transparent backdrop (60% black), centered card; card contains: action summary, key data (item name, cost, risk probabilities), Cancel button, Confirm button
 - **Cancel**: dismisses overlay with no action; accessible as "Cancel" and via the back gesture
 - **Confirm**: sends the network request using Confirm Button with Spinner pattern (the confirm inside this overlay is itself a Confirm Button with Spinner)
+- **Confirm button style** (added 2026-11-27, `design/ux/npc-shop.md`): Danger style only when the action destroys or discards something (discard, merge, enhancement at ≥ 35%). For a final but non-destructive action (NPC Shop non-refundable scroll purchase) the Confirm button uses the normal primary style; the body text carries the warning
 - **Backdrop tap**: dismisses as Cancel
 - **Animation**: card fades and scales in (200ms); reverses on dismiss
 - **No timeout**: this overlay does not auto-dismiss. Player must make an explicit choice.
@@ -1074,7 +1076,7 @@ dismisses.
 **Description**: A square cell holding one item (or nothing) in a grid. It is the shared building block for every screen that shows bag or gear slots.
 
 **Specification**:
-- Size: 64pt, or 56pt when the screen's safe width is < 704pt; gear slots 52pt; 8pt gutters between cells. Visual = tap target
+- Size: 64pt when the screen's safe width is ≥ 704pt **and** its safe height is ≥ 372pt, otherwise 56pt (an 844 × 390 iPhone has a 369pt safe height — `design/ux/npc-shop.md` review A3, 2026-11-27); gear slots 52pt; 8pt gutters between cells. Visual = tap target
 - Content: item icon; tier border (border colour by `GearTier`, from the active colourblind palette); quantity badge bottom-right when quantity > 1; `+N` level badge top-left — `EnhancementLevel` when > 0, or `AccessoryLevel` (always) for a Ring / Necklace (inventory-screen.md "Level badge"); badges 14pt bold on a dark plate, capped at 125% text scale
 - Level badge colour bands (art bible §4; user decision 2026-11-27, enhancement-screen.md): +1–+3 Primary Text, +4–+7 Enhancement Gold `#D4AF37`, +8–+10 Ascension White `#F0EFE8`; the number is the main signal
 - Strip variant: one horizontally scrolling row (e.g. the Enhancement picker); a swipe that starts on a slot never selects it
