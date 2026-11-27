@@ -1,6 +1,6 @@
 # UX Spec: Party Panel
 
-> **Status**: In Review (all sections written 2026-11-27; `/ux-review` 2026-11-27 NEEDS REVISION, 3 blocking + 7 advisory, all fixed the same day; next: lean `/ux-review`). Implementation gated on OQ-PP-1, -3, -4 (and OQ-PP-2 for invite by name)
+> **Status**: Approved (lean `/ux-review` 2026-11-27: 0 blocking, 2 nits fixed; first `/ux-review` the same day: NEEDS REVISION, 3 blocking + 7 advisory, all fixed). Implementation gated on OQ-PP-1, -3, -4 (and OQ-PP-2 for invite by name)
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Grinding, party combat; no player journey map exists — context taken from `design/gdd/party-system.md` Player Fantasy
@@ -227,14 +227,14 @@ With 2 members (leader or not), the body reads "This ends the party." and has no
 | State / Variant | Trigger | What Changes |
 |---|---|---|
 | **Solo** | The cached state has `isSoloParty = true` | Title "Party"; only your row; the solo message; no XP line; no Leave/Disband |
-| **Party** (default) | 2–4 members | Rows in join order, empty slots as "Open slot", the XP line, Leave (+ Disband for the leader) |
+| **Party** (default) | 2–4 members | Rows in join order, empty slots as "Open slot", the XP line, Leave (+ Disband for the leader of 3–4) |
 | **Two members** | `memberCount = 2` | Disband is hidden for the leader; Leave spans column I. The Leave confirmation reads "Leave the party? This ends the party." with no leadership line, because the server disbands a party that drops to one member (`PartyMembershipStep`) *(review fix 2026-11-27)* |
 | **Full** | `memberCount = 4` | The field and Invite button are replaced by "Your party is full." A typed draft is kept and comes back if a slot opens |
 | **No party data yet** | Opened before the first `PartyStateUpdate` after a zone load (rare) | The roster shows "Loading party…"; Invite stays usable |
 | **Invite in flight** | Invite tapped | Spinner on the button; the field is locked. Answer within 10 s → the next row; none → button and field re-enable, line: "No answer from the server. Try again." (Confirm Button with Spinner timeout) |
 | **Invite pending** | `PartyInviteResult(Sent)` or `(Queued)` | Pending line: "Invite sent to Dara: waiting…" / "Dara has another invite; yours is queued." The line stays until that invite's answer arrives, with no local timer: a Queued invite starts its 60 s window only when it reaches the front of the recipient's queue, so its answer can come well after 60 s *(review fix 2026-11-27)*. Invite stays enabled for someone else; the line shows the **latest** invite, and answers to older ones arrive as toasts |
 | **Invite answered** | A result, or a `PartyStateUpdate` that contains the invited character | The line shows the answer for 5 s (table below), then clears. **Joined:** the row appears (fade-in), no message |
-| **Member change while open** | `PartyStateUpdate` (join, leave, status, leader, XP eligibility) | Rows update at once. The crown moves; Disband appears or disappears with leadership. Stale updates are dropped (`IsNewerVersion`, CR-NET-7.5) |
+| **Member change while open** | `PartyStateUpdate` (join, leave, status, leader, XP eligibility) | Rows update at once. The crown moves; Disband appears or disappears with leadership, or when the party size crosses 2. Stale updates are dropped (`IsNewerVersion`, CR-NET-7.5) |
 | **Away (Ghost) row** | Slot status Ghost | "Away m:ss". The client stamps the time it **receives** the Ghost status and counts down 295 s (`SESSION_TTL_SECONDS` 300 − the 5 s grace, CR-PS-11), from real time. With no stamp (for example you reconnected yourself), plain "Away". It never shows "0:00": at zero it reads "Away" until the server removes the slot *(user decision 2026-11-27: local estimate, no wire change)* |
 | **In another zone row** | OutOfZone | "In another zone"; no HP bar |
 | **Dead row** | Dead | "Dead"; HP bar empty |
