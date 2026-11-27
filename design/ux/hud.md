@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-06-20
+> **Last Updated**: 2026-11-27 (bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -47,6 +47,7 @@ The Art Bible §7.1 visual rule applies without exception: *"If it does not comm
 | MP bar fill | float [0, 1] | Character Stats | `OnStatChanged(CurrentMP \| MaxMP)` |
 | XP bar fill | float [0, 1] | Character Stats + Leveling | `OnStatChanged(CurrentXP \| XPToNextLevel)` |
 | Gold display | int (0–9,999,999) | Currency System | `GoldSyncEvent` |
+| Bag button FULL badge (added 2026-11-27) | bool (bag occupied slots = 20) | Inventory System | `InventoryFullSync` / `InventorySlotUpdate` |
 | Auto-attack charge bar fill | float [0, 1] | Auto-Attack Combat | Per-tick from charge timer |
 | Auto-attack toggle state | bool (active/inactive) | Auto-Attack Combat | Toggle tap |
 | Auto-run toggle state | bool (active/inactive) | Movement System | Toggle tap |
@@ -122,13 +123,15 @@ Safe area (after 8dp interior margin)
 
 *Note: skill buttons [SK1–SK4] are Combat UI (#28) scope. The bottom-right zone boundary is defined here for layout adjacency only.*
 
+*Note (2026-11-27): Zone C also holds the **bag button**, immediately left of the minimap (not drawn in the map above) — see "Bag Button" below.*
+
 ### Zone Definitions
 
 | Zone | Label | Anchor | Content |
 |------|-------|--------|---------|
 | **A** | Player Resource Cluster | Top-left, 8dp from safe area edges | Name + level badge, HP bar, MP bar, charge bar, XP bar, gold display |
 | **B** | Target / Buff Layer | Top-center, horizontally centered, 8dp from top safe area edge | Target frame (contextual); buff tray below or instead |
-| **C** | Status Column | Top-right, 8dp from top + right safe area edges | Minimap (top), party frames stacked below |
+| **C** | Status Column | Top-right, 8dp from top + right safe area edges | Minimap (top), bag button (left of the minimap, added 2026-11-27), party frames stacked below |
 | **D** | Party Chat Panel | Bottom-center, 8dp above bottom safe area edge | Chat history + input (party mode only); must not enter left-half joystick zone |
 | **E** | Right Action Zone | Bottom-right, 8dp from right + bottom safe area edges | Auto-attack toggle; Combat UI skill buttons adjacent |
 | **F** | Left Movement Zone | Bottom-left | Virtual joystick (finger-relative spawn, left 45% of screen / bottom 60% of height); auto-run toggle (fixed, bottom-left corner) |
@@ -190,6 +193,19 @@ Anchor: top-right corner, 8dp from each safe area edge.
 - Border: Panel Border `#3A3D44`, 1dp, chamfered rectangle
 - Tap target: 80×80dp → opens full map overlay
 - Content rendering: owned by Map/Minimap GDD (#35); HUD provides anchor and bounding rect only
+
+---
+
+### Bag Button (Top-Right, Left of Minimap)
+
+*Added 2026-11-27 — `design/ux/inventory-screen.md` (OQ-INVS-8).*
+
+Anchor: top-right, top-aligned with the minimap, 8dp left of the minimap's left edge.
+- Visual: 32×32dp bag icon (art bible 7.3 iconography); tap target 44×44dp (art bible 7.6, invisible padding)
+- Tap: opens the Inventory screen (`design/ux/inventory-screen.md`), in or out of combat
+- Bag-full badge: while the bag holds `INVENTORY_SLOT_COUNT` items (inventory-system.md Rule 4), a red "FULL" text badge sits on the button's lower edge (Primary Text bold on a Danger Red plate — the word carries the meaning, not the colour). It clears as soon as a slot frees. Separate from the Loot Table "{N} item(s) on ground — bag full" indicator; both can show
+- Placement proof, iPhone SE (667pt wide, no insets): minimap spans x 579–659dp, the button's tap target x 527–571dp; the centred target frame spans x 243–423dp. No overlap; the top-right column gets no taller (CR-HUD-22 proof unchanged)
+- Accessibility label: "Inventory" / "Inventory, full"
 
 ---
 
@@ -487,6 +503,7 @@ All interactive HUD elements satisfy 44×44dp (Apple HIG minimum) and 52×52dp f
 | Target frame dismiss | 180×52dp | 180×52dp | ✓ |
 | Buff tray scroll arrows | 24×24dp visual | 44×44dp | ✓ |
 | Minimap tap | 80×80dp | 80×80dp | ✓ |
+| Bag button (added 2026-11-27) | 32×32dp visual | 44×44dp | ✓ |
 | Chat send button | 32×32dp visual | 44×44dp | ✓ |
 
 ### Font Size Minimums (Art Bible §7.2)

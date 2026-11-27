@@ -703,6 +703,8 @@ No light, thin, or italic variants. If a third weight is needed, solve it with c
 - Stat comparison delta: Bold weight, `#4AE08A` improvements, `#E04A4A` downgrades, `#E8E6DF` unchanged.
 - Enhancement: accessed from right panel only, never a separate screen. Result (success/fail flash) plays within the right panel and item card.
 
+> **Correction note (2026-11-27, `design/ux/inventory-screen.md`):** the MVP inventory screen deviates from this section — see that spec's "Deviations from Art Bible 7.5" table. In short: **7 gear slots** (Weapon, Helmet, Chest, Legs, Boots, Ring, Necklace — the `GearSlot` enum), not the 9 listed above; **no Enhance button** — enhancement needs an NPC session and has its own NPC-opened screen (enhancement-system.md), so the "never a separate screen" rule does not hold; **three columns** (gear | bag | item card) instead of the 40/60 split, with a 2-column gear grid instead of the silhouette at MVP; bag cells **56pt** on safe widths under 700pt (64pt otherwise); tier name always written in the item card (colour-only rarity is not allowed by the accessibility audit). The stat delta colours above still apply, to arrows and icons only.
+
 ---
 
 ### 7.6 Touch Target Sizing

@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed). Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -54,27 +54,27 @@ and update this document simultaneously with any implementation change.
 
 | Pattern Name | Category | One-Line Description | Used In | Status |
 |---|---|---|---|---|
-| Resource Bar | Data Display | Linear fill bar for HP, MP, XP, or charge — with numeric value and threshold states | HUD | Draft |
-| Touch Toggle | Input | Binary on/off button that retains state between sessions | HUD (auto-attack, auto-run) | Draft |
+| Resource Bar | Data Display | Linear fill bar for HP, MP, XP, or charge — with numeric value and threshold states; compact variant (4pt) for menu headers | HUD, Inventory (compact) | Draft |
+| Touch Toggle | Input | Binary on/off button that retains state between sessions | HUD (auto-attack, auto-run), Inventory (sort) | Draft |
 | Expand/Collapse | Input | Single-tap toggle that reveals or hides a secondary content region with an animated height transition | HUD, Combat UI (skill bar) | Draft |
 | Skill Slot | Combat UI | Tap-to-activate ability slot with cooldown arc overlay and long-press binding | Combat UI | Draft |
 | Cooldown Arc | Combat UI | Radial arc + countdown number that depletes over a skill's cooldown duration | Combat UI | Draft |
 | Long-Press Context Menu | Gesture | Hold ≥ 500ms to open a bottom-anchored option sheet; drag cancels | Combat UI (skill binding) | Draft |
-| Toast Notification | Feedback | Non-blocking temporary message that auto-dismisses after a fixed duration | Combat UI, HUD (loot) | Draft |
+| Toast Notification | Feedback | Non-blocking temporary message that auto-dismisses after a fixed duration | Combat UI, HUD (loot), Inventory | Draft |
 | Shake Feedback | Feedback | Brief horizontal oscillation applied to a UI element to signal a rejected or blocked action | Combat UI (skill rejection) | Draft |
 | Status Effect Icon | Data Display | Small icon displaying an active buff or debuff with optional stack count; tray scrolls when count exceeds max visible | HUD | Draft |
 | Party Frame | Data Display | Compact panel showing one party member's name, role, HP fill, and status | HUD | Draft |
 | Target Frame | Data Display | Enemy name + level + HP bar shown while a hostile target is selected; tap anywhere on frame to dismiss | HUD | Draft |
 | Loot Countdown Notification | Feedback | Item assignment toast with a shrinking pie-timer indicating pickup expiry | HUD | Draft |
 | Context-Adaptive Overlay | Feedback | A panel background that dims during active gameplay and restores on new content or tap | HUD (chat panel) | Draft |
-| Safe Area Container | Layout | Root element that applies `Screen.safeArea` insets before any child layout is computed | HUD, Combat UI, all screens | Draft |
+| Safe Area Container | Layout | Root element that applies `Screen.safeArea` insets before any child layout is computed | HUD, Combat UI, all screens (incl. Login, Inventory) | Draft |
 | Tabbed Panel | Navigation | Two-tab switcher within a single modal screen | NPC Shop (Buy / Sell) | Draft |
 | Scrollable Item List | Layout | Vertically scrollable list with optional section headers | NPC Shop | Draft |
-| Item Row | Data Display | Single row in a list or grid showing item icon, name, and a numeric value (price or sell value) | NPC Shop, Inventory (future) | Draft |
-| Quantity Selector | Input | Integer stepper (− / value / +) with live total preview that updates as the value changes | NPC Shop | Draft |
-| Confirm Button with Spinner | Input | CTA button that disables and shows a spinner immediately on tap, re-enables only on server response | NPC Shop, Enhancement | Draft |
-| Locked Item State | Data Display | Greyed-out item slot with a lock icon — visible but non-interactive; communicates deliberate protection | NPC Shop (Sell tab) | Draft |
-| Destructive Confirmation Overlay | Modal | Full-screen blocking overlay requiring explicit secondary confirm before an irreversible server action | NPC Shop (scroll purchase), Enhancement | Draft |
+| Item Row | Data Display | Single row in a list or grid showing item icon, name, and a numeric value (price or sell value) | NPC Shop (Inventory uses Item Slot instead) | Draft |
+| Quantity Selector | Input | Integer stepper (− / value / +) with live total preview that updates as the value changes | NPC Shop, Inventory (discard) | Draft |
+| Confirm Button with Spinner | Input | CTA button that disables and shows a spinner immediately on tap, re-enables only on server response | NPC Shop, Enhancement, Login, Inventory | Draft |
+| Locked Item State | Data Display | Greyed-out item slot with a lock icon — visible but non-interactive; communicates deliberate protection | NPC Shop (Sell tab), Inventory | Draft |
+| Destructive Confirmation Overlay | Modal | Full-screen blocking overlay requiring explicit secondary confirm before an irreversible server action | NPC Shop (scroll purchase), Enhancement, Login (class), Inventory (discard, merge) | Draft |
 | Risk Warning Badge | Feedback | Colored border + warning icon applied to a UI element when a high-risk outcome probability exceeds a threshold | Enhancement | Draft |
 | Outcome Animation | Feedback | Distinct VFX + label sequence communicating a binary irreversible outcome (success burst vs. destruction crack) | Enhancement | Draft |
 | Persistent Chat Panel | Layout | Always-visible scrollable message history with passive read surface and dedicated compose trigger | Party Chat | Draft |
@@ -84,9 +84,12 @@ and update this document simultaneously with any implementation change.
 | Keyboard-Slide Layout Shift | Layout | Panel or screen region that animates upward in sync with the iOS soft keyboard animation when the keyboard raises | Party Chat | Draft |
 | Password Field | Input | Masked input with a 44pt show/hide toggle; never trimmed, logged or stored | Login / Registration | Draft |
 | Form Banner | Feedback | One-line form result strip (error / info); no auto-dismiss; clears on edit or new submit | Login / Registration | Draft |
-| Inline Field Error | Feedback | Short error under a field + red border, shown on focus loss or server answer | Login / Registration | Draft |
+| Inline Field Error | Feedback | Short error under a field + red border, shown on focus loss or server answer | Login / Registration, Inventory (requirement line styling) | Draft |
 | Selectable Card | Input | Large single-choice card; check mark + border when selected; no preselection for permanent choices | Login / Registration (class) | Draft |
 | Blocking Progress Overlay | Modal | Dimming overlay with spinner, phase status line, optional retry line and Cancel | Login / Registration (Connecting) | Draft |
+| Item Slot | Data Display / Input | Square grid cell for one item: icon, tier border, quantity and `+N` badges, lock, selection ring; tap selects, optional long-press | Inventory (bag + gear); NPC Shop Sell and Loot discard modal (planned) | Draft |
+| Stat Delta Row | Data Display | One stat: value plus ▲ / ▼ / = signed change against a reference item | Inventory (item card) | Draft |
+| Target-Pick Banner | Input | Temporary mode strip ("Tap a slot to …" + Cancel): the next tap on a target completes the action | Inventory (Move) | Draft |
 
 ---
 
@@ -97,7 +100,7 @@ and update this document simultaneously with any implementation change.
 ### Resource Bar
 
 **Category**: Data Display
-**Used In**: HUD (HP bar, MP bar, XP bar, auto-attack charge bar)
+**Used In**: HUD (HP bar, MP bar, XP bar, auto-attack charge bar), Inventory (compact variant — header HP/MP strip)
 **Status**: Draft
 
 **Description**: A horizontal fill bar representing a bounded continuous value. Always
@@ -124,6 +127,8 @@ Threshold states (critical, full) apply visual treatments beyond color alone.
 - Minimum bar height: 8dp (legible at arm's length on iPhone SE)
 - Colorblind modes: do not shift the base bar color; shift the critical-state tint
 
+**Compact variant** (added 2026-11-27, Inventory header): 4pt-tall bar with its numeric value beside it, for full-screen menus that keep the player aware of combat. The 8dp minimum does not apply because the number, not the bar, carries the value; the critical skull icon is still shown next to the number. Not for the HUD itself.
+
 **When to Use**: Any bounded resource that the player must monitor in real time
 (HP, MP, XP, charge progress).
 
@@ -136,7 +141,7 @@ progress) — use a progress indicator in the relevant screen, not the HUD.
 ### Touch Toggle
 
 **Category**: Input
-**Used In**: HUD (auto-attack toggle, auto-run toggle)
+**Used In**: HUD (auto-attack toggle, auto-run toggle), Inventory (sort: Slot order / By type)
 **Status**: Draft
 
 **Description**: A binary on/off button that communicates its current state through
@@ -303,7 +308,7 @@ option in the sheet is a full-width tap target (minimum 44dp tall).
 ### Toast Notification
 
 **Category**: Feedback
-**Used In**: Combat UI (skill rejection), HUD (loot assignment — see Loot Countdown Notification for the timer variant)
+**Used In**: Combat UI (skill rejection), HUD (loot assignment — see Loot Countdown Notification for the timer variant), Inventory (request failures, "Assigned to … slot")
 **Status**: Draft
 
 **Description**: A non-blocking text message that appears near the triggering element
@@ -500,7 +505,7 @@ taps the panel. The text layer always remains at full opacity — only the backg
 ### Safe Area Container
 
 **Category**: Layout
-**Used In**: All screens (HUD, Combat UI, all future screens) — including Login / Registration
+**Used In**: All screens (HUD, Combat UI, all future screens) — including Login / Registration, Inventory
 **Status**: Draft
 
 **Description**: The root layout element of any screen that applies `Screen.safeArea`
@@ -612,7 +617,7 @@ no separate select button.
 ### Quantity Selector
 
 **Category**: Input
-**Used In**: NPC Shop (Buy quantity, Sell quantity)
+**Used In**: NPC Shop (Buy quantity, Sell quantity), Inventory (discard quantity)
 **Status**: Draft
 
 **Description**: An integer stepper control (− / value / +) that lets the player
@@ -643,7 +648,7 @@ Spinner — the quantity selector never triggers a server action on its own.
 ### Confirm Button with Spinner
 
 **Category**: Input
-**Used In**: NPC Shop (Confirm Buy, Confirm Sell), Enhancement (Confirm Attempt), Login / Registration (Log in, Create character)
+**Used In**: NPC Shop (Confirm Buy, Confirm Sell), Enhancement (Confirm Attempt), Login / Registration (Log in, Create character), Inventory (Equip, Unequip, Use)
 **Status**: Draft
 
 **Description**: A primary call-to-action button that disables and replaces its label
@@ -672,7 +677,7 @@ management.
 ### Locked Item State
 
 **Category**: Data Display
-**Used In**: NPC Shop (Sell tab — locked equipment slots)
+**Used In**: NPC Shop (Sell tab — locked equipment slots), Inventory (slots mid-enhancement)
 **Status**: Draft
 
 **Description**: An Item Row displayed in a greyed-out visual state with a lock icon
@@ -699,7 +704,7 @@ sale). Tap produces no selection or action.
 ### Destructive Confirmation Overlay
 
 **Category**: Modal
-**Used In**: NPC Shop (scroll purchase confirmation before BuyRequest), Enhancement (attempt confirmation), Login / Registration (class confirmation before RegistrationRequest)
+**Used In**: NPC Shop (scroll purchase confirmation before BuyRequest), Enhancement (attempt confirmation), Login / Registration (class confirmation before RegistrationRequest), Inventory (discard sheet, accessory merge)
 **Status**: Draft
 
 **Description**: A full-screen blocking overlay that presents a summary of the
@@ -986,7 +991,7 @@ dismisses.
 ### Inline Field Error
 
 **Category**: Feedback
-**Used In**: Login / Registration
+**Used In**: Login / Registration, Inventory (requirement line styling)
 **Status**: Draft
 
 **Description**: A short error under its input field, plus a red field border, for a problem with that field's value.
@@ -1055,6 +1060,85 @@ dismisses.
 
 ---
 
+### Item Slot
+
+**Category**: Data Display / Input
+**Used In**: Inventory (bag grid, gear column — `design/ux/inventory-screen.md`); planned: NPC Shop Sell tab, Loot Table discard modal
+**Status**: Draft
+
+**Description**: A square cell holding one item (or nothing) in a grid. It is the shared building block for every screen that shows bag or gear slots.
+
+**Specification**:
+- Size: 64pt, or 56pt when the screen's safe width is < 700pt; gear slots 52pt. Visual = tap target
+- Content: item icon; tier border (border colour by `GearTier`); quantity badge bottom-right when quantity > 1; `+N` badge top-left when `EnhancementLevel > 0`; badges 13pt bold on a dark plate, capped at 125% text scale
+- Empty: blank cell, or a faint category outline for a gear slot (e.g. a helmet shape)
+- Locked: Locked Item State (lock icon + 40% dim), ignores taps that would act on the item
+- Selected: selection ring + thicker border; tapping the selected slot again deselects. A slot tap never sends a request
+- Highlighted (a screen asks the player to look here): ring + small corner dot
+- Optional long-press (screen decides): a progress ring fills during the hold; finger movement > 10pt cancels; medium haptic on completion
+- Pending request on this slot: small spinner, ignores taps
+- Content changes from the server: icon swaps instantly with a 150 ms brightness flash (no flash under Reduce Motion)
+
+**Accessibility**:
+- Label: "{name}, plus {N}, {tier} {slot}, slot {index}" + state ("selected", "being enhanced", "empty", "{qty} potions")
+- Tier is never conveyed by border colour alone: the screen must also show the tier name somewhere (the inventory item card does)
+- Selection, lock and highlight each have a shape cue in addition to colour
+
+**When to Use**: Showing bag or gear slots where position matters (slot index, gear slot).
+
+**When NOT to Use**: Lists of catalog items with prices (use Item Row); long, scrolling lists.
+
+---
+
+### Stat Delta Row
+
+**Category**: Data Display
+**Used In**: Inventory (item card)
+**Status**: Draft
+
+**Description**: One row per stat in an item card: the item's value and its change against a reference item (normally the item equipped in the same gear slot).
+
+**Specification**:
+- Layout: stat abbreviation (≤ 4 characters per locale), value, then the change: `▲ +3`, `▼ −2` or `= 0`
+- Arrows coloured Success Green / Danger Red / grey; the numbers stay Primary Text bold (contrast)
+- Values include the enhancement bonus when the client can compute it (inventory-screen.md OQ-INVS-5)
+- No reference item (empty gear slot): every stat shows as a gain. Reference stat absent on the new item: shown as a loss down to 0
+- Values update instantly — no counting animation (art bible 7.4)
+
+**Accessibility**:
+- Direction is carried by arrow + sign, never colour alone
+- Label: "Defense 18, up 4"
+
+**When to Use**: Comparing a candidate item against what it would replace.
+
+**When NOT to Use**: Live resource values (use Resource Bar); stats with no comparison (plain text rows).
+
+---
+
+### Target-Pick Banner
+
+**Category**: Input
+**Used In**: Inventory (Move)
+**Status**: Draft
+
+**Description**: A temporary mode in which the next tap on a valid target completes an action started elsewhere, shown by a strip with an instruction and Cancel. It replaces drag-and-drop on touch screens.
+
+**Specification**:
+- Entered from an explicit action button (e.g. "Move"); the strip replaces a footer or toolbar and reads "Tap a {target} to {verb} to" + Cancel (44pt)
+- The source element pulses at 1 Hz (static thick outline under Reduce Motion)
+- The next tap on a valid target sends the request once and exits the mode; tapping the source again, Cancel, Close, or an element outside the target set exits without sending
+- Display-only reorderings (sort) switch back to the true order while the mode is active, so the target the player taps is the real one
+
+**Accessibility**:
+- The instruction is announced when the mode starts
+- No timer: the mode waits for the player
+
+**When to Use**: Two-step actions that need a source and a destination on the same screen (move, swap).
+
+**When NOT to Use**: Choosing among a few fixed options (use a sheet or Long-Press Context Menu); destructive actions (add a Destructive Confirmation Overlay).
+
+---
+
 ## Gaps & Patterns Needed
 
 The following patterns are referenced in GDDs or the HUD spec but not yet formally
@@ -1064,8 +1148,8 @@ defined. Add them as new screens are designed.
 |---|---|---|
 | **Virtual Joystick** | Movement System, HUD GDD | Touch-based directional input for player movement; needs dead zone spec, visual appearance, and thumb-reach zone definition |
 | **Enemy Tap-to-Target** | Combat, Enemy AI | Tap on a world-space enemy entity to select it as the target; needs raycasting-to-UI event routing pattern |
-| **Inventory Grid** | Inventory System (not yet in UX) | 4×5 slot grid; tappable cells; drag-to-swap? Needed before inventory UX spec |
-| **Equipment Slot Display** | Equipment System (not yet in UX) | Named equipment slots (weapon, armor, etc.) with icon + stat delta preview |
+| ~~**Inventory Grid**~~ | Inventory System | **Resolved 2026-11-27** — `design/ux/inventory-screen.md` (5 × 4 grid of Item Slot; Target-Pick Banner for moves) |
+| ~~**Equipment Slot Display**~~ | Equipment System | **Resolved 2026-11-27** — `design/ux/inventory-screen.md` (gear column of Item Slot; Stat Delta Row in the item card) |
 | **Loading Screen** | Zone Instancing | Transition between zones; progress indicator; Iron Grind visual branding |
 | ~~**Login / Auth Screen**~~ | Authentication | **Resolved 2026-11-27** — `design/ux/login-registration.md` (Password Field, Form Banner, Inline Field Error, Selectable Card, Blocking Progress Overlay) |
 | ~~**Character Select**~~ | Authentication / Zone Instancing | **Not needed at MVP** (2026-11-27) — one character per account (`authentication.md` CR-AUTH-12); character creation is Register 2/2 of `design/ux/login-registration.md`. Revisit with multi-character support |
@@ -1079,5 +1163,5 @@ defined. Add them as new screens are designed.
 |---|---|---|
 | Does the Virtual Joystick need a fixed-position ring or a dynamic-spawn model (spawns wherever the player first touches the left zone)? | game-designer / ux-designer | Before Movement System implementation sprint |
 | Should Enemy Tap-to-Target use a selection ring in the game world, a highlight effect, or both? | art-director / ux-designer | Before combat implementation sprint |
-| Inventory Grid: drag-to-swap, or tap-to-select + tap-destination to swap? | ux-designer | Before inventory UX spec |
+| ~~Inventory Grid: drag-to-swap, or tap-to-select + tap-destination to swap?~~ **Resolved 2026-11-27** (`design/ux/inventory-screen.md`): no drag. Tap selects; the card's Move action enters a Target-Pick Banner mode and the next slot tap is the destination | ux-designer | — |
 | Should Toast Notifications dismiss on tap, or always auto-dismiss? HUD GDD says no tap-to-dismiss, but future screens may differ. | ux-designer | Before first non-HUD screen spec |
