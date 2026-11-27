@@ -2,7 +2,7 @@
 
 > **Status**: Approved (Pass 7 lean, 2026-10-01 — Revision Pass 3 verified, Pass 6 blockers closed). Pre-implementation gates before `/create-epics`: OQ-ENH-7, wire-protocol Enhancement message set (TD-046 — amendment written 2026-10-09 in networking-wire-protocol.md, revised the same day after its lean re-review; lean verify 2026-10-09: APPROVED — gate closed). Item Database amendment #4 applied 2026-10-02 (item-database.md Rule 13 — gate closed). Previously Approved (Pass 4 lean, 2026-05-23)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-10-09 (TD-046: UI-ENH-1, UI-ENH-2, UI-ENH-4, EC-ENH-5 and the CR-ENH-11 note now name the wire messages defined in networking-wire-protocol.md — `EnhancementPreviewRequest` / `EnhancementPreviewRejected` added as the trigger and rejection of `EnhancementStateUpdate`, which gains `scrollSlotIndex`; no rule change, no review pass of this GDD); 2026-10-09 (AC-ENH-38 split into a failed-write case and a successful-write case, and one clause in CR-ENH-18, after ADR-014 — held requests are discarded after a failed write, as ADR-011 Decision 4 already said; wording only, no rule change, no review pass); 2026-10-07 (OQ-ENH-7 resolved by ADR-011 — CR-ENH-18 last sentence and the OQ entry; wording only, no rule change, no review pass); 2026-10-01 (Revision Pass 3 — Pass 6 lean-review items: `RejectedItemEquipped` removed (equipped items are unaddressable — CR-ENH-4, AC-ENH-4 rewritten); AC-ENH-7 now tests the Inventory lock directly, the client-request path stays in AC-ENH-38; the NPC session gains the 300s wall-clock lifetime shared with the NPC Shop (CR-ENH-17, AC-ENH-39 added); `IsAttemptInProgress` covers `RESULT_*`; `outcome` / `newLevel` ignored on rejection; OQ-ENH-7 covers server-originated mutations; Player Fantasy no longer refers to a destruction threshold.) Earlier the same day (Revision Pass 2 — Pass 5 lean-review blockers: the outcome is applied to the bag before the commit (CR-ENH-15 step 6a/6b) with a caller-owned rollback via `ForceInsert` / `SetEnhancementLevel` / `PickupRequest`; `GetElementalBonus` gains `baseElementalDamage`; `RejectedScrollNotFound` and `RejectedNotUpgradeable` added; CR-ENH-18 attempt exclusivity added; a client disconnect no longer rolls an attempt back; AC-ENH-33..38 added.) Earlier the same day (TD-045/TD-043 design session: CR-ENH-12/15 now name the Inventory API — level written via `Inventory.SetEnhancementLevel` on the locked slot, scroll consumed via `Inventory.ConsumeItem(scrollItemID, 1)` instead of `RemoveItem`, destruction via `Inventory.RemoveItem`; upstream amendments #2 and #3 applied to the Equipment and Inventory GDDs.) Previous: 2026-05-23
+> **Last Updated**: 2026-11-27 (UX spec propagation from `design/ux/enhancement-screen.md`, no rule change: VR-ENH-1 success flash Enhancement Gold and destruction flash screen-wide; VR-ENH-3 badge colours follow the art bible; OQ-ENH-8 resolved client-side; UX flag; Enhancement UI dependency row.) Previous: 2026-10-09 (TD-046: UI-ENH-1, UI-ENH-2, UI-ENH-4, EC-ENH-5 and the CR-ENH-11 note now name the wire messages defined in networking-wire-protocol.md — `EnhancementPreviewRequest` / `EnhancementPreviewRejected` added as the trigger and rejection of `EnhancementStateUpdate`, which gains `scrollSlotIndex`; no rule change, no review pass of this GDD); 2026-10-09 (AC-ENH-38 split into a failed-write case and a successful-write case, and one clause in CR-ENH-18, after ADR-014 — held requests are discarded after a failed write, as ADR-011 Decision 4 already said; wording only, no rule change, no review pass); 2026-10-07 (OQ-ENH-7 resolved by ADR-011 — CR-ENH-18 last sentence and the OQ entry; wording only, no rule change, no review pass); 2026-10-01 (Revision Pass 3 — Pass 6 lean-review items: `RejectedItemEquipped` removed (equipped items are unaddressable — CR-ENH-4, AC-ENH-4 rewritten); AC-ENH-7 now tests the Inventory lock directly, the client-request path stays in AC-ENH-38; the NPC session gains the 300s wall-clock lifetime shared with the NPC Shop (CR-ENH-17, AC-ENH-39 added); `IsAttemptInProgress` covers `RESULT_*`; `outcome` / `newLevel` ignored on rejection; OQ-ENH-7 covers server-originated mutations; Player Fantasy no longer refers to a destruction threshold.) Earlier the same day (Revision Pass 2 — Pass 5 lean-review blockers: the outcome is applied to the bag before the commit (CR-ENH-15 step 6a/6b) with a caller-owned rollback via `ForceInsert` / `SetEnhancementLevel` / `PickupRequest`; `GetElementalBonus` gains `baseElementalDamage`; `RejectedScrollNotFound` and `RejectedNotUpgradeable` added; CR-ENH-18 attempt exclusivity added; a client disconnect no longer rolls an attempt back; AC-ENH-33..38 added.) Earlier the same day (TD-045/TD-043 design session: CR-ENH-12/15 now name the Inventory API — level written via `Inventory.SetEnhancementLevel` on the locked slot, scroll consumed via `Inventory.ConsumeItem(scrollItemID, 1)` instead of `RemoveItem`, destruction via `Inventory.RemoveItem`; upstream amendments #2 and #3 applied to the Equipment and Inventory GDDs.) Previous: 2026-05-23
 > **Implements Pillar**: Legendary Gear (primary), Earned Power (secondary)
 
 ## Overview
@@ -334,7 +334,7 @@ If `ServerBroadcast_Enhancement9` cannot be delivered to all players (high load,
 | **Character Persistence** | Approved | `EnhancementLevel: byte` per bag slot and per gear slot in the save/load payload; `IEnhancementBonusProvider` on load (equipment re-registration). Also an upstream dependency (above) |
 | **NPC Shop** | Approved | Shares the `NPCInteractionActive` flag (CR-ENH-17 — opening the shop pre-empts an Enhancement NPC session; no callback, see OQ-NS-6 there); sells the four Enhancement Scrolls at the TK-ENH-9 prices; no direct API dependency |
 | **Loot Table System** | Approved (CR-LT-16 amendment Approved 2026-10-07) | Enforces the MVP scroll source restriction: while `ALLOW_ENHANCEMENT_SCROLL_DROPS` is `false`, loot table validation rejects any entry naming an item with `ScrollData` (loot-table-system.md CR-LT-16, AC-LT-26; AC-ENH-24 here). No runtime API dependency. Post-MVP scroll drops: OQ-ENH-9 |
-| **Enhancement UI** | Not Started | `EnhancementStateUpdate`, `EnhancementAttemptResult`, `ServerBroadcast_Enhancement9` message schemas; `ConfirmEnhancement`, `CancelEnhancement` and `EnhancementPreviewRequest` request schemas — wire schemas in networking-wire-protocol.md (TD-046 amendment 2026-10-09) |
+| **Enhancement UI** | UX spec In Review (`design/ux/enhancement-screen.md`, 2026-11-27) | `EnhancementStateUpdate`, `EnhancementAttemptResult`, `ServerBroadcast_Enhancement9` message schemas; `ConfirmEnhancement`, `CancelEnhancement` and `EnhancementPreviewRequest` request schemas — wire schemas in networking-wire-protocol.md (TD-046 amendment 2026-10-09) |
 | **Networking Wire Protocol** | Approved (TD-046 amendment 2026-10-09; revised after its lean re-review; lean verify 2026-10-09: APPROVED) | Wire schemas of every message in UI-ENH-1 to UI-ENH-4, the `EnhancementResultCode` values, `EnhancementRequestReceived`, and `InventorySlotUpdate` with the CR-ENH-11 hold rule |
 | **VFX System** | Not Started | `OnEnhancementSuccess(newLevel)`, `OnEnhancementDestruction()`, `OnPrestigeBandChange(band)` signals; `ENHANCEMENT_GLOW_THRESHOLD = 7` |
 | **Audio System** | Not Started | `OnEnhancementSuccess(newLevel)`, `OnEnhancementDestruction()` signals |
@@ -400,9 +400,9 @@ Gold cost per scroll at the NPC Shop. Must satisfy the 30–50 min same-tier far
 
 **VR-ENH-1: Enhancement Attempt Animation**
 When `EnhancementAttemptResult` is received, the UI plays a result animation before the outcome is revealed:
-- **Success**: brief bright flash (item color) → item slot updates with new level badge → success overlay.
-- **Fail-Destruction**: longer red flash → item slot clears → destruction overlay with item silhouette dissolve.
-Animation must complete before the player can initiate a new attempt.
+- **Success**: brief bright flash (Enhancement Gold `#D4AF37` — amended 2026-11-27, was "item color") → item slot updates with new level badge → success overlay.
+- **Fail-Destruction**: longer red flash (screen-wide vignette, VR-ENH-5) → item slot clears → destruction overlay with item silhouette dissolve.
+Animation must complete before the player can initiate a new attempt. Exact timings, labels, the 1.0 s suspense beat and the Reduce Motion / flash reduction variants: `design/ux/enhancement-screen.md` Transitions & Animations.
 
 **VR-ENH-2: Prestige Glow — Equipped Weapons**
 Weapons at enhancement level ≥ `ENHANCEMENT_GLOW_THRESHOLD` (7) display a continuous glow when equipped, visible to the owning player and to other players in the zone:
@@ -412,9 +412,11 @@ VFX System reads `equipmentAppearanceFlags[2:1]`. Non-weapon items do not glow r
 
 **VR-ENH-3: Enhancement Level Badge**
 Enhanced items show a `+[level]` badge in all inventory contexts (bag, equipment screen, trade, loot preview):
-- Levels 1–4: white text.
-- Levels 5–7: blue text (VISIBLE_NO_GLOW band at 5–6; GLOW_LOW band at 7).
-- Levels 8–10: gold text (HIGH band).
+- Levels 1–3: Primary Text `#E8E6DF`.
+- Levels 4–7: Enhancement Gold `#D4AF37`.
+- Levels 8–10: Ascension White `#F0EFE8` (matches the HIGH band).
+
+*Amended 2026-11-27 (user decision, `design/ux/enhancement-screen.md`): the colours follow art bible §4 (gold = enhanced, white = pinnacle; blue is UI Interactive Blue there). Previously white 1–4 / blue 5–7 / gold 8–10. Badges sit on a dark plate; the number is the main signal.*
 
 **VR-ENH-4: PrestigeBand Visible at Range**
 Other players in the zone see the PrestigeBand glow on equipped items without inspecting. Levels 5–6 (VISIBLE_NO_GLOW band) have no glow visible at range — the enhancement level badge is revealed only on deliberate inspect. Levels 7–10 glow is readable at zone range; only glow intensity is visible at range, and the exact `+[level]` number is revealed on deliberate inspect only.
@@ -439,6 +441,8 @@ A brief recognizable announcement sting plays on all clients when `ServerBroadca
 Short "commit" sound plays when the player sends `ConfirmEnhancement`, before the result is known. Establishes the anticipation window between tap and result reveal.
 
 ## UI Requirements
+
+> **📌 UX Flag — Enhancement screen**: the screen is specified in `design/ux/enhancement-screen.md` (2026-11-27). Stories for the Enhancement UI should cite that spec for layout, states, copy and feedback, and this section for the message contracts.
 
 ### Server → Client Messages
 
@@ -737,7 +741,8 @@ character-persistence.md (Approved) persists `EnhancementLevel` for every bag sl
 CR-ENH-18 requires that a character's other inventory-mutating requests are held while `IsAttemptInProgress(CharacterID)` is true. Two candidates: the session's request dispatcher checks the flag once for every inbound request (one enforcement point; needs a Networking Core rule), or each mutating system (Inventory, Equipment, NPC Shop, Consumable Use) checks it. The same question applies to any other caller-owned rollback behind `SaveIrreversibleOutcome` (level-up, respec, item consumption). The decision must also cover server-originated bag mutations that are not client requests — e.g. the Loot Table System's `PickupRequest`, which returns a synchronous `PickupResult` and so cannot be deferred by a request dispatcher.
 *Owner*: Lead Programmer / Networking Core. *Target*: before `/create-epics` for the Enhancement System — pre-implementation gate.
 
-**OQ-ENH-8: Replaying a missed result on next login**
+**OQ-ENH-8: Replaying a missed result on next login — RESOLVED (2026-11-27, `design/ux/enhancement-screen.md`)**
+*Resolution:* client-side, no server change. Before sending an attempt the client saves a device record (character, item, level, copy counts); if no result arrives, it compares the counts at the next `InventoryFullSync` and shows a one-time "While you were away" card (success, destroyed, or nothing if no commit happened). The server still does not replay results (EC-ENH-1 unchanged). Original question:
 character-persistence.md OQ-CP-2 assigns this here: if the client closes between the step 6b commit and delivery of `EnhancementAttemptResult`, the player logs back in with the outcome applied but never saw the result screen. Should the server record an unacknowledged result and replay it at login? Current spec: no replay (EC-ENH-1). Deferred to Enhancement UI design.
 
 **OQ-ENH-9: Post-MVP scroll drops** *(opened 2026-10-07)*

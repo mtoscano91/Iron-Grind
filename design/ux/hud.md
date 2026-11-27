@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-27 (NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -206,6 +206,20 @@ Anchor: top-right, top-aligned with the minimap, 8dp left of the minimap's left 
 - Bag-full badge: while the bag holds `INVENTORY_SLOT_COUNT` items (inventory-system.md Rule 4), a red "FULL" text badge sits on the button's lower edge (Primary Text bold on a Danger Red plate — the word carries the meaning, not the colour). It clears as soon as a slot frees. Separate from the Loot Table "{N} item(s) on ground — bag full" indicator; both can show
 - Placement proof, iPhone SE (667pt wide, no insets): minimap spans x 579–659dp, the button's tap target x 527–571dp; the centred target frame spans x 243–423dp. No overlap; the top-right column gets no taller (CR-HUD-22 proof unchanged)
 - Accessibility label: "Inventory" / "Inventory, full"
+
+---
+
+### NPC Interaction Button (Right Thumb, Above Zone E)
+
+*Added 2026-11-27 — `design/ux/enhancement-screen.md` (OQ-ENHS-4).*
+
+Contextual: shown only in the town hub, while the character is within the interaction range of an NPC that opens a screen (range not yet defined — enhancement-screen.md OQ-ENHS-1). Hidden otherwise.
+- Anchor: right-thumb area, 8dp above the top of the Zone E skill row (above the expanded row when S5–S8 are open), right-aligned with Zone E
+- Visual: text button with the NPC's verb — "Enhance" for the Enhancement NPC (later e.g. "Shop"); 44dp tall, at least 44dp wide; Primary Text on Panel Dark with a 1dp border
+- Tap: sends `OpenNPCInteraction(npcId)` with a spinner on the button, and opens the NPC's screen on success. Tapping the NPC model in the world does the same
+- One button at a time: if two NPCs are in range, the nearest wins
+- Appears / disappears with the HUD contextual rule (fast in, faster out)
+- Accessibility label: "Enhance — talk to the Enhancement NPC"
 
 ---
 
@@ -553,3 +567,7 @@ The buff/debuff tray cannot be implemented until `OnBuffApplied` / `OnBuffExpire
 **OQ-UX-HUD-7** *(design question — chat panel)*: **Chat panel thumb-reach in two-handed landscape hold**
 The party chat input field is in the bottom-center zone, which is not comfortably reachable by either thumb without shifting grip. This is flagged in the thumb-reach compliance table above. A common mobile solution: tapping the chat panel enters a dedicated "chat mode" where the keyboard appears and combat controls are temporarily suppressed. This behavior should be specified in the Party Chat GDD before implementation.
 *Owner*: Party Chat GDD — input mode spec.
+
+**OQ-UX-HUD-8** *(design gap — opened 2026-11-27, `design/ux/enhancement-screen.md` OQ-ENHS-11)*: **System announcement surface**
+`ServerBroadcast_Enhancement9` ("{playerName} has enhanced a {itemName} to +9.", enhancement-system.md UI-ENH-3, with the AR-ENH-4 sting) must reach every online player, but the chat panel shows only in party mode and no HUD element shows system announcements. Decide: a short top-centre announcement banner (dismissible, ≥ 4 s per accessibility-requirements.md reading time), or a system line in an always-present chat surface.
+*Owner*: ux-designer. Blocks the +9 broadcast display only.

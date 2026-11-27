@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -87,8 +87,9 @@ and update this document simultaneously with any implementation change.
 | Inline Field Error | Feedback | Short error under a field + red border, shown on focus loss or server answer | Login / Registration, Inventory (requirement line styling) | Draft |
 | Selectable Card | Input | Large single-choice card; check mark + border when selected; no preselection for permanent choices | Login / Registration (class) | Draft |
 | Blocking Progress Overlay | Modal | Dimming overlay with spinner, phase status line, optional retry line and Cancel | Login / Registration (Connecting) | Draft |
-| Item Slot | Data Display / Input | Square grid cell for one item: icon, tier border, quantity and `+N` badges, lock, selection ring; tap selects, optional long-press | Inventory (bag + gear); NPC Shop Sell and Loot discard modal (planned) | Draft |
-| Stat Delta Row | Data Display | One stat: value plus ▲ / ▼ / = signed change against a reference item | Inventory (item card) | Draft |
+| Item Slot | Data Display / Input | Square grid cell for one item: icon, tier border, quantity and `+N` badges, lock, selection ring; tap selects, optional long-press | Inventory (bag + gear), Enhancement (picker strip); NPC Shop Sell and Loot discard modal (planned) | Draft |
+| Stat Delta Row | Data Display | One stat: value plus ▲ / ▼ / = signed change against a reference item; inline before → after variant | Inventory (item card), Enhancement (gains line) | Draft |
+| First-Use Rules Card | Modal | One-time card before a screen stating a rule the player must know before acting; "I understand"; never shown again for that character | Enhancement | Draft |
 | Target-Pick Banner | Input | Temporary mode strip ("Tap a slot to …" + Cancel): the next tap on a target completes the action | Inventory (Move) | Draft |
 
 ---
@@ -661,6 +662,7 @@ management.
 - **On tap**: immediately disable, replace label text with a centered spinner; send network request
 - **Re-enable trigger**: the server's result message for the request arrives, success or error (e.g. `BuyResult`, `SellResult`, `EnhancementAttemptResult`, `EquipResult`, `UseItemResult` / `UseItemRejected`)
 - **Timeout**: if no server response after 10s, re-enable the button and show a Toast Notification ("Connection issue — try again")
+- **Timeout exception**: when a retry would be a new irreversible action rather than a repeat of the same one (Enhancement: a second attempt), the button stays disabled after the timeout; only the screen's exit re-enables, with a "Waiting for the server…" line instead of the toast (`design/ux/enhancement-screen.md`, added 2026-11-27)
 - **Disabled condition** (pre-tap): the button must be pre-disabled when the action cannot be taken (e.g., `selectorMax = 0`, no item selected, item is locked). Pre-disabled state: 40% opacity, no spinner.
 - **Do not** optimistically update any displayed balance or inventory — wait for the server response
 
@@ -704,7 +706,7 @@ sale). Tap produces no selection or action.
 ### Destructive Confirmation Overlay
 
 **Category**: Modal
-**Used In**: NPC Shop (scroll purchase confirmation before BuyRequest), Enhancement (attempt confirmation), Login / Registration (class confirmation before RegistrationRequest), Inventory (discard sheet, accessory merge)
+**Used In**: NPC Shop (scroll purchase confirmation before BuyRequest), Enhancement (attempts with destruction chance ≥ 35% only — `design/ux/enhancement-screen.md`), Login / Registration (class confirmation before RegistrationRequest), Inventory (discard sheet, accessory merge)
 **Status**: Draft
 
 **Description**: A full-screen blocking overlay that presents a summary of the
@@ -778,9 +780,10 @@ reads the label.
 
 **Specification**:
 - **Trigger**: `EnhancementAttemptResult` received with `outcome: SUCCESS` or `outcome: DESTRUCTION`
-- **Success sequence**: burst particle effect (upward, warm colors) + "Success!" label (green tint; supplemented by upward motion cue for colorblind)
-- **Destruction sequence**: crack particle effect (item shatters downward, cool/grey) + "Destroyed" label (red tint; supplemented by downward motion cue for colorblind)
-- **Duration**: 1.5–2.0s; non-skippable (server result is committed; player must see the outcome)
+- **Success sequence**: Enhancement Gold `#D4AF37` flash + upward spark burst + item pulse 1.0 → 1.06 → 1.0 + label "▲ Success" in Primary Text bold (upward motion cue) *(updated 2026-11-27, `design/ux/enhancement-screen.md`: gold, not green / blue)*
+- **Destruction sequence**: screen-wide dark red `#8B1A1A` vignette + crack effect (item shatters downward) + label "✕ Destroyed" in Primary Text bold (downward motion cue); the empty item frame is always shown afterwards *(updated 2026-11-27)*
+- **Label colour**: Primary Text, never green / red text (Danger on Panel Dark fails small-text contrast); the ▲ / ✕ glyph and motion direction carry the meaning
+- **Duration**: 1.5s; non-skippable (server result is committed; player must see the outcome). Enhancement precedes it with a fixed 1.0 s suspense beat
 - **Label**: text label is always shown alongside the VFX — VFX alone is insufficient
 - **Post-animation**: inventory and stats update to reflect the committed outcome (no further server request needed — the result message carries the new state)
 
@@ -1063,7 +1066,7 @@ dismisses.
 ### Item Slot
 
 **Category**: Data Display / Input
-**Used In**: Inventory (bag grid, gear column — `design/ux/inventory-screen.md`); planned: NPC Shop Sell tab, Loot Table discard modal
+**Used In**: Inventory (bag grid, gear column — `design/ux/inventory-screen.md`); Enhancement (picker strip — `design/ux/enhancement-screen.md`); planned: NPC Shop Sell tab, Loot Table discard modal
 **Status**: Draft
 
 **Description**: A square cell holding one item (or nothing) in a grid. It is the shared building block for every screen that shows bag or gear slots.
@@ -1071,6 +1074,8 @@ dismisses.
 **Specification**:
 - Size: 64pt, or 56pt when the screen's safe width is < 704pt; gear slots 52pt; 8pt gutters between cells. Visual = tap target
 - Content: item icon; tier border (border colour by `GearTier`, from the active colourblind palette); quantity badge bottom-right when quantity > 1; `+N` level badge top-left — `EnhancementLevel` when > 0, or `AccessoryLevel` (always) for a Ring / Necklace (inventory-screen.md "Level badge"); badges 14pt bold on a dark plate, capped at 125% text scale
+- Level badge colour bands (art bible §4; user decision 2026-11-27, enhancement-screen.md): +1–+3 Primary Text, +4–+7 Enhancement Gold `#D4AF37`, +8–+10 Ascension White `#F0EFE8`; the number is the main signal
+- Strip variant: one horizontally scrolling row (e.g. the Enhancement picker); a swipe that starts on a slot never selects it
 - Empty: blank cell, or a faint category outline for a gear slot (e.g. a helmet shape)
 - Locked: Locked Item State (lock icon + 40% dim), ignores taps that would act on the item
 - Selected: selection ring + thicker border; tapping the selected slot again deselects. A slot tap never sends a request
@@ -1093,10 +1098,12 @@ dismisses.
 ### Stat Delta Row
 
 **Category**: Data Display
-**Used In**: Inventory (item card)
+**Used In**: Inventory (item card); Enhancement (gains line, inline variant)
 **Status**: Draft
 
 **Description**: One row per stat in an item card: the item's value and its change against a reference item (normally the item equipped in the same gear slot).
+
+**Inline before → after variant** (added 2026-11-27, `design/ux/enhancement-screen.md`): `ATK 40 → 44`, entries separated by " · " and wrapping as a line; used to show what an action will change rather than a comparison with another item. No arrows or colour — the "→" and the two values carry it.
 
 **Specification**:
 - Layout: stat abbreviation (≤ 4 characters per locale), value, then the change: `▲ +3`, `▼ −2` or `= 0`
@@ -1136,6 +1143,32 @@ dismisses.
 **When to Use**: Two-step actions that need a source and a destination on the same screen (move, swap).
 
 **When NOT to Use**: Choosing among a few fixed options (use a sheet or Long-Press Context Menu); destructive actions (add a Destructive Confirmation Overlay).
+
+---
+
+### First-Use Rules Card
+
+**Category**: Modal
+**Used In**: Enhancement (destruction rule — `design/ux/enhancement-screen.md`)
+**Status**: Draft
+
+**Description**: A one-time card shown before a screen opens for the first time, stating a rule the player must know before their first action there — usually one with a permanent cost. It is not a tutorial: one or two sentences, one button.
+
+**Specification**:
+- Trigger: the screen's first open for this character; the card shows before the screen, over a dimmed backdrop
+- Content: a title, ≤ 2 short sentences, and one button "I understand" (44pt tall). No "don't show again" option — it never shows again anyway
+- Dismiss: only the button (no backdrop tap, no back gesture), so the rule is read once; then the screen shows
+- Storage: a device flag keyed by character ID (reappears after a reinstall — harmless)
+- The same rule stays on the screen afterwards in short form (e.g. a footnote), so the card is never the only place it is written
+- Animation: Destructive Confirmation Overlay timing (fade + scale, 200 ms; fade only under Reduce Motion)
+
+**Accessibility**:
+- Focus moves to the card text, then the button; announced as "Before you start: [rule]"
+- Text ≥ 16pt; no time limit
+
+**When to Use**: A rule with an irreversible consequence that a new player could not guess (item destruction at every level).
+
+**When NOT to Use**: Repeatable confirmations (use Destructive Confirmation Overlay); tips or feature tours (onboarding's job); anything the player needs again later (put it on the screen).
 
 ---
 

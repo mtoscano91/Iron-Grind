@@ -120,7 +120,7 @@ Display order of the bag grid: slot order 0–19, left to right and top to botto
 - Weapon, Helmet, Chest, Legs, Boots: the slot's `EnhancementLevel`; no badge at 0.
 - Ring, Necklace: the item's `EquipmentData.AccessoryLevel` (Item Database; 1–10, always shown, so a +1 ring shows "+1"). Accessories cannot be enhanced, so their `EnhancementLevel` is always 0 (equipment-system.md CR-EQS-14) and an accessory's level comes only from its record — each level is a separate `ItemID`.
 
-The same rule applies to the gear slots and the card header.
+The same rule applies to the gear slots and the card header. Badge colour bands, by the level shown (added 2026-11-27, `design/ux/enhancement-screen.md`; art bible §4): +1–+3 Primary Text, +4–+7 Enhancement Gold, +8–+10 Ascension White, on the dark plate.
 
 **Actions by item type:**
 

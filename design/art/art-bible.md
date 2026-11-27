@@ -683,6 +683,8 @@ No light, thin, or italic variants. If a third weight is needed, solve it with c
 
 **What does not animate:** Static panels once open. Stat number updates (instant). HP/MP bar values (instant number change; bar fill animates, number does not lerp). Screen transitions (cut, not dissolve).
 
+> **Correction note (2026-11-27, `design/ux/enhancement-screen.md`):** the **Enhancement SUCCESS** flash is Enhancement Gold `#D4AF37` at 60%, not UI Interactive Blue `#4A9EE0` — gold is reserved for enhancement (§4), blue means "tappable". The **Enhancement FAIL** flash is a screen-wide vignette (enhancement-system.md VR-ENH-5), not a panel flash; colour, opacity and timing above are unchanged. Under the flash reduction toggle: gold 12%, red 8%.
+
 ---
 
 ### 7.5 Inventory and Gear Screen Layout
