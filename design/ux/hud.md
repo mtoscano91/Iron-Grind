@@ -221,7 +221,7 @@ Contextual: shown only in the town hub, while the character is within the intera
 - Appears / disappears with the HUD contextual rule (fast in, faster out)
 - Accessibility label: "Enhance — talk to the Enhancement NPC"
 
-**Enhancement outcome cards over the HUD** *(added 2026-11-27 — `design/ux/enhancement-screen.md` States "Late result" / "Missed result")*: two one-time modal cards can appear over the HUD, never on the login or connection screens: the late result card (the attempt's result arrived after the Enhancement screen was closed) and the "While you were away" card (at the first bag sync after login or reconnect). Both are modal cards styled like the First-Use Rules Card pattern (interaction-patterns.md), block HUD input until dismissed with one tap, and are specified (copy, trigger, record handling) in enhancement-screen.md.
+**Enhancement outcome cards over the HUD** *(added 2026-11-27 — `design/ux/enhancement-screen.md` States "Late result" / "Missed result")*: two one-time modal cards can appear over the HUD, never on the login or connection screens: the late result card (the attempt's result arrived after the Enhancement screen was closed) and the "While you were away" card (at the next `InventoryFullSync` with an unresolved attempt record — any zone entry, including login and reconnect). Both are modal cards styled like the First-Use Rules Card pattern (interaction-patterns.md) and block HUD input until dismissed with one tap, so they wait until the HUD is the top screen and the character is in the town hub (outside town: until the next town entry; several: one at a time, oldest first — lean re-review 2026-11-27). They are specified (copy, trigger, record handling) in enhancement-screen.md.
 
 ---
 
