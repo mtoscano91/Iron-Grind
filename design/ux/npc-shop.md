@@ -1,6 +1,6 @@
 # UX Spec: NPC Shop (Merchant)
 
-> **Status**: In Review — first `/ux-review` 2026-11-27: NEEDS REVISION (3 blocking, 8 advisory), all applied the same day; lean re-review next. Pre-epic gates: OQ-SHOP-1, OQ-SHOP-2, OQ-SHOP-3, OQ-SHOP-4
+> **Status**: Approved (lean re-review 2026-11-27: 0 blocking, 2 advisory — both applied same day. First `/ux-review` 2026-11-27: NEEDS REVISION, 3 blocking + 8 advisory — all applied same day). Pre-epic gates: OQ-SHOP-1, OQ-SHOP-2, OQ-SHOP-3, OQ-SHOP-4
 > **Author**: Manuel Toscano + ux-designer
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Unknown — no `design/player-journey.md`. Assumed: the "return to town" step of the core loop — sell the session's loot, then buy scrolls before the Enhancement NPC (npc-shop.md Overview, "the ritual stop between grinding and gambling").
@@ -208,7 +208,7 @@ iPhone SE (667 × 375pt). **Sell tab** — Iron Helm +3 selected; a stack of 5 H
 
 | Pattern | This spec | Why |
 |---|---|---|
-| Confirm Button with Spinner: "re-enables only on server response" | Close and tabs re-enable after 10 s; the action button stays disabled until the answer | Same as enhancement-screen.md: the player can leave, but can't send a second request that might buy twice |
+| Confirm Button with Spinner: "re-enables only on server response" | Close, tabs, grid/list and stepper re-enable after 10 s; the pending kind's action button stays disabled until its answer | Same as enhancement-screen.md: the player can leave, but can't send a second request that might buy twice |
 
 ---
 
@@ -219,7 +219,7 @@ Input: touch only (technical-preferences.md); no gamepad, no hover. Every tap ta
 | Component | Action | Immediate Feedback | Outcome |
 |---|---|---|---|
 | HUD "Shop" button / Merchant model | Tap | Button spinner (or the NPC highlight); light haptic; open sound (cloth / wood, npc-shop.md V/A) | `OpenNPCInteraction(shopNpcId)`; the screen opens on `NPCInteractionOpened`, on Sell or Buy (Player Context) |
-| Tab "Sell" / "Buy" | Tap | Underline + Bold move; light selection haptic | Switches the content column and panel. **Each tab keeps its own selection** while the screen is open. Disabled while in flight |
+| Tab "Sell" / "Buy" | Tap | Underline + Bold move; light selection haptic | Switches the content column and panel. **Each tab keeps its own selection** while the screen is open. Disabled while in flight (until the 10 s wait) |
 | Bag slot, sellable (Sell) | Tap | Selection ring; light selection haptic | Selects; panel fills; stepper at the whole stack. Nothing sent |
 | Bag slot, selected | Tap | Ring removed | Deselects; panel hint. Nothing sent |
 | Bag slot, dimmed (scroll) / locked / empty | Tap | — | Nothing (not tappable) |
@@ -309,7 +309,7 @@ Tier: **Standard** (`design/accessibility-requirements.md`, committed).
 
 | Requirement | How this screen meets it |
 |---|---|
-| Touch targets ≥ 44 × 44pt | Bag cells 56pt; catalog rows 56pt tall, full column width; tabs 44 × ≥ 88pt; stepper −, +, "1", "All" 44pt; Sell / Buy full panel width × 44pt; Close 44pt; overlay buttons 44pt tall |
+| Touch targets ≥ 44 × 44pt | Bag cells 56pt; catalog rows 64pt tall, full column width; tabs 44 × ≥ 88pt; stepper −, +, "1", "All" 44pt; Sell / Buy full panel width × 44pt; Close 44pt; overlay buttons 44pt tall |
 | Touch target spacing ≥ 8pt | 8pt bag gutters; rows separated by 1pt dividers but each row's target is the whole row with no gap between targets of different meaning; 12pt between content column and panel; 8pt between stepper buttons and between overlay buttons |
 | Minimum text size (16pt body, 14pt values) | Item name 18pt bold; prices, totals, panel lines 16pt; row line 2 ("You have N · Fits your gear") 16pt (`/ux-review` A6: it is menu body text); badges 14pt bold on the dark plate; gold 16pt |
 | Text size adjustment (100 / 125 / 150%) | All text scales. Catalog rows grow in height (line 2 may wrap) and the list scrolls. The deal panel content scrolls above the pinned Sell / Buy button, which never moves (Layout). Badges cap at 125%. Tab labels stay on one line (Localization) |
@@ -356,7 +356,7 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 - [ ] **AC-SHOP-08 (selector max)**: With ☿ 1,000, the Dark Steel scroll's + stops at 2 and the panel shows "You can afford 2". With ☿ 50,000, Small HP potion's + stops at 99 ("Up to 99 per purchase"). With ☿ 2, Small HP potion shows "Not enough gold" and Buy is disabled. Starting at 1 with ☿ 50,000, holding + for 2.5 s reaches at least 12 (1 on press, about 3 between 0.5 s and 1.5 s, about 5 per half-second after 1.5 s). The 99 cap is reached by holding, never passed.
 - [ ] **AC-SHOP-09 (scroll confirm)**: Tapping Buy on 2 Iron scrolls opens "Confirm Purchase · Iron Enhancement Scroll × 2 — ☿ 300. This purchase cannot be refunded." with nothing sent (network log). Cancel sends nothing and keeps the scroll selected at 2. Confirm sends one `BuyRequest`. Buying potions sends at once with no overlay.
 - [ ] **AC-SHOP-10 (buy result)**: After `BuyResult` the gold cross-fades to the new value with "−☿ 300" beside it, "You have N" on the row rises by the quantity, the panel shows "Bought 2 × Iron Enhancement Scroll", and the stepper is back to 1. Gold never changes before `BuyResult` arrives.
-- [ ] **AC-SHOP-11 (in flight and slow server)**: After tapping Sell or Buy, the button shows a spinner and tabs, stepper, grid/list and Close are disabled. With the answer withheld, Close and tabs re-enable after 10 s with "Connection issue — the result will show when it arrives."; the action button stays disabled, and no second request is ever sent.
+- [ ] **AC-SHOP-11 (in flight and slow server)**: After tapping Sell or Buy, the button shows a spinner and tabs, stepper, grid/list and Close are disabled. With the answer withheld, Close, tabs, grid/list and stepper re-enable after 10 s with "Connection issue — the result will show when it arrives."; the action button of the pending kind stays disabled, and no second request of that kind is ever sent.
 - [ ] **AC-SHOP-12 (session renewal)**: When the session is 240 s old, Sell or Buy sends `OpenNPCInteraction` before the request. A request answered `RejectedNoNPCSession` is followed by `OpenNPCInteraction` and the same request once more with a new `requestId`, with no toast; a second `RejectedNoNPCSession` shows "Connection issue — try again."
 - [ ] **AC-SHOP-13 (rejections)**: Each answer in "Server Answers → Player Feedback" shows its mapped text and effects. For `RejectedInsufficientFunds` the Buy button shakes, the total is red for 1 s, and the stepper moves to the new maximum. For `RejectedInventoryFull` the toast reads "Your bag is full. No gold was spent." and the gold value is unchanged.
 - [ ] **AC-SHOP-14 (bag space warning)**: With 0 free slots and no partial stack of Small HP potions, selecting Small HP potion shows "⚠ Not enough bag space for 1." and Buy stays enabled. With one Small HP stack at 98/99 and 0 free slots, quantity 1 shows no warning and quantity 2 shows the warning.
