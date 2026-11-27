@@ -1190,7 +1190,7 @@ dismisses.
 **Specification**:
 - Content: a heading (the state), a countdown line ("… in {N} s"), and an optional secondary line
 - Seed: from the server message; the client counts down from **elapsed real time**, never frames, so backgrounding or a slow frame doesn't drift it
-- Gap: when the local count reaches 0 before the server's confirmation, the line switches to a gap text ("Respawning…") and stays until the confirmation or a transport-layer timeout. It never shows "0 s"
+- Gap: when the local count reaches 0 before the server's confirmation, the last number ("1 s") is held for a 300 ms grace (normal confirm latency never flashes the gap text); then the line switches to a gap text ("Respawning…") and stays until the confirmation or a transport-layer timeout. It never shows "0 s"
 - Early confirmation ends the panel at once, whatever number is showing
 - Numbers change instantly (no tick animation, no sound); tabular digits
 - Absorbs taps on itself with no action, so stray taps don't fall through
@@ -1216,8 +1216,8 @@ dismisses.
 
 **Specification**:
 - Content: a title, a short body, one primary button ("OK" / "Continue", ≥ 44pt tall)
-- Record: a device record keyed by character ID is saved when the event becomes known and deleted only when the player dismisses the card, so a crash brings it back at the next world load
-- Timing: shows only when the HUD is the top screen (no other screen or overlay open) **and** the character is in the town hub; otherwise it waits. Several waiting cards show one at a time, oldest first
+- Record: a device record keyed by character ID, with `learnedAt` (device time when the client learned of the event), is saved when the event becomes known and deleted only when the player dismisses the card, so a crash brings it back at the next world load
+- Timing: shows only when the HUD is the top screen (no other screen or overlay open) **and** the character is in the town hub; otherwise it waits. Several waiting cards, of any kind, show one at a time, ordered by `learnedAt`, oldest first
 - Blocks HUD input until dismissed; no backdrop tap dismissal
 - Never shown on login or connection screens
 - Animation: fade + scale, 200 ms; close 100 ms fade; fade only under Reduce Motion

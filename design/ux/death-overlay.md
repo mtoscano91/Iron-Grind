@@ -1,6 +1,6 @@
 # UX Spec: Death Overlay
 
-> **Status**: In Review (all sections written 2026-11-27; next: `/ux-review`). Implementation gated on OQ-DO-2 and OQ-DO-3
+> **Status**: In Review (`/ux-review` 2026-11-27: NEEDS REVISION, 2 blocking + 5 advisory — all fixed; next: lean re-review). Implementation gated on OQ-DO-2 and OQ-DO-3
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Any in-world phase (grinding, party combat); no player journey map exists — context taken from `design/gdd/death-and-respawn.md` Player Fantasy
@@ -40,7 +40,7 @@ The player never opens this screen. The game always sends them here, at a moment
 | 2 | Death in a party | Party combat continues | Same, plus watching the party | The zone view and the party frames (Zone C) stay readable. Chat (Zone D) stays usable. |
 | 3 | Death with the Inventory screen open | Looking at the bag in the field | Surprised | `inventory-screen.md` closes the screen on death. The overlay appears over the HUD as in #1/#2. |
 | 4 | Reconnect while still dead (EC-DR-1) | App backgrounded or network drop mid-countdown, then the zone reloads | Confused ("did I die?") | The overlay appears as soon as the world is shown, with the **remaining** seconds (`respawnTicksRemaining`). At 0 it opens straight into "Respawning…". |
-| 5 | **Back after a ghost death** (CR-GH-6) | Disconnected; the character fought on as a ghost and died; the server already placed it in town | Confused ("why am I in town?"), may be annoyed about lost XP | No countdown. The **Ghost-death card** appears instead: a one-time card over the HUD after the world loads in town. It reads "You fell while you were away. You woke up in town." and "Rewards earned while you were away were lost.", with an OK button. *(User decision 2026-11-27.)* It follows the same "cards over the HUD" rule as the `enhancement-screen.md` Late result card: it waits until the HUD is the top screen, and if several cards are waiting they show one at a time, oldest first. |
+| 5 | **Back after a ghost death** (CR-GH-6) | Disconnected; the character fought on as a ghost and died; the server already placed it in town. The player comes back by a reconnect **or by a fresh login** (app killed, session expired) — the fresh login is the common case | Confused ("why am I in town?"), may be annoyed about lost XP | No countdown. The **Ghost-death card** appears instead: a one-time card over the HUD after the world loads in town. The client learns of the death from the persisted `wasKilledWhileDisconnected` flag at session start, so both ways back show it (Data Requirements). It reads "You fell while you were away. You woke up in town." and "Rewards earned while you were away were lost.", with an OK button. *(User decision 2026-11-27.)* It follows the same "cards over the HUD" rule as the `enhancement-screen.md` Late result card: it waits until the HUD is the top screen, and if several cards are waiting they show one at a time, oldest first. |
 
 **No first-time tutorial.** The panel text explains itself, and death is common enough to be learned on the first one.
 
@@ -78,7 +78,7 @@ The **Ghost-death card** is a separate one-time card over the HUD in town. It us
 |---|---|---|
 | HUD, alive | `DeathStateEntered(entityId, respawnTimerSeconds)` for the local player | The countdown seed (5–10 s). Any open full-screen UI is closed first (Inventory, per `inventory-screen.md`). |
 | Zone load after a reconnect (EC-DR-1) | `ZoneStateSnapshot` shows the local player with `isInDeadState = true` | `respawnTicksRemaining`, converted to whole seconds and rounded up. At 0 the overlay opens in "Respawning…". |
-| Zone load after a ghost death (CR-GH-6) | The client received `ZoneSessionEnded(GhostDeath)`, then the world loads in town | Nothing. Shows the **Ghost-death card**, not the countdown. |
+| Session start after a ghost death (CR-GH-6) | Any session start — reconnect or fresh login — whose session-start data has `wasKilledWhileDisconnected = true` | Nothing else. Shows the **Ghost-death card** once the world has loaded in town, not the countdown. |
 
 | Exit Destination | Trigger | Notes |
 |---|---|---|
@@ -90,7 +90,7 @@ The **Ghost-death card** is a separate one-time card over the HUD in town. It us
 
 **One-way exits:** the respawn (it can't be undone, and nothing is lost) and the session end (to login).
 
-**Client path after a ghost death:** back to login (no reconnect attempt, no "disconnected" banner), then the card at the next world load in town. See Data Requirements, Gap A (OQ-DO-2).
+**Client path after a ghost death:** whatever the session layer does (a successful reconnect, or `ZoneSessionEnded(GhostDeath)` and a return to login — the two networking GDDs disagree, OQ-DO-2), the card is driven only by the session-start flag, so it shows at the next world load in town either way. The login screen needs no special case: if it shows "You were disconnected", the card explains the rest after login. See Data Requirements, Gap A.
 
 ---
 
@@ -193,7 +193,7 @@ Safe area 667 × 375 (SE, no insets)
 | State / Variant | Trigger | What Changes |
 |---|---|---|
 | **Counting** (default) | `DeathStateEntered(respawnTimerSeconds = S)` | Panel shown: "DEFEATED" / "Respawning in {N} s" / "You'll wake up in town.". N starts at S and drops by 1 each real-time second (computed from elapsed time since entry, never from frames). The last number shown is 1. |
-| **Gap** | The local count reaches 0 with no `RespawnConfirmed` | The countdown line reads **"Respawning…"** and stays that way, whatever the wait. Either `RespawnConfirmed` or the transport layer's timeout (which hands over to the reconnect UI) ends it. *(User decision 2026-11-27: no long-gap text; EC-DR-9's "Locating respawn point…" is not shown, because the client can't tell the cause. GDD amendment, bundled.)* |
+| **Gap** | The local count reaches 0 with no `RespawnConfirmed`, **plus a 300 ms grace** | During the grace the line keeps "Respawning in 1 s", so the normal few-frame lateness of the confirm never flashes the gap text (review A3). After it, the countdown line reads **"Respawning…"** and stays that way, whatever the wait. Either `RespawnConfirmed` or the transport layer's timeout (which hands over to the reconnect UI) ends it. *(User decision 2026-11-27: no long-gap text; EC-DR-9's "Locating respawn point…" is not shown, because the client can't tell the cause. GDD amendment, bundled.)* |
 | **Reconnect while dead** (EC-DR-1) | Zone snapshot with `isInDeadState = true` | Opens in Counting with N = ⌈`respawnTicksRemaining` / 20⌉. If that is 0, it opens straight in Gap. No death thud and no vignette ease-in: the vignette is already at 40% and there's no sound, because this is a resumed death, not a new one. |
 | **Early confirm** | `RespawnConfirmed` arrives while N ≥ 1 is still shown (rounding, clock drift, reconnect rounding up) | The respawn exit runs at once. The number is not counted down first. The server is the authority. |
 | **Repeated entry** | A second `DeathStateEntered` while the panel is shown (shouldn't happen, CR-DR-2) | Re-seed N from the new value. No new thud, no new vignette ease-in. |
@@ -210,8 +210,8 @@ Safe area 667 × 375 (SE, no insets)
 
 | State | Trigger | What Changes |
 |---|---|---|
-| **Pending** | The client received `ZoneSessionEnded(GhostDeath)` | A device record `{characterID, ghostDeath}` is saved. Nothing is shown yet. |
-| **Shown** | The world has loaded in town, the HUD is the top screen, and no other over-HUD card is showing (oldest first) | The modal card blocks HUD input until OK. |
+| **Pending** | Session-start data with `wasKilledWhileDisconnected = true` | A device record `{characterID, kind: ghostDeath, learnedAt}` is saved at once (`learnedAt` = device time when the client received it). Nothing is shown yet. The server clears its flag after sending it, so the device record is what survives a crash. |
+| **Shown** | The world has loaded in town, the HUD is the top screen, and no other over-HUD card is showing. Waiting cards of every kind (this one, enhancement Late / missed result) are ordered by `learnedAt`, oldest first | The modal card blocks HUD input until OK. |
 | **Dismissed** | OK | The record is deleted. A crash before OK brings the card back at the next world load. |
 
 **No empty, loading or locked states.** The panel always has its three lines. **No platform variant at MVP**: iOS only, and Android will use the same layout.
@@ -246,7 +246,7 @@ There's nothing to hold, swipe or long-press. **No respawn button exists** (CR-D
 | Skill / potion tap while dead | None (combat-ui.md / consumable rules: no request) | — |
 | Ghost-death card OK | None (deletes the local device record only) | — |
 
-**The screen sends nothing to the server.** It only reacts to `DeathStateEntered`, `RespawnConfirmed`, the zone snapshot and `ZoneSessionEnded(GhostDeath)`. It writes no persistent game state. **No analytics at MVP**, the same as the sibling specs. A later "deaths per zone / time to re-engage" metric belongs to the server, which already knows every death.
+**The screen sends nothing to the server.** It only reacts to `DeathStateEntered`, `RespawnConfirmed`, the zone snapshot and the session-start flag `wasKilledWhileDisconnected`. It writes no persistent game state. **No analytics at MVP**, the same as the sibling specs. A later "deaths per zone / time to re-engage" metric belongs to the server, which already knows every death.
 
 ---
 
@@ -293,17 +293,17 @@ The GDD sets the principle (Visual/Audio): *the death moment is the main visual 
 | Death started, countdown seed (5–10 s) | `DeathStateEntered.respawnTimerSeconds` (R-OD, to this client only) | Read | Display-only. The server's tick comparison is authoritative |
 | Respawn done | `RespawnConfirmed` (+ `EntityRespawned` position, same tick) | Read | Ends the panel and starts the camera sequence |
 | Dead on reconnect + remaining time | `ZoneStateSnapshot` → local player's `EntityState.isInDeadState` / `respawnTicksRemaining` | Read | **Already in the wire codec** (`src/Foundation/Networking/WireProtocol/EntityState.cs`; OQ-ZI-2 done on the server side) |
-| Ghost death happened | `ZoneSessionEnded.reason == GhostDeath` | Read | **Gap A**, below |
+| Ghost death happened | Session-start data `wasKilledWhileDisconnected` (networking-session.md CR-NET-6.4 step 3), **persisted** on the character | Read | **Gap A**, below |
 | Local player entity id | Client session | Read | For the `entityId` checks |
 | Party / solo, chat | Party System → HUD (existing) | Read | Only to know whether the chat panel shows. No new data |
-| Ghost-death record `{characterID}` | Device storage (like the enhancement records) | Write (local only) | Never sent to the server |
+| Ghost-death record `{characterID, kind, learnedAt}` | Device storage (like the enhancement records) | Write (local only) | Never sent to the server |
 
-**Gap A: the client drops the `ZoneSessionEnded` reason.** `ClientZoneSession` treats `ZoneSessionEnded` exactly like a transport close (`src/Client/Session/ClientZoneSession.cs:257`). It spends its one reconnect, then raises `SessionEnded` with no reason, so a ghost death currently lands on login with the generic "You were disconnected" banner. **Needed:** `SessionEnded` carries the `DisconnectReason`. `login-registration.md` already asks for this (its Open Questions). On `GhostDeath`, the client should:
-1. Save the ghost-death record.
-2. **Not** try to reconnect, because the token is gone (CR-GH-6).
-3. Go to login **without** the "disconnected" banner.
+**Gap A: the ghost-death flag must be persisted and reach the client at every session start.** *(User decision 2026-11-27, `/ux-review`: persisted flag via the handshake.)* `networking-session.md` already defines `wasKilledWhileDisconnected` in the session-start data, with the client showing a "defeated while offline" notice — this card is that notice. But today:
+- the flag lives in the **session record**, which is gone after the session expires, so a **fresh login** (app killed, the common case) never sees it;
+- it is not on the wire: the server → client session-start message's extra fields are pending (`networking-wire-protocol.md` `SessionReady`, OQ-NC-SER-2), and the server value is still a stub (`src/ServerLogic/Networking/ConnectionStateMachine/ConnectionStateMachine.cs`);
+- `networking-ghost-session.md` CR-GH-6 steps 4 and 6 (session expires, reconnect answered by `ZoneSessionEnded(GhostDeath)`) contradict `networking-session.md`'s ghost-death steps 5–6 (reconnect succeeds, already respawned).
 
-After the next login, the world loads in town and the card shows. This is the client path after a ghost death, which settles the open question in Entry & Exit Points. Networking owns the change (OQ-DO-2).
+**Needed (OQ-DO-2, networking + persistence):** (1) ghost death sets a flag on the **character record**; (2) every session start — reconnect or fresh login — sends it to the client in the session-start data; (3) the server clears it once sent; (4) the two networking GDDs agree on what a reconnect after a ghost death does. The card works with either answer to (4). On receipt the client saves the device record at once (States), so a crash after the server cleared its flag still shows the card.
 
 **Gap B: no single client "local player is dead" state.** The skill bar, potion bar, bag button, joystick, auto-run, target selection, charge bar and target frame all need one shared flag. Today no client code consumes `DeathStateEntered` or `RespawnConfirmed`. **Needed:** one client-side death state, set by `DeathStateEntered` or by the snapshot's `isInDeadState`, and cleared by `RespawnConfirmed` *at T + 0.7 s for input* (as distinct from *at T for the panel*). The HUD and combat UI read it. Architecture owns how it's built; this spec only needs it to exist (OQ-DO-3, blocks the epic).
 
@@ -320,7 +320,7 @@ Standard tier (`design/accessibility-requirements.md`).
 | Touch targets (≥ 44 × 44 pt, 8 pt apart) | The panel has no targets. The card's OK button is ≥ 44 pt tall and at least 120 pt wide. |
 | Minimum text size | Panel: 22 / 18 / 14 sp, which is at or above the 14 pt floor for critical HUD text. Card: title 18 pt Bold, body 16 pt, button 16 pt. |
 | Text size adjustment (100 / 125 / 150%) | **The panel is fixed size**, because HUD text doesn't scale (accessibility-requirements: "HUD text is fixed (layout-constrained)"); its default sizes already pass. **The card scales.** At 150% on an iPhone SE the body wraps to about 5 lines and the card grows in height (about 230 pt, which fits the 320 pt safe height). No text is truncated. |
-| Contrast ≥ 4.5:1 | Worst case: the panel over pure white scenery with no vignette. The effective background is about `#5F5F5F` (Panel Dark at 70% over white), giving **~5.7:1** for Ascension White and ~5.3:1 for Primary Text. With the 40% vignette it is ~9:1. Both pass. |
+| Contrast ≥ 4.5:1 | Worst case: the panel over pure white scenery with no vignette. The effective background is about `#5F5F5F` (Panel Dark at 70% over white), giving **~5.5:1** for Ascension White and ~5.1:1 for Primary Text. With the 40% vignette it is ~9:1. Both pass. |
 | No colour-only signals | The state is in words ("DEFEATED", the number, "Respawning…"). Greyscale and the vignette add to the words; they don't replace them. The dimmed bag and skills also shake when tapped. |
 | Motion reduction | Transitions section: fades only; the pulse ring doesn't expand; the card has no scale. |
 | Flash safety | One dark-to-light transition with no repetition (Transitions). Listed for the flash audit. |
@@ -341,7 +341,7 @@ Standard tier (`design/accessibility-requirements.md`).
 | Card title | 28 | Wraps; the card grows | Yes | Low |
 | Card body | ~70 | Wraps; the card grows | Yes | Low |
 
-**Overflow rule (panel):** HUD text doesn't shrink. If a translated line doesn't fit, the **panel widens up to 320 dp**. On the iPhone SE the free band between Zone A and the bag button is ~327 dp. If the line still doesn't fit, it **wraps to a second line** and the panel grows taller. There's no conflict below it: the party frames start at x 563. Nothing is truncated or ellipsized.
+**Overflow rule (panel):** HUD text doesn't shrink and **the panel never widens**: 280 dp is already close to the limit for a centered panel on the iPhone SE (the free band x 192–519 is not centered on the screen, so a centered panel can be at most ~283 dp before it meets Zone A). If a translated line doesn't fit, it **wraps to a second line** and the panel grows taller by one line (24 dp for the countdown, 20 dp for the town line). There's no conflict below it: Zone A ends at x ~184 and the party frames start at x 563. Nothing is truncated or ellipsized. *(Review B2 2026-11-27: the earlier "widen to 320 dp" overlapped Zone A.)*
 
 **Strings:**
 - All strings are string-table keys: `death.heading`, `death.countdown` with `{N}`, `death.gap`, `death.town`, `death.vo_entry` with `{N}`, `death.vo_gap`, `death.vo_exit`, and `death.ghost_title`, `death.ghost_body`, `death.ghost_ok`.
@@ -358,12 +358,13 @@ Standard tier (`design/accessibility-requirements.md`).
 - [ ] **AC-DO-02 (core: countdown)**: With `respawnTimerSeconds = 7`:
   - The panel shows "DEFEATED", "Respawning in 7 s" and "You'll wake up in town.".
   - The number drops by 1 each second down to 1.
-  - If `RespawnConfirmed` is withheld, the line then reads "Respawning…" and never shows "0 s".
+  - If `RespawnConfirmed` is withheld, "1 s" stays for 300 ms past the count's end, then the line reads "Respawning…"; it never shows "0 s".
+  - With `RespawnConfirmed` arriving 0–250 ms after the count's end (normal latency), "Respawning…" never appears (screen recording, 10 deaths).
   - Withhold `RespawnConfirmed` for 30 s: the text doesn't change.
 - [ ] **AC-DO-03 (core: respawn exit)**: On `RespawnConfirmed`:
   - The panel fades out and the camera fades to black and back.
   - The character is at the town point, in colour, with the gold ring and the chime.
-  - Taps on the joystick or skills during the first 0.7 s do nothing; at 0.75 s they work.
+  - Input stays blocked until the gold ring's end, 0.7 s after `RespawnConfirmed`, and works right after. Verified by a PlayMode test (inject `RespawnConfirmed`; a simulated tap before the ring's end event moves nothing, one after it does) or by a timestamped input log — not by hand.
 - [ ] **AC-DO-04 (early confirm)**: Send `RespawnConfirmed` while "Respawning in 3 s" is showing. The exit runs at once, without counting down.
 - [ ] **AC-DO-05 (navigation: what's blocked)**: While dead:
   - Joystick drags don't move the character, and the joystick doesn't appear.
@@ -379,12 +380,12 @@ Standard tier (`design/accessibility-requirements.md`).
   - Reconnect after the countdown ran out but before the respawn: the panel opens in "Respawning…".
   - Reconnect after the respawn: the HUD is normal in town, with no panel and no card.
 - [ ] **AC-DO-10 (backgrounded)**: Die, background the app for 4 s, then resume. The number shown matches the real time left (±1), or reads "Respawning…".
-- [ ] **AC-DO-11 (ghost death card)**: Disconnect in the field and let the character die as a ghost, then log back in.
-  - The client goes to login **without** "You were disconnected" and makes no reconnect attempt.
-  - After login, in town, the card "You fell while you were away" appears once. OK closes it.
-  - Kill the app before tapping OK: the card returns at the next world load.
-  - After OK it never returns.
-- [ ] **AC-DO-12 (card waits)**: With a ghost-death card and an enhancement missed-result card both pending, they show one at a time, oldest first, and only while the HUD is the top screen.
+- [ ] **AC-DO-11 (ghost death card)**: Disconnect in the field and let the character die as a ghost.
+  - **Reconnect path:** bring the connection back within the session TTL. Once the world is loaded in town, the card "You fell while you were away" appears once. OK closes it.
+  - **Fresh login path:** repeat, but kill the app and log in after the session TTL has expired. The card appears once after the world loads in town.
+  - Kill the app after the session starts but before tapping OK: the card returns at the next world load.
+  - After OK it never returns, and a later normal login shows no card.
+- [ ] **AC-DO-12 (card waits)**: With a ghost-death card and an enhancement missed-result card both pending, they show one at a time, in the order the client learned of them (`learnedAt`, oldest first), and only while the HUD is the top screen.
 - [ ] **AC-DO-13 (session ends while dead)**: Close the zone while dead. The panel is removed and the login screen shows. The next login loads the character alive with full HP and no death panel.
 - [ ] **AC-DO-14 (wrong entity)**: A `DeathStateEntered` or `RespawnConfirmed` with another entity's id changes nothing on screen.
 - [ ] **AC-DO-15 (accessibility)**:
@@ -401,7 +402,7 @@ Standard tier (`design/accessibility-requirements.md`).
 | ID | Question / action | Owner | Blocking? |
 |---|---|---|---|
 | **OQ-DO-1** | **`death-and-respawn.md` amendments** (ask before applying): (a) CR-DR-15: inventory and character panels are not available while dead at MVP (bag button disabled); (b) UI Requirements + Event 2: the panel goes **top-center, Zone B**, split into a heading line and a countdown line, plus the town line; (c) remove "captures all touch input within its bounds … swipe up from below the overlay"; (d) EC-DR-9: the client shows "Respawning…", not "Locating respawn point…"; (e) Event 4: the pulse ring and chime start at the camera fade-in; (f) text sizes: heading 22 sp, countdown 18 sp, town line 14 sp (GDD said "minimum 22sp"; user decision 2026-11-27) | game-designer (via this session) | **Applied 2026-11-27** |
-| **OQ-DO-2** | `ClientZoneSession` must surface the `ZoneSessionEnded` reason. On `GhostDeath`: no reconnect attempt, save the ghost-death record, go to login without the "disconnected" banner. Same root as **OQ-LR-3** (`login-registration.md`); `GhostDeath` makes it blocking here | network-programmer | Yes, for the ghost-death card (AC-DO-11) |
+| **OQ-DO-2** | Ghost-death flag (Data Requirements, Gap A; user decision 2026-11-27): persist `wasKilledWhileDisconnected` on the **character record** at ghost death; send it in the session-start data at every session start (reconnect or fresh login — `SessionReady` fields, OQ-NC-SER-2); clear it once sent; and reconcile `networking-ghost-session.md` CR-GH-6 steps 4/6 with `networking-session.md` ghost-death steps 5–6. Needs amendments to those GDDs and `character-persistence.md` (ask before applying) | network-programmer + character persistence owner | Yes, for the ghost-death card (AC-DO-11) |
 | **OQ-DO-3** | One client-side "local player is dead" state. It is set by `DeathStateEntered` or the snapshot's `isInDeadState`, and cleared for input at T + 0.7 s. The HUD, combat UI, potion bar, bag button, joystick, auto-run and target selection all read it. Today no client code consumes the death messages | lead-programmer / ADR if needed | Yes, before the epic |
 | **OQ-DO-4** | Writer pass on all strings (panel, VoiceOver, card) | writer | No (working copy ships if needed) |
 | **OQ-DO-5** | Pattern library: add **Status Countdown Panel** (non-interactive panel, server-ended countdown, gap text) and **Over-HUD Notice Card** (the one-time modal card over the HUD; it formalizes the enhancement Late / missed-result cards and this ghost-death card, with the "wait for HUD top + town, oldest first" rule) | ux-designer | **Applied 2026-11-27** (`enhancement-screen.md` card rule now names the ghost-death card) |
