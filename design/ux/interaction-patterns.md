@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (Death Overlay, from `design/ux/death-overlay.md`: Status Countdown Panel and Over-HUD Notice Card added. Earlier: NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -91,6 +91,8 @@ and update this document simultaneously with any implementation change.
 | Stat Delta Row | Data Display | One stat: value plus ▲ / ▼ / = signed change against a reference item; inline before → after variant | Inventory (item card), Enhancement (gains line) | Draft |
 | First-Use Rules Card | Modal | One-time card before a screen stating a rule the player must know before acting; "I understand"; never shown again for that character | Enhancement | Draft |
 | Target-Pick Banner | Input | Temporary mode strip ("Tap a slot to …" + Cancel): the next tap on a target completes the action | Inventory (Move) | Draft |
+| Status Countdown Panel | Feedback | Non-interactive panel with a server-ended countdown; shows a gap text instead of 0 until the server confirms | Death Overlay | Draft |
+| Over-HUD Notice Card | Modal | One-time card over the HUD for something that happened off-screen; OK; waits for HUD top + town; queued oldest first | Enhancement (Late / missed result), Death Overlay (ghost death) | Draft |
 
 ---
 
@@ -1174,6 +1176,58 @@ dismisses.
 **When to Use**: A rule with an irreversible consequence that a new player could not guess (item destruction at every level).
 
 **When NOT to Use**: Repeatable confirmations (use Destructive Confirmation Overlay); tips or feature tours (onboarding's job); anything the player needs again later (put it on the screen).
+
+---
+
+### Status Countdown Panel
+
+**Category**: Feedback
+**Used In**: Death Overlay (`design/ux/death-overlay.md`)
+**Status**: Draft
+
+**Description**: A small, non-interactive panel that counts down to an event the server ends, not the client. It tells the player what state they are in and how long it lasts, without asking them to do anything.
+
+**Specification**:
+- Content: a heading (the state), a countdown line ("… in {N} s"), and an optional secondary line
+- Seed: from the server message; the client counts down from **elapsed real time**, never frames, so backgrounding or a slow frame doesn't drift it
+- Gap: when the local count reaches 0 before the server's confirmation, the line switches to a gap text ("Respawning…") and stays until the confirmation or a transport-layer timeout. It never shows "0 s"
+- Early confirmation ends the panel at once, whatever number is showing
+- Numbers change instantly (no tick animation, no sound); tabular digits
+- Absorbs taps on itself with no action, so stray taps don't fall through
+- Enter: fade 180 ms ease-out, no slide; exit: 100 ms linear fade
+
+**Accessibility**:
+- Announce once on entry (state + seconds) and once on exit; no per-tick announcements; the countdown label can be focused to read the current value
+- State is carried by words, never colour alone
+
+**When to Use**: A wait the player can't skip and the server decides (respawn).
+
+**When NOT to Use**: Waits the player can cancel (use Blocking Progress Overlay); client-owned timers such as cooldowns (use Cooldown Arc).
+
+---
+
+### Over-HUD Notice Card
+
+**Category**: Modal
+**Used In**: Enhancement (Late result, missed result — `design/ux/enhancement-screen.md`), Death Overlay (ghost death — `design/ux/death-overlay.md`)
+**Status**: Draft
+
+**Description**: A one-time modal card over the HUD that tells the player about something that happened while they couldn't see it (a result after the screen closed, a death while disconnected).
+
+**Specification**:
+- Content: a title, a short body, one primary button ("OK" / "Continue", ≥ 44pt tall)
+- Record: a device record keyed by character ID is saved when the event becomes known and deleted only when the player dismisses the card, so a crash brings it back at the next world load
+- Timing: shows only when the HUD is the top screen (no other screen or overlay open) **and** the character is in the town hub; otherwise it waits. Several waiting cards show one at a time, oldest first
+- Blocks HUD input until dismissed; no backdrop tap dismissal
+- Never shown on login or connection screens
+- Animation: fade + scale, 200 ms; close 100 ms fade; fade only under Reduce Motion
+
+**Accessibility**:
+- Focus starts on the title, then body, then the button; text scales to 150% and the card grows in height
+
+**When to Use**: The player missed an outcome that matters to them and would otherwise be confused later.
+
+**When NOT to Use**: Live feedback the player can see as it happens (use Toast Notification or the screen's own result state); rules before a first action (use First-Use Rules Card).
 
 ---
 

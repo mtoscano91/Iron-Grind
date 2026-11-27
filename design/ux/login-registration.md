@@ -54,7 +54,7 @@ This flow is the root of the client. Nothing in the game is reachable without pa
 |---|---|---|
 | App launch | Splash finishes | Stored username (none on first launch) |
 | Failed world entry | `ClientZoneSession.EntryFailed` (`ZoneFull`, `ConnectTimeout`, `ClosedBeforeAck`, `SnapshotTooLarge`, `SnapshotTimeout`) | Username kept; password field cleared; error banner for the reason (States & Variants) |
-| Session ended in the world | `ClientZoneSession.SessionEnded` with no reconnect left: evicted by a login elsewhere, `ZoneClosed`, `ServerShutdown`, `AdminKick`, reconnect token rejected | Same, with a "You were disconnected" banner. **Not** on `DisconnectReason.GhostDeath`, which goes to the respawn flow (Death & Respawn) |
+| Session ended in the world | `ClientZoneSession.SessionEnded` with no reconnect left: evicted by a login elsewhere, `ZoneClosed`, `ServerShutdown`, `AdminKick`, reconnect token rejected | Same, with a "You were disconnected" banner. **Not** on `DisconnectReason.GhostDeath`: no reconnect attempt, login screen **without** the banner; the ghost-death card shows after the next world load (`design/ux/death-overlay.md`, OQ-DO-2; cross-reference added 2026-11-27) |
 
 | Exit Destination | Trigger | Notes |
 |---|---|---|
@@ -470,7 +470,7 @@ Each criterion can be checked by a tester using only this spec.
 |---|---|---|---|
 | OQ-LR-1 | Does `TouchScreenKeyboard.hideInput = true` hide the iOS input bar for UI Toolkit `TextField` in Unity 6.3, including secure (password) fields? If it does not, the keyboard-safe band loses about 44pt and the layout must be rechecked | ui-programmer (device check) | **Yes** — before the implementation story |
 | OQ-LR-2 | ~~Framework: confirm in ADR-005 that menu screens (this flow) also use UI Toolkit~~ **Resolved 2026-11-27**: ADR-005 "Scope Note — menu screens" puts all screen-space menus on UI Toolkit, one `UIDocument` per screen; menu `PanelSettings` decided in the first menu implementation story | technical-director | Resolved |
-| OQ-LR-3 | Should `ClientZoneSession.SessionEnded` carry a reason (logged in elsewhere, server restarting, kicked) so the banner can be specific? (Data Requirements gap 3) | network-programmer | No |
+| OQ-LR-3 | Should `ClientZoneSession.SessionEnded` carry a reason (logged in elsewhere, server restarting, kicked) so the banner can be specific? (Data Requirements gap 3) | network-programmer | No — but blocking for `GhostDeath` (`design/ux/death-overlay.md` OQ-DO-2) |
 | OQ-LR-4 | Keychain "remember me" and auto-login, and iOS password AutoFill (not reachable through Unity's keyboard) | ux-designer + unity-specialist | No — post-MVP |
 | OQ-LR-5 | Non-Latin usernames and character names for future markets (ASCII-only by CR-AUTH-7 / CR-AUTH-13) | game-designer / localization-lead | No — before a non-Latin locale ships |
 | OQ-LR-6 | ~~Final copy for every string, including the class pitch lines (writer pass)~~ **Resolved 2026-11-27**: String Table section; "username" used throughout (not "login name"); class name, role and pitch come from the string table (user decision) | writer | Resolved |

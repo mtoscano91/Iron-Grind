@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review #2, 2026-05-29)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-10-28 (CR-DR-4 / AC-DR-5 aligned with Status Effects CR-SE-10 deferred cleanup — no `ClearAll` call; new CR-DR-11a `OnEntityRespawned` — Status Effects Story 007 readiness); 2026-05-29 (lean re-review #2: OQ-DR-1/OQ-DR-2/OQ-DR-6 marked resolved; EC-DR-1 reconnect-while-DEAD behavior defined from zone-instancing.md CR-ZI-8 step 6; stale provisional notes removed; AC-DR-13 gate cleared)
+> **Last Updated**: 2026-11-27 (UX spec `design/ux/death-overlay.md`: panel moved to top-center Zone B, three lines; no inventory while dead; no touch capture / swipe; EC-DR-9 client text; Event 4 ring timing); 2026-10-28 (CR-DR-4 / AC-DR-5 aligned with Status Effects CR-SE-10 deferred cleanup — no `ClearAll` call; new CR-DR-11a `OnEntityRespawned` — Status Effects Story 007 readiness); 2026-05-29 (lean re-review #2: OQ-DR-1/OQ-DR-2/OQ-DR-6 marked resolved; EC-DR-1 reconnect-while-DEAD behavior defined from zone-instancing.md CR-ZI-8 step 6; stale provisional notes removed; AC-DR-13 gate cleared)
 > **Implements Pillar**: Earned Power (secondary), Social Gravity (secondary)
 
 ## Overview
@@ -63,7 +63,7 @@ In that pause, the social machinery kicks in. A zone that killed you solo become
 
 **Dead Player Permissions** (during DEAD state countdown):
 
-**CR-DR-15** — Dead players **CAN**: view the zone *(PvE scope only — this rule must be re-evaluated before any PvP content is authored; zone visibility while dead is a scouting advantage in competitive contexts)*, send/receive chat (zone and party), read party HP bars (their own bar shows 0/MaxHP), open inventory and character stat panels in read-only mode, accept or decline party invites.
+**CR-DR-15** — Dead players **CAN**: view the zone *(PvE scope only — this rule must be re-evaluated before any PvP content is authored; zone visibility while dead is a scouting advantage in competitive contexts)*, send/receive chat (zone and party), read party HP bars (their own bar shows 0/MaxHP), accept or decline party invites. *Inventory and character panels are not available while dead at MVP (bag button disabled — `design/ux/death-overlay.md`).*
 
 **CR-DR-16** — Dead players **CANNOT**: use skills, activate auto-attack, be a valid combat target for any entity, initiate a voluntary zone change, or initiate a party invite. Note: the system-initiated zone transition to the town respawn point on T-3 is not subject to this restriction — it is server-authoritative, not player-initiated.
 
@@ -186,7 +186,7 @@ No additional formulas are required. HP/MP restoration on respawn uses `MaxHP`/`
 - **If the party leader enters `DEAD` state**: party leadership is **not transferred** for MVP. The leader's slot is marked `MemberStatus.Dead`; other members continue earning XP (leader is ineligible during `DEAD`) and looting. On respawn, the leader's slot returns to `Online` and leadership is automatically restored — no extra messages required. If leader transfer on death is added post-MVP, the Party System GDD must define the selection rule.
 
 **EC-DR-9 — `GetTownRespawnPoint` returns no valid position**
-- **If the zone has no town respawn point defined** (content authoring error — zone data entry missing): CR-DR-8 retries once per tick. Since `GetTownRespawnPoint` is a static dictionary lookup (not a spatial query), the retry checks whether the zone data entry has become available since the last tick — unlikely in practice. Resolution: `RESPAWN_ANCHOR_RETRY_TICKS` (default 40 ticks / 2.0s; range [20, 200]). After this budget is exhausted: apply the per-zone hardcoded fallback `Vector3` unconditionally and log a critical server alert. If the countdown UI has already expired, display "Locating respawn point…" to the client during the retry window.
+- **If the zone has no town respawn point defined** (content authoring error — zone data entry missing): CR-DR-8 retries once per tick. Since `GetTownRespawnPoint` is a static dictionary lookup (not a spatial query), the retry checks whether the zone data entry has become available since the last tick — unlikely in practice. Resolution: `RESPAWN_ANCHOR_RETRY_TICKS` (default 40 ticks / 2.0s; range [20, 200]). After this budget is exhausted: apply the per-zone hardcoded fallback `Vector3` unconditionally and log a critical server alert. The client keeps showing "Respawning…" during the retry window. It can't tell this retry from network delay (`design/ux/death-overlay.md`).
 
 ## Dependencies
 
@@ -241,7 +241,7 @@ No additional formulas are required. HP/MP restoration on respawn uses `MaxHP`/`
 - **Audio:** Single dull thud — muffled bass hit, not a dramatic death cry. Silence after.
 
 **Event 2 — Death Countdown UI (dying player)**
-- **Overlay:** Semi-transparent dark panel (`#1A1C1F` at 70% alpha) covering the bottom third of screen. Text: "DEFEATED — Respawning in [N]s" in Ascension White `#F0EFE8`, large, centered. Countdown ticks each second. Zone remains visible behind the panel.
+- **Overlay:** Semi-transparent dark panel (`#1A1C1F` at 70% alpha), 280 × 104 dp at top-center (HUD Zone B, empty while dead). Three lines in Ascension White `#F0EFE8` / Primary Text, centered: "DEFEATED" (22 sp Bold), "Respawning in [N] s" (18 sp), "You'll wake up in town." (14 sp). Countdown ticks each second. *(Revised 2026-11-27 from "bottom third", `design/ux/death-overlay.md`.)* Zone remains visible behind the panel.
 - **No skull icons. No cinematic bars.** The panel is a UI element, not a spectacle.
 - **Audio:** None during countdown. Silence communicates loss.
 
@@ -251,7 +251,7 @@ No additional formulas are required. HP/MP restoration on respawn uses `MaxHP`/`
 - **Duration:** ~7 seconds until `EntityRespawned` clears it.
 
 **Event 4 — Respawn (returning player + all zone clients)**
-- **Entity:** Greyscale removed instantly. Color restored. Enhancement glow restored to pre-death level. Brief warm pulse ring from character's feet: Gold `#D4AF37` at 60% opacity, 0.4s expand + fade. No looping.
+- **Entity:** Greyscale removed instantly. Color restored. Enhancement glow restored to pre-death level. Brief warm pulse ring from character's feet: Gold `#D4AF37` at 60% opacity, 0.4s expand + fade. No looping. For the respawning player, the ring and chime start when the camera fades in (T + 0.3 s), not under the black; input returns when the ring ends (T + 0.7 s) (`design/ux/death-overlay.md`).
 - **Screen (respawning player):** Countdown panel dismissed. Camera begins a 0.3s fade-to-black. Character position transitions to the town respawn point during the black frame. Camera fades in over 0.2s at the town respawn point. Camera fade sequence must complete before the player regains touch input.
 - **Audio:** Short ascending chime — soft, warm, not triumphant. Return, not victory.
 - **Duration:** Pulse ring completes in 0.4s. All effects clear before the player regains input.
@@ -278,20 +278,20 @@ No additional formulas are required. HP/MP restoration on respawn uses `MaxHP`/`
 
 **Component:** A single `VisualElement` (UI Toolkit) displayed during `DEAD` state. Dismissed automatically on receipt of `RespawnConfirmed` — no player touch input required or registered on the panel itself.
 
-**Placement:** Bottom third of the screen (landscape). Does not obscure the zone view — the player can watch their party continue fighting.
+**Placement:** Top-center, HUD Zone B (target frame and buff tray are empty while dead). Does not obscure the zone view, the party chat (Zone D) or the party frames — the player can watch their party continue fighting and talk to them. *(Revised 2026-11-27 from "bottom third", `design/ux/death-overlay.md`.)*
 
 **Visual spec:**
 - Background: `#1A1C1F` at 70% alpha (Panel Dark, semi-transparent)
-- Text: "DEFEATED — Respawning in [N]s" — centered, Ascension White `#F0EFE8`, minimum 22sp
+- Text: heading "DEFEATED" 22 sp Bold; countdown "Respawning in [N] s" 18 sp; town line "You'll wake up in town." 14 sp (all ≥ the 14 sp HUD floor); centered, Ascension White `#F0EFE8` / Primary Text. Full spec: `design/ux/death-overlay.md`.
 - Countdown: decrements once per second, driven by the client from the `respawnTimerSeconds` value in `DeathStateEntered`. Server confirms completion via `RespawnConfirmed`.
 - **Countdown gap state:** When the local countdown reaches 0 and `RespawnConfirmed` has not yet arrived, the text transitions to "DEFEATED — Respawning…" (no number). The overlay remains displayed until `RespawnConfirmed` is received. This prevents a frozen "Respawning in 0s" display during mobile network latency.
 - No buttons. No touch target. Display-only.
 
-**Interaction during countdown:** The overlay captures all touch input within its bounds (bottom third of screen). Players who wish to open the inventory or character panel during the countdown must tap outside the overlay bounds (upper two-thirds) or swipe up from below the overlay to reveal underlying panels. This prevents accidental inventory interactions during the death reflex.
+**Interaction during countdown:** The panel absorbs taps on itself only (no action). Party chat stays usable; skills, potions, movement, target selection and the bag button are disabled (`design/ux/death-overlay.md` Navigation Position). *(Revised 2026-11-27: the earlier touch-capture band and "swipe up" access are removed.)*
 
 **Accessibility:** "DEFEATED" text does not rely on color alone — the word and countdown number communicate the state without color. Screen reader: announce once at state entry ("Defeated. Respawning in 7 seconds.") and once at exit ("Respawned."). Intermediate countdown updates must NOT fire automatic VoiceOver announcements — suppress live-region updates for intermediate values. Users can navigate focus to the countdown element on demand to read the current value.
 
-> **📌 UX Flag — Death & Respawn**: This system has UI requirements. In Phase 4 (Pre-Production), run `/ux-design` to create a UX spec for the death countdown overlay before writing epics. Stories referencing the death screen UI should cite `design/ux/death-overlay.md`, not this GDD directly.
+> **📌 UX Flag — Death & Respawn**: **Done 2026-11-27**: `design/ux/death-overlay.md`. Stories referencing the death screen UI should cite `design/ux/death-overlay.md`, not this GDD directly.
 
 ## Acceptance Criteria
 

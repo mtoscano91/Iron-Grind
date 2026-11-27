@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-27 (Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -418,6 +418,18 @@ All contextual and triggered elements use the general rule: **fast in (ease-out)
 | Buff tray | 150ms slide-down + fade | 100ms fade | Exits when `activeBuffCount = 0` |
 | Loot notification | 160ms slide-up + fade (from bottom edge) | 100ms fade | Auto-clear after 3s if `GroundItemDespawned` doesn't arrive |
 | Party chat panel | Instant appear | 100ms fade | Party join/leave; no positional animation |
+
+### Player Dead State (from `design/ux/death-overlay.md`, added 2026-11-27)
+
+While the local player is dead:
+- Zone B holds the **death panel** (280 × 104 dp, top-center), since the target frame and buff tray are empty.
+- Target selection (taps on enemies or party frames) selects nothing.
+- The bag button is dimmed to 50% and shakes when tapped; the Inventory doesn't open.
+- Auto-run is switched off at death and the toggle is dimmed.
+- The joystick doesn't spawn.
+- Skills, auto-attack and potions are disabled and shake when tapped (Combat UI).
+- The party frames, minimap, Zone A and the party chat stay live.
+- Input returns at T + 0.7 s after `RespawnConfirmed` (camera fade and gold ring done).
 
 ---
 
