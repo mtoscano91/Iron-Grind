@@ -447,7 +447,7 @@ Short "commit" sound plays when the player sends `ConfirmEnhancement`, before th
 ### Server → Client Messages
 
 **UI-ENH-1: EnhancementStateUpdate**
-Sent when the player selects a valid item and scroll combination (pre-confirm). The client asks for it with `EnhancementPreviewRequest` (UI-ENH-4); the server runs the CR-ENH-15 step 2 checks without locking or changing anything and answers with this message, or with `EnhancementPreviewRejected { itemSlotIndex, scrollSlotIndex, resultCode }` carrying the first failing check's `Rejected*` code — the UI then clears the selection and shows the message for that code *(request and rejection defined 2026-10-09, TD-046)*:
+Sent when the player selects a valid item and scroll combination (pre-confirm). The client asks for it with `EnhancementPreviewRequest` (UI-ENH-4); the server runs the CR-ENH-15 step 2 checks without locking or changing anything and answers with this message, or with `EnhancementPreviewRejected { itemSlotIndex, scrollSlotIndex, resultCode }` carrying the first failing check's `Rejected*` code — the UI then shows the message for that code and clears the selection where the item is no longer valid; per-code handling (kept, cleared, scroll re-picked, silent renewal) is in `design/ux/enhancement-screen.md` "Server Answers → Player Feedback" *(request and rejection defined 2026-10-09, TD-046; per-code handling amended 2026-11-27)*:
 ```
 EnhancementStateUpdate {
   itemSlotIndex: byte

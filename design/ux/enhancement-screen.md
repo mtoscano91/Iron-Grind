@@ -1,6 +1,6 @@
 # UX Spec: Enhancement Screen (Enhancement NPC)
 
-> **Status**: In Review (all sections written 2026-11-27; next: `/ux-review`)
+> **Status**: In Review (`/ux-review` 2026-11-27: NEEDS REVISION, 2 blocking + 7 advisory, all fixed same day; next: lean `/ux-review`)
 > **Author**: Manuel Toscano + ux-designer
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Unknown — no `design/player-journey.md`. Assumed: the "return to town → attempt enhancements" step of the core loop (game-concept.md), mood "Dread" (art bible 2.4).
@@ -102,6 +102,11 @@ Option A, "altar + picker strip" (user decision 2026-11-27). The screen is full 
 
 Fit check, iPhone SE (375pt tall): 8 + 44 (H) + 227 (S) + 8 + 56 (P/E) + 4 + 20 (footnote / scroll line) + 8 = 375. Width: 8 + picker 439 + 12 + 200 + 8 = 667, so the picker shows 6 full slots before it scrolls (6 × 56 + 5 × 8 = 376pt, plus a partly visible 7th slot that hints at scrolling). Item frame: 96pt icon inside a double-border chamfered frame (art bible 3.3 "Enhancement / gear upgrade frames"); the frame gap fills with the badge colour at +4 and above.
 
+**Stage overflow** (user decision 2026-11-27, `/ux-review` B1): the Stage has two parts. The **odds row** (success odds · item frame · destruction odds) is pinned to the top of the Stage and never scrolls. The **lines block** under it (name and level line, tier line, gains line, prestige note, "Waiting for the server…") scrolls vertically when it is taller than the space left; a 16pt fade at its bottom edge and the standard iOS scroll indicator show that more is below. Header, picker strip, footnote and the Enhance column never scroll. The lines block scrolls back to the top whenever the selection changes.
+
+- **100% text, iPhone SE:** odds row 104pt (96pt icon + frame) + 4pt gap leaves 119pt for the lines block; name 24 + tier 20 + gains 20 (40 if wrapped) + prestige 20 = 84–104pt. **No scrolling.**
+- **150% text + 40% expansion, iPhone SE:** the footnote and scroll line grow to 2 lines of 24pt text (56pt instead of 20pt), so the Stage is 375 − 8 − 44 − 8 − 56 − 4 − 56 − 8 = **191pt**. The odds row is 80pt (frame shrunk to 72pt; the odds column — 24pt label + 42pt number — fits beside it), leaving ~107pt for the lines block, which needs ~180pt. **The lines block scrolls; nothing is truncated; the odds, the frame and Enhance stay in view.**
+
 ### Component Inventory
 
 | Zone | Component | Content | Interactive | Pattern |
@@ -120,7 +125,7 @@ Fit check, iPhone SE (375pt tall): 8 + 44 (H) + 227 (S) + 8 + 56 (P/E) + 4 + 20 
 | E | Enhance button | Label "Enhance". Disabled when there is no selection, no matching scroll, the preview is pending or rejected, or an attempt is in flight. At `P_d` ≥ 0.35 it opens the risk overlay instead of sending | Yes | Confirm Button with Spinner |
 | E | Scroll line | "{Tier} scroll · {n} left" (sum of all matching stacks); none: "No {tier} scrolls. The Merchant sells them." in Primary Text with ⚠ | No | — |
 | Overlay | Risk confirmation (`P_d` ≥ 0.35 only) | "Enhance {Name} +N?"; both odds with the Risk Warning Badge; "If it fails, the item is destroyed." Buttons: "Enhance" (destructive) / "Keep" | Yes | Destructive Confirmation Overlay |
-| Overlay | Rules card (first visit) | See Player Context. "I understand" | Yes | — (new, one-time card) |
+| Overlay | Rules card (first visit) | See Player Context. "I understand" | Yes | First-Use Rules Card |
 | Overlay | Result | Success / destruction outcome; stays until dismissed (UI-ENH-8). Detailed in States and Transitions | Yes (dismiss) | Outcome Animation |
 | Screen | Messages | Rejections, connection issues | No | Toast Notification |
 
@@ -186,21 +191,22 @@ iPhone SE (667 × 375pt), Iron Sword +6 selected, 4 Iron scrolls:
 | **Opening** | Tap on the NPC or the HUD "Enhance" button | The tapped HUD button shows a spinner while `OpenNPCInteraction` is in flight; the screen opens on `NPCInteractionOpened`. First visit for this character: the rules card shows first |
 | **Default (nothing selected)** | Screen opens; selection cleared | Stage shows the hint "Choose an item to enhance." + the equipped / rings note. Odds show "—". Enhance disabled |
 | **No eligible items** | The bag holds no item that passes UI-ENH-7 | Picker strip empty; stage: "You have nothing to enhance. Weapons and armour in your bag can be enhanced; equipped items must be unequipped first." Enhance disabled |
-| **Preview pending** | Item selected (and a matching scroll found) | `EnhancementPreviewRequest` sent; the odds show a small spinner in place of the numbers; Enhance disabled. A reply for an older selection is ignored (it echoes the slot indices) |
+| **Preview pending** | Item selected (and a matching scroll found) | `EnhancementPreviewRequest` sent; the odds show a small spinner in place of the numbers; Enhance disabled. A reply for an older selection is ignored (it echoes the slot indices). **No reply after 10 s:** the spinner is replaced by "—", toast "Connection issue — try again." (pattern copy), selection kept, Enhance stays disabled. Reselecting the item (or any selection change) sends a new preview |
 | **Ready** | `EnhancementStateUpdate` arrives for the current selection | Odds, level line, gains and prestige note shown; Enhance enabled. Risk Warning Badge when `P_d` ≥ 0.35 |
-| **No matching scroll** | Selected item, no unlocked scroll of its tier in the bag | Odds still shown (the client sends no preview without a scroll, so the odds come from the client probability table — see Data Requirements). Scroll line: "No {tier} scrolls. The Merchant sells them." Enhance disabled |
+| **No matching scroll** | Selected item, no unlocked scroll of its tier in the bag | No preview is sent (it needs a scroll), so the odds show "—" until the client can read the probability table (Data Requirements gap A, OQ-ENHS-2); after that decision they show the table values. Scroll line: "No {tier} scrolls. The Merchant sells them." Enhance disabled |
 | **Risk confirmation** | Enhance tapped with `P_d` ≥ 0.35 | Overlay with both odds; "Enhance" sends, "Keep" / backdrop / back gesture closes it with nothing sent |
 | **Suspense beat** | Attempt sent | Commit sound (AR-ENH-5); the frame's key light tightens and the odds dim; picker, Close and Enhance disabled; the item slot shows the lock. Lasts **1.0 s minimum** (user decision 2026-11-27), and longer if the server has not answered. The length is the same for every attempt, so it never hints at the outcome |
-| **Waiting (slow server)** | Still no result 10 s after sending | The line "Waiting for the server…" appears under the frame, and **Close becomes enabled**. Enhance stays disabled: the attempt may already be committed, and a second Enhance would be a new bet the player has not seen (pattern deviation — see below). Closing is safe: the missed-result card covers it |
+| **Waiting (slow server)** | Still no result 10 s after sending | The line "Waiting for the server…" appears under the frame, and **Close becomes enabled**. Enhance stays disabled: the attempt may already be committed, and a second Enhance would be a new bet the player has not seen (pattern deviation — see below). Closing is safe: a result that arrives later is shown over the HUD (Late result), and one that never arrives is caught by the missed-result card |
+| **Late result** | `EnhancementAttemptResult` arrives while the screen is closed, or after it was reopened (the item is locked, so it is not in the picker) | **Screen closed:** a one-time card over the HUD with the same copy as the result cards ("Success! {Name} is now +{N}." / "Destroyed. {Name} +{N} is gone."), the outcome sound and haptic, no outcome animation; "Continue" dismisses it. **Screen reopened:** the normal Result state plays (outcome animation, result card), whatever is selected; afterwards the current selection is kept unless it was the enhanced item. Name and level come from the device attempt record |
 | **Result: success** | `resultCode = Success` | Success outcome (Transitions); card: "Success! {Name} is now +{N}." with the new badge and stats. At +9: adds "The whole server has been told." Stays until "Continue" (UI-ENH-8). Afterwards the item stays selected at its new level and a new preview is requested (a run) |
 | **Result: destruction** | `resultCode = Destruction` | Destruction outcome; card: "Destroyed. {Name} +{N} is gone." with the **empty frame** shown explicitly (UI-ENH-8). Stays until "Continue"; afterwards the selection is cleared |
 | **Reached +10** | Success to `MAX_ENHANCEMENT_LEVEL` | After "Continue", the item leaves the picker (no longer eligible); the selection clears and the stage shows "{Name} is at the maximum level, +10." |
 | **Scrolls ran out mid-run** | The last matching scroll was used | Selection kept; the scroll line shows the "No {tier} scrolls" hint; Enhance disabled |
 | **Bag changed by the server** | `InventorySlotUpdate` while open | Picker redraws. If the selected item's slot changed to a different item or emptied, the selection clears with no message; the scroll is picked again if its stack changed |
-| **Missed result** | At the first bag sync after a reconnect or login, a saved attempt record exists for this character | One-time card: "While you were away: {Name} reached +{N}." or "While you were away: {Name} +{N} was destroyed." Nothing shown if nothing happened. See the rule below |
+| **Missed result** | At the first bag sync after a reconnect or login, a saved attempt record exists for this character | One-time card **over the HUD**, once the world has loaded (never on the login or connection screens): "While you were away: {Name} reached +{N}." or "While you were away: {Name} +{N} was destroyed." Nothing shown if nothing happened. See the rule below |
 | **Session renewal failed** | Renewal `OpenNPCInteraction` rejected | Screen closes; toast "You need to be in town to enhance." |
 
-**Missed result** (user decision 2026-11-27; closes OQ-ENH-8 on the client side, no server change): just before sending Enhance, the client saves on the device `{characterID, itemID, level, count}`, where `count` is how many bag copies of that `ItemID` at that level and at level + 1 exist. On `EnhancementAttemptResult` it deletes the record. If a record is still there at the next `InventoryFullSync` for that character, the client compares the counts:
+**Missed result** (user decision 2026-11-27; closes OQ-ENH-8 on the client side, no server change): just before sending Enhance, the client saves on the device `{characterID, itemID, level, count}`, where `count` is how many bag copies of that `ItemID` at that level and at level + 1 exist. The record is deleted only **once the outcome has been shown and dismissed** — "Continue" on the result card or on the Late result card (user decision 2026-11-27, `/ux-review` B2) — not when `EnhancementAttemptResult` arrives; a rejected attempt (`Rejected*` code) deletes it at once. If the app dies between the result and its dismissal, the record survives and the missed-result card shows it. If a record is still there at the next `InventoryFullSync` for that character, the client compares the counts:
 
 - **More copies at level + 1:** success.
 - **Fewer copies at the level and none more at level + 1:** destroyed.
@@ -217,10 +223,13 @@ Shown as a Toast Notification unless stated otherwise. "Redraw" = clear the sele
 | `RejectedItemNotFound` | "That item is no longer in your bag." + redraw |
 | `RejectedScrollNotFound` | Scroll line re-picked; if none: the "No {tier} scrolls" hint. No toast |
 | `RejectedConcurrentAttempt` | "Another enhancement is still finishing." Selection kept |
-| `RejectedNoNPCSession` | Silent session renewal, then "Tap Enhance again." (Confirm is never re-sent automatically) |
+| `RejectedNoNPCSession` (preview) | Silent session renewal, then the preview is re-sent automatically (it changes nothing on the server). No toast |
+| `RejectedNoNPCSession` (attempt) | Silent session renewal, then "Tap Enhance again." (Confirm is never re-sent automatically) |
 | `RejectedAtMaxLevel` | "This item is already at +10." + redraw |
 | `RejectedNotUpgradeable`, `RejectedAccessoryType`, `RejectedTierMismatch` | "This item can't be enhanced." + redraw (normally unreachable: the picker filters them) |
 | unknown code | "Couldn't enhance. Try again." Selection kept |
+
+*GDD note:* UI-ENH-1 says a rejected preview clears the selection. This table refines that per code — `RejectedConcurrentAttempt` and `RejectedNoNPCSession` keep it, `RejectedScrollNotFound` re-picks the scroll — because the item is still valid in those cases. UI-ENH-1 now points here (amended 2026-11-27).
 
 ### Deviations from the Pattern Library (recorded 2026-11-27)
 
@@ -249,6 +258,8 @@ Input: touch only (technical-preferences.md); no gamepad, no hover. Every tap ta
 | Risk overlay: "Keep" / backdrop / back gesture | Tap | Overlay closes | Nothing sent; selection kept |
 | Result card: "Continue" | Tap | Card closes | Success: a new preview for the same item (a run). Destruction: selection cleared. +10: item leaves the picker |
 | Missed-result card: "OK" | Tap | Card closes | Deletes the device record |
+| Late result card (over the HUD): "Continue" | Tap | Card closes | Deletes the device record |
+| Stage lines block | Vertical swipe | Scrolls (only when it overflows, e.g. 150% text) | None |
 | Close | Tap | Screen exits (disabled from Enhance until the result is dismissed, except after the 10 s wait) | `CloseNPCInteraction`; back to the HUD |
 | Item frame, odds, lines | Tap | — | Nothing (display only) |
 
@@ -329,11 +340,11 @@ Tier: **Standard** (`design/accessibility-requirements.md`, committed).
 | Touch targets ≥ 44 × 44pt | Picker slots 56pt; Enhance 200 × 52pt; Close 44pt; overlay and card buttons 44pt tall |
 | Touch target spacing ≥ 8pt | 8pt picker gutters; 12pt between the picker and the Enhance column; 8pt between overlay buttons |
 | Minimum text size (16pt body, 14pt stat values) | Odds numbers 28pt bold, odds labels 16pt; name line 18pt bold; tier line, gains, prestige note, footnote and scroll line 14–16pt; badges 14pt bold on the dark plate |
-| Text size adjustment (100 / 125 / 150%) | Stage text scales. At 150% on screens under 704pt wide, the item frame shrinks from 96pt to 72pt first, then the gains line wraps. The odds and the Enhance button never shrink. Badges cap at 125% |
+| Text size adjustment (100 / 125 / 150%) | All text scales. At 150% on screens under 704pt wide, the item frame shrinks from 96pt to 72pt first, then the gains line wraps, then the Stage lines block scrolls (Layout, "Stage overflow"). The odds and the Enhance button never shrink and never scroll away. Badges cap at 125%. VoiceOver reaches the lines in the scrolling block in focus order (after the odds) |
 | Contrast ≥ 4.5:1 body / 3:1 large | All text is Primary Text `#E8E6DF` on Panel Dark (≈ 14:1). Danger and Success colours are used only for borders, icons and flashes, never for text. Badge colours: Enhancement Gold ≈ 8:1, Ascension White ≈ 15:1 |
 | Colourblind modes | Flash colours, the Risk Warning border and the badge bands take their colours from the active colourblind palette; every meaning also has a shape or text cue (next row) |
 | No colour-only information | Risk: ⚠ icon + the word "Destroyed" + the number. Outcome: "▲ Success" / "✕ Destroyed" text and up / down motion. Selected: ring + thicker border. Level: the number on every badge. Locked during the attempt: lock icon |
-| No sustained input | Every action is a single tap; no long-press anywhere |
+| No sustained input | Every action is a single tap; no long-press anywhere. The only swipes scroll (picker strip; Stage lines block at large text) and never trigger an action |
 | Motion and flashes | Reduce Motion and flash reduction columns in Transitions & Animations. The destruction vignette drops to 8% under flash reduction; the empty frame stays the main signal |
 | No time pressure | Nothing is timed for the player. The 300 s session limit is renewed silently; the suspense beat is fixed and never asks for input |
 | Audio independence | Every outcome is shown visually and in text; sounds and haptics only add to it |
@@ -365,7 +376,7 @@ All player-facing strings come from the UI string table (keys and final English 
 Each criterion is verifiable by a tester without other documents. "Oldest supported iPhone" = iPhone SE 3rd gen (hud.md device table).
 
 - [ ] **AC-ENHS-01 (performance)**: On the oldest supported iPhone, the screen is fully drawn — header, stage hint and picker strip — within 200 ms of `NPCInteractionOpened` arriving (the 180 ms open animation included).
-- [ ] **AC-ENHS-02 (navigation)**: In town, the HUD "Enhance" button appears only within the NPC's interaction range. Tapping it, or tapping the NPC model, opens the screen with nothing selected. Close sends `CloseNPCInteraction` and returns to the HUD. Close cannot be tapped from Enhance until the result card is dismissed.
+- [ ] **AC-ENHS-02 (navigation)**: In town, the HUD "Enhance" button appears only within the NPC's interaction range. Tapping it, or tapping the NPC model, opens the screen with nothing selected. Close sends `CloseNPCInteraction` and returns to the HUD. Close cannot be tapped from Enhance until the result card is dismissed, except after the 10 s wait (AC-ENHS-12).
 - [ ] **AC-ENHS-03 (first visit)**: A character's first open shows the rules card before the screen; "I understand" shows the screen. Reopening shows no card. A different character on the same device sees the card once.
 - [ ] **AC-ENHS-04 (picker)**: With a bag holding an Iron Sword +2, an Iron Ring, a +10 helmet, a scroll stack and a potion, and an equipped weapon, the picker shows only the Iron Sword. Items appear in bag slot order.
 - [ ] **AC-ENHS-05 (odds)**: Selecting a +0 item shows "Success 95%" and "Destroyed 5%" at the same size; a +6 item shows 35% / 65%. The ⚠ risk badge shows on a +4 item (35%) and not on a +3 item (20%).
@@ -380,7 +391,9 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 - [ ] **AC-ENHS-14 (rejections)**: Each code in "Server Answers → Player Feedback" shows its mapped text (or none), and the selection is cleared or kept as the table says.
 - [ ] **AC-ENHS-15 (max level)**: After a success to +10, the item leaves the picker after Continue, and the stage reads "{Name} is at the maximum level, +10."
 - [ ] **AC-ENHS-16 (no stray messages)**: Over a full run (open, 3 selections, 2 attempts, close), the network log shows only `OpenNPCInteraction`, `EnhancementPreviewRequest`, `EnhancementAttemptRequest` and `CloseNPCInteraction` — never `CancelEnhancement`.
-- [ ] **AC-ENHS-17 (accessibility)**: On iPhone SE at 150% text, every interactive element is at least 44 × 44pt with at least 8pt to its neighbours, and no text is truncated. In greyscale, the risk badge, the outcome and the selection are still distinguishable. With Reduce Motion on: no particles, no slide, no pulse. With flash reduction on, the destruction vignette is at most 8% opacity.
+- [ ] **AC-ENHS-17 (accessibility)**: On iPhone SE at 150% text, every interactive element is at least 44 × 44pt with at least 8pt to its neighbours, and no text is truncated: with a +6 weapon selected (gains line and prestige note shown), the lines under the item frame scroll to reveal every line, while the success odds, destruction odds, item frame and Enhance button stay fully visible. In greyscale, the risk badge, the outcome and the selection are still distinguishable. With Reduce Motion on: no particles, no slide, no pulse. With flash reduction on, the destruction vignette is at most 8% opacity.
+- [ ] **AC-ENHS-18 (late result)**: With the result withheld, close the screen after the 10 s wait, then release the result: a card over the HUD shows the outcome text until "Continue". Repeat, but reopen the screen before releasing it: the outcome animation and result card play on the screen. In both cases, killing the app before "Continue" makes the "While you were away" card appear at the next login; after "Continue", it does not.
+- [ ] **AC-ENHS-19 (preview timeout and renewal)**: With the preview reply withheld, the odds change from the spinner to "—" and "Connection issue — try again." appears after 10 s; reselecting the item sends a new preview. A preview answered `RejectedNoNPCSession` is followed by `OpenNPCInteraction` and the same preview again, with no toast.
 
 ---
 

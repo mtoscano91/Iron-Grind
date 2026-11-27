@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-27 (Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -220,6 +220,8 @@ Contextual: shown only in the town hub, while the character is within the intera
 - One button at a time: if two NPCs are in range, the nearest wins
 - Appears / disappears with the HUD contextual rule (fast in, faster out)
 - Accessibility label: "Enhance — talk to the Enhancement NPC"
+
+**Enhancement outcome cards over the HUD** *(added 2026-11-27 — `design/ux/enhancement-screen.md` States "Late result" / "Missed result")*: two one-time modal cards can appear over the HUD, never on the login or connection screens: the late result card (the attempt's result arrived after the Enhancement screen was closed) and the "While you were away" card (at the first bag sync after login or reconnect). Both are modal cards styled like the First-Use Rules Card pattern (interaction-patterns.md), block HUD input until dismissed with one tap, and are specified (copy, trigger, record handling) in enhancement-screen.md.
 
 ---
 
