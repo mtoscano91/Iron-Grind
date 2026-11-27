@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean `/ux-review` 2026-11-27: APPROVED, 0 blocking + 3 advisory — applied). Implementation gated on OQ-DO-2 and OQ-DO-3
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (OQ-DO-9 closed by `design/ux/invite-banner.md`; earlier: after approval: Party button row in the HUD-while-dead table and OQ-DO-9 note, from `design/ux/party-panel.md` — cross-reference only, no design change)
+> **Last Updated**: 2026-11-27 (SE wireframe cross-reference note from `design/ux/party-chat-panel.md`; earlier: OQ-DO-9 closed by `design/ux/invite-banner.md`; earlier: after approval: Party button row in the HUD-while-dead table and OQ-DO-9 note, from `design/ux/party-panel.md` — cross-reference only, no design change)
 > **Journey Phase(s)**: Any in-world phase (grinding, party combat); no player journey map exists — context taken from `design/gdd/death-and-respawn.md` Player Fantasy
 > **Template**: UX Spec
 > **GDD Source**: design/gdd/death-and-respawn.md (Approved) — UI Requirements, Visual/Audio Events 1–4, CR-DR-15/16/17, EC-DR-1, EC-DR-9
@@ -160,6 +160,8 @@ Safe area 667 × 375 (SE, no insets)
 └──────────────────────────────────────────────────────────────────────┘
   Panel: 280 × 104 dp, x 193.5–473.5, y 8–112 · absorbs taps, no action
 ```
+
+*Cross-reference 2026-11-27 (`design/ux/party-chat-panel.md`): on the SE the chat corridor is too narrow for the panel drawn above, so the chat shows as passive preview lines under the HP cluster (x 8–184, from y 96) plus a Compose button in the corridor. While typing, the input row sits at about y 122–166, below this panel. No change to this spec's design.*
 
 **Gap state** (local count reached 0, still waiting for `RespawnConfirmed`):
 

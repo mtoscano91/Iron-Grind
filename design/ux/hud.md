@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (Party Invite Banner in Zone B with push-down + Player Dead State line, from `design/ux/invite-banner.md` OQ-IB-5; earlier: Party button in Zone C, player card in Zone B, leader crown + XP-ineligible mark on party frames, Party button in Player Dead State — from `design/ux/party-panel.md` OQ-PP-6; earlier: Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-27 (Party Chat Panel from `design/ux/party-chat-panel.md` OQ-PCP-8: Zone D narrow / wide / typing layouts, 14 sp, 4 lines / 50 messages; Zone G loot notifications above the chat; OQ-HUD-7 answered. Earlier: Party Invite Banner in Zone B with push-down + Player Dead State line, from `design/ux/invite-banner.md` OQ-IB-5; earlier: Party button in Zone C, player card in Zone B, leader crown + XP-ineligible mark on party frames, Party button in Player Dead State — from `design/ux/party-panel.md` OQ-PP-6; earlier: Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -61,7 +61,7 @@ The Art Bible §7.1 visual rule applies without exception: *"If it does not comm
 | Loot notification: item icon | sprite | Zone Instancing | `GroundItemAssigned` |
 | Loot notification: item name | string | Zone Instancing | `GroundItemAssigned` |
 | Loot countdown pie fill | float [0, 1] | Zone Instancing | Per client tick |
-| Party chat: message history | string[] (12 lines) | Party Chat | `PartyChatMessage` |
+| Party chat: message history | string[] (50 messages, `party-chat-panel.md` 2026-11-27) | Party Chat | `PartyChatMessage` |
 | Party chat: input field | text input | Party Chat | User interaction |
 
 ### Categorization (Always-On vs. Hidden-Until-Needed)
@@ -132,10 +132,10 @@ Safe area (after 8dp interior margin)
 | **A** | Player Resource Cluster | Top-left, 8dp from safe area edges | Name + level badge, HP bar, MP bar, charge bar, XP bar, gold display |
 | **B** | Target / Buff Layer | Top-center, horizontally centered, 8dp from top safe area edge | Target frame (contextual); buff tray below or instead |
 | **C** | Status Column | Top-right, 8dp from top + right safe area edges | Minimap (top), bag button (left of the minimap, added 2026-11-27), Party button (left of the bag button, added 2026-11-27), party frames stacked below |
-| **D** | Party Chat Panel | Bottom-center, 8dp above bottom safe area edge | Chat history + input (party mode only); must not enter left-half joystick zone |
+| **D** | Party Chat Panel | Bottom-center, 8dp above bottom safe area edge | Chat history + input (party mode only); must not enter left-half joystick zone. *(2026-11-27: narrow screens (corridor < 140 dp, e.g. SE) use passive preview lines under Zone A + a Compose button in the corridor instead; see "Party Chat Panel" below and `design/ux/party-chat-panel.md`.)* |
 | **E** | Right Action Zone | Bottom-right, 8dp from right + bottom safe area edges | Auto-attack toggle; Combat UI skill buttons adjacent |
 | **F** | Left Movement Zone | Bottom-left | Virtual joystick (finger-relative spawn, left 45% of screen / bottom 60% of height); auto-run toggle (fixed, bottom-left corner) |
-| **G** | Notification Layer | Bottom edge, above chat panel | Loot notifications (slides up, z-ordered above Zone D) |
+| **G** | Notification Layer | Bottom edge, above chat panel | Loot notifications (slides up, z-ordered above Zone D). *(2026-11-27: in a party, the bottom edge sits 8 dp above the top of the chat's bottom element: Compose on narrow screens, the panel on wide ones — `design/ux/party-chat-panel.md` Layout.)* |
 
 ### Zone Adjacency Rules
 
@@ -351,7 +351,7 @@ Anchor: Zone F (bottom-left), fixed position — 8dp from left safe area edge, 7
 
 ### Loot Notification (Bottom, Zone G)
 
-Anchor: bottom-center, slides up from bottom safe area edge. Z-ordered above party chat panel.
+Anchor: bottom-center, slides up from bottom safe area edge. Z-ordered above party chat panel. *(2026-11-27: in a party, it starts 8dp above the chat's bottom element — Compose on narrow screens, the panel on wide ones; `party-chat-panel.md`.)*
 - Size: 220dp wide × 52dp tall
 - Shape: chamfered rectangle; Panel Dark `#1A1C1F` at 90% opacity
 - Non-interactive (`PickingMode.Ignore`)
@@ -382,6 +382,12 @@ Anchor: bottom-center, 8dp above bottom safe area edge. Visible only when `IsSol
 - Message text: Secondary Text `#9A9DA6`, 11sp Medium
 - Input field: Primary Text color, 11sp; send button 44×44dp
 - Hidden in Solo Mode (instant hide, no animation)
+
+*Superseded 2026-11-27 by `design/ux/party-chat-panel.md` (the full spec; the bullets above are kept for history):*
+- *The SE corridor is ≈ 75dp, not ~170dp (`combat-ui.md` F-CUI-3). **Narrow** (corridor < 140dp): passive preview lines (newest 3, touch-through, fade after 8 s) at x 8–184 under Zone A, plus a 44dp Compose button centered in the corridor. **Wide**: the panel in the corridor, 4 lines (88dp), Compose on its top-right corner.*
+- *Text 14sp default (12–20 adjustable), Primary Text with a 1dp shadow; history 50 messages (OQ-PC-4).*
+- *Typing (every device): history column x 8–184 + input row x 193–467, 10dp above the keyboard.*
+- *Hide on party end: 100ms fade after the local line "Party has disbanded." (2 s).*
 
 ---
 
@@ -531,7 +537,7 @@ Per Art Bible §7.1, landscape two-handed hold:
 | Target frame dismiss | Top-center | Low (non-combat) | ✓ top = non-combat ok |
 | Buff tray scroll | Top-center | Low (non-combat) | ✓ top = non-combat ok |
 | Minimap tap | Top-right | Low (non-combat) | ✓ top = non-combat ok |
-| Party chat input | Bottom-center | Low-medium | ⚠️ requires two-thumb stretch or explicit chat mode |
+| Party chat input | Bottom-center | Low-medium | ✓ one low-frequency tap on Compose; typing replaces the combat controls with the keyboard (`party-chat-panel.md`, 2026-11-27) |
 
 ---
 
@@ -578,7 +584,7 @@ All interactive HUD elements satisfy 44×44dp (Apple HIG minimum) and 52×52dp f
 | Player name, level badge | 13sp | 13sp ✓ |
 | Party frame name | 11sp | 11sp — at the floor; do not reduce |
 | Buff tray: none (icon-only) | — | — |
-| Chat messages | 11sp (tooltip floor) | 11sp — at the floor |
+| Chat messages | 14sp default (accessibility-requirements.md; 12–20 adjustable) | 14sp *(changed from 11sp, 2026-11-27, `party-chat-panel.md`)* |
 
 ### Screen Reader
 
@@ -617,6 +623,7 @@ The buff/debuff tray cannot be implemented until `OnBuffApplied` / `OnBuffExpire
 **OQ-UX-HUD-7** *(design question — chat panel)*: **Chat panel thumb-reach in two-handed landscape hold**
 The party chat input field is in the bottom-center zone, which is not comfortably reachable by either thumb without shifting grip. This is flagged in the thumb-reach compliance table above. A common mobile solution: tapping the chat panel enters a dedicated "chat mode" where the keyboard appears and combat controls are temporarily suppressed. This behavior should be specified in the Party Chat GDD before implementation.
 *Owner*: Party Chat GDD — input mode spec.
+*Answered 2026-11-27 by `design/ux/party-chat-panel.md`: the reading surface is passive; Compose (one low-frequency tap) is the only way in; while typing, the keyboard covers the combat controls and the first tap on the world only closes it.*
 
 **OQ-UX-HUD-8** *(design gap — opened 2026-11-27, `design/ux/enhancement-screen.md` OQ-ENHS-11)*: **System announcement surface**
 `ServerBroadcast_Enhancement9` ("{playerName} has enhanced a {itemName} to +9.", enhancement-system.md UI-ENH-3, with the AR-ENH-4 sting) must reach every online player, but the chat panel shows only in party mode and no HUD element shows system announcements. Decide: a short top-centre announcement banner (dismissible, ≥ 4 s per accessibility-requirements.md reading time), or a system line in an always-present chat surface.

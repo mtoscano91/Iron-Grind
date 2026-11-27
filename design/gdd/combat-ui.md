@@ -2,7 +2,7 @@
 
 > **Status**: In Review
 > **Author**: Manuel Toscano + Claude Code (game-designer, systems-designer)
-> **Last Updated**: 2026-06-20
+> **Last Updated**: 2026-11-27 (CR-CUI-21 note from `design/ux/party-chat-panel.md` OQ-PCP-10); 2026-06-20
 > **Implements Pillar**: Rhythm Mastery (primary), Earned Power (secondary)
 
 ## Overview
@@ -103,7 +103,7 @@ This is not a flashy system. It is a precise one.
 
 **§ Device Adaptation**
 
-**CR-CUI-21 — Chat Combat-Collapse.** The HUD's composition layer computes available chat corridor width as: `corridorWidth = safeArea.width − 292dp (skill bar) − joystickZoneWidth`. If `corridorWidth < 140dp`, the HUD signals the chat panel to enter combat-collapsed mode (renders as a small expand-button; full chat accessible by tapping). Combat UI exposes its footprint (292dp) as a layout constant; the collapse decision and signaling are owned by the HUD.
+**CR-CUI-21 — Chat Combat-Collapse.** The HUD's composition layer computes available chat corridor width as: `corridorWidth = safeArea.width − 292dp (skill bar) − joystickZoneWidth`. If `corridorWidth < 140dp`, the HUD signals the chat panel to enter combat-collapsed mode (renders as a small expand-button; full chat accessible by tapping). Combat UI exposes its footprint (292dp) as a layout constant; the collapse decision and signaling are owned by the HUD. *(Note 2026-11-27, `design/ux/party-chat-panel.md`: the collapsed mode is that spec's narrow layout — passive preview lines under the HP cluster plus a Compose button in the corridor — chosen by corridor width in and out of combat, not only during combat.)*
 
 ---
 

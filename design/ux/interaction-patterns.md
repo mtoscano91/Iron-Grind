@@ -2,7 +2,7 @@
 
 > **Status**: Draft
 > **Author**: ux-designer
-> **Last Updated**: 2026-11-27 (Timed Prompt Banner added, from `design/ux/invite-banner.md`. Earlier: Party Panel `/ux-review`: Confirm Button with Spinner inline timeout variant; Party Member Row mark wraps under the HP bar. Earlier: Party Panel, from `design/ux/party-panel.md`: Party Member Row and Player Card added; Party Frame entry corrected (96 × 46 dp, cap 4, taps = friendly targeting, leader crown + XP-ineligible mark); Status Countdown Panel inline header variant. Earlier: Death Overlay, from `design/ux/death-overlay.md`: Status Countdown Panel and Over-HUD Notice Card added. Earlier: NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
+> **Last Updated**: 2026-11-27 (Party Chat Panel, from `design/ux/party-chat-panel.md` OQ-PCP-11: Chat Preview Lines added; Persistent Chat Panel own-line states, local lines, "New ↓" chip, 50-message history; Compose Button narrow variant; Input Field with Validation limit / paste / trim rules; Character Counter near-limit state and Send enabled at exactly the limit; Keyboard-Slide Layout Shift split variant. Earlier: Timed Prompt Banner added, from `design/ux/invite-banner.md`. Earlier: Party Panel `/ux-review`: Confirm Button with Spinner inline timeout variant; Party Member Row mark wraps under the HP bar. Earlier: Party Panel, from `design/ux/party-panel.md`: Party Member Row and Player Card added; Party Frame entry corrected (96 × 46 dp, cap 4, taps = friendly targeting, leader crown + XP-ineligible mark); Status Countdown Panel inline header variant. Earlier: Death Overlay, from `design/ux/death-overlay.md`: Status Countdown Panel and Over-HUD Notice Card added. Earlier: NPC Shop `/ux-review`: Item Row two-line variant; Destructive Confirmation Overlay confirm-button style rule; Item Slot 64pt size needs safe height ≥ 372pt. Earlier: NPC Shop, from `design/ux/npc-shop.md`: Quantity Selector hold-to-repeat and "1 / All" shortcut variant; Item Slot "unavailable for this screen" state and NPC Shop in "Used In"). Same day, earlier (Enhancement, from `design/ux/enhancement-screen.md`: First-Use Rules Card added; Item Slot strip variant and level badge colour bands; Stat Delta Row inline before → after variant; Outcome Animation gold success / Primary Text labels / screen-wide destruction; Confirm Button with Spinner timeout exception; Destructive Confirmation Overlay for Enhancement only at ≥ 35%). Same day, earlier — Inventory: Item Slot, Stat Delta Row, Target-Pick Banner added and a compact Resource Bar variant, from `design/ux/inventory-screen.md`; Inventory added to "Used In" of reused patterns; Inventory Grid and Equipment Slot Display gaps closed). Same day, earlier: 5 patterns added from `design/ux/login-registration.md`; Login / Auth Screen and Character Select gaps closed. Previous: 2026-06-27
 > **Version**: 1.0
 > **Engine**: Unity 6.3 LTS
 > **UI Framework**: UI Toolkit (UIDocument / VisualElement / UXML / USS) per ADR-005
@@ -79,11 +79,12 @@ and update this document simultaneously with any implementation change.
 | Destructive Confirmation Overlay | Modal | Full-screen blocking overlay requiring explicit secondary confirm before an irreversible server action | NPC Shop (scroll purchase), Enhancement, Login (class), Inventory (discard, merge), Party Panel (Leave, Disband) | Draft |
 | Risk Warning Badge | Feedback | Colored border + warning icon applied to a UI element when a high-risk outcome probability exceeds a threshold | Enhancement | Draft |
 | Outcome Animation | Feedback | Distinct VFX + label sequence communicating a binary irreversible outcome (success burst vs. destruction crack) | Enhancement | Draft |
-| Persistent Chat Panel | Layout | Always-visible scrollable message history with passive read surface and dedicated compose trigger | Party Chat | Draft |
-| Compose Button | Input | Dedicated 44pt button at the edge of the chat panel that opens the keyboard; the panel itself does not open the keyboard on tap | Party Chat | Draft |
-| Input Field with Validation | Input | Text input that enforces byte/codepoint limits; send action disabled when field is empty or limit exceeded | Party Chat, Party Panel (name) | Draft |
-| Character Counter | Feedback | Live X/N counter inside or below an input field; turns red when the limit is reached or exceeded | Party Chat | Draft |
-| Keyboard-Slide Layout Shift | Layout | Panel or screen region that animates upward in sync with the iOS soft keyboard animation when the keyboard raises | Party Chat | Draft |
+| Persistent Chat Panel | Layout | Always-visible scrollable message history with passive read surface and dedicated compose trigger; own-line states (Sending / Failed), local lines, "New ↓" chip | Party Chat Panel (wide layout, typing history column) | Draft |
+| Chat Preview Lines | Feedback | Newest 3 messages as touch-through strips that fade after 8 s; replaces the panel where there is no room for it | Party Chat Panel (narrow layout) | Draft |
+| Compose Button | Input | Dedicated 44pt button at the edge of the chat panel (or alone in the corridor on narrow screens) that opens the keyboard; the panel itself does not open the keyboard on tap | Party Chat Panel | Draft |
+| Input Field with Validation | Input | Text input that enforces byte/codepoint limits; send action disabled when field is empty; input stops at the limit | Party Chat Panel, Party Panel (name) | Draft |
+| Character Counter | Feedback | Live X/N counter inside or below an input field; amber near the limit, red at it (send stays enabled at exactly the limit) | Party Chat Panel | Draft |
+| Keyboard-Slide Layout Shift | Layout | Panel or screen region that animates upward in sync with the iOS soft keyboard animation when the keyboard raises; split variant (history left, input row center) | Party Chat Panel | Draft |
 | Password Field | Input | Masked input with a 44pt show/hide toggle; never trimmed, logged or stored | Login / Registration | Draft |
 | Form Banner | Feedback | One-line form result strip (error / info); no auto-dismiss; clears on edit or new submit | Login / Registration | Draft |
 | Inline Field Error | Feedback | Short error under a field + red border, shown on focus loss or server answer | Login / Registration, Inventory (requirement line styling) | Draft |
@@ -827,12 +828,17 @@ combat (see Context-Adaptive Overlay pattern).
 - **Auto-scroll**: new message arrival auto-scrolls to bottom; suppressed if the player has scrolled up (restored when player scrolls to bottom or sends a message)
 - **Reading surface tap**: does not open keyboard; restores combat opacity if dimmed (Context-Adaptive Overlay)
 - **Combat opacity**: see Context-Adaptive Overlay pattern — background dims 70% → 30% after 4s of no new messages during combat
-- **Minimum font size**: 12pt
+- **Minimum font size**: 12pt *(Party Chat Panel: 14sp default, 12–20 adjustable, 2026-11-27)*
 - **Safe area**: left and bottom edges anchored to `Screen.safeArea` bounds
+- **Own-line states** *(added 2026-11-27, `party-chat-panel.md`)*: **Sending** = 60% opacity + clock icon, shown the moment Send is tapped; **Sent** = a normal line once the echo arrives (matched to the oldest sending line with the same text); **Failed** = ⚠ before the name + a second line "Not sent: {reason}." in Danger text, never removed from the history. Answers without text (rejection, throttle) match the oldest sending line; no echo in 10 s = failed
+- **Local lines**: italic Secondary Text with no name ("Reconnected to party chat.")
+- **"New ↓" chip**: shown at the bottom edge when lines arrive while scrolled up; tap jumps to the bottom
+- **History length**: `CHAT_HISTORY_DISPLAY_COUNT` = 50; the oldest is dropped
 
 **Accessibility**:
 - Text must maintain 4.5:1 contrast at minimum (30%) background opacity
 - Scroll position is communicated by standard scroll indicator
+- New lines from others are announced politely as "{Name}: {text}"; failures as their reason text
 
 **When to Use**: In-session party communication where the player must be able to read messages without leaving the gameplay context.
 
@@ -851,7 +857,7 @@ sole trigger for opening the soft keyboard. The chat reading surface itself neve
 opens the keyboard on tap — this prevents accidental keyboard open during combat input.
 
 **Specification**:
-- **Position**: top-right corner of the chat panel (furthest from the joystick dead zone)
+- **Position**: top-right corner of the chat panel (furthest from the joystick dead zone). **Narrow variant** *(2026-11-27, `party-chat-panel.md`)*: where there is no panel (chat corridor < 140dp), the button stands alone, centered in the corridor between the joystick zone and the skill bar, 8dp above the bottom safe edge
 - **Size**: minimum 44×44dp tap target; visual icon may be smaller (e.g., 24×24dp pencil icon)
 - **Behavior on tap**: activates the Input Field (see Input Field with Validation), raises the iOS soft keyboard
 - **Visibility**: always visible while the chat panel is shown (never hidden on inactivity)
@@ -884,7 +890,9 @@ is empty or either limit is exceeded. The Character Counter pattern is displayed
 - **Send trigger**: Send button tap OR keyboard Return key
 - **Post-send**: field clears; keyboard remains open (supports rapid follow-up messages)
 - **Keyboard dismiss**: player dismisses explicitly — back gesture, tap outside field, or a cancel button; do NOT auto-dismiss keyboard after send
-- **Validation enforcement**: both limits enforced character-by-character as the player types; input is blocked (not accepted) when both limits are simultaneously hit
+- **Validation enforcement**: both limits enforced character-by-character as the player types; input stops at whichever limit is reached first, so a valid field never goes over either *(corrected 2026-11-27, `party-chat-panel.md`: "when both limits are simultaneously hit" let one limit be passed)*. Send stays enabled at exactly the limit
+- **Paste** *(2026-11-27)*: line breaks and other control characters become spaces; the text is cut at the first limit, at a character boundary
+- **On send** *(2026-11-27)*: leading and trailing spaces are trimmed; a field of only spaces counts as empty
 
 **Accessibility**:
 - Accessible role: text field
@@ -904,15 +912,16 @@ is empty or either limit is exceeded. The Character Counter pattern is displayed
 **Status**: Draft
 
 **Description**: A live counter displayed inside or below an input field showing the
-current codepoint count against the maximum. Turns red and send is disabled when the
-limit is reached or exceeded.
+current codepoint count against the maximum. Turns amber near the limit and red at it.
+Input stops at the limit; a message exactly at the limit is valid, so send stays enabled.
 
 **Specification**:
 - **Format**: `[current]/[max]` — e.g., "0/128" → "64/128" → "128/128"
 - **Position**: bottom-right corner of the input field, or immediately below it
-- **Normal state**: subdued color (60% opacity), 12pt font
-- **At-limit state**: full opacity, red tint, bold weight; send button disables simultaneously
-- **Over-limit state** (byte limit exceeded before codepoint limit): same at-limit treatment; send button disables
+- **Normal state**: subdued color (60% opacity), 12pt font *(Party Chat Panel: 14sp, Secondary Text, tabular digits)*
+- **Near-limit state** *(added 2026-11-27)*: Warning amber from max − 10
+- **At-limit state**: full opacity, red tint, bold weight. **Send stays enabled** — exactly the limit is valid (`party-chat.md` AC-PC-6b). *(Corrected 2026-11-27, `party-chat-panel.md`; previously "send button disables simultaneously".)*
+- **Byte limit reached first** (multi-byte characters): same at-limit treatment; input stops, so the field never goes over and send stays enabled
 - **Counter updates**: on every keystroke
 
 **Accessibility**:
@@ -943,6 +952,7 @@ dismisses.
 - **Shift constraint**: the "must not overlap joystick" layout constraint is suspended while the keyboard is active; the player is not using combat controls while typing
 - **Restore**: keyboard dismiss → panel returns to default position with the same animation (matches keyboard slide-out)
 - **No static offset**: offset is computed at runtime from the keyboard frame, not hardcoded
+- **Split variant** *(added 2026-11-27, `party-chat-panel.md`)*: instead of raising one block, the content splits: the history becomes a column under the HP cluster (x 8–184 on the SE) and the input row (field + counter, Send, close keyboard) sits center, its bottom 10dp above the keyboard. Used where a raised block would cover top-center HUD elements (death panel, target frame). With a taller keyboard the row rises and the column shortens (at least 1 line)
 
 **Accessibility**:
 - Reduce Motion: shift is instant (0ms) rather than animated
@@ -951,6 +961,37 @@ dismisses.
 **When to Use**: Any panel with an active text input field that the player uses while the game world is still active (i.e., the input does not full-screen / does not push all game UI off screen).
 
 **When NOT to Use**: Dedicated full-screen input screens (character naming, search) where it is appropriate for the keyboard to overlay a minimal or empty background.
+
+---
+
+### Chat Preview Lines
+
+**Category**: Feedback
+**Used In**: Party Chat Panel, narrow layout (`design/ux/party-chat-panel.md`)
+**Status**: Draft
+
+**Description**: Where there is no room for a chat panel, the newest messages show
+briefly as text strips over the game, readable without a tap, then fade. Touches pass
+through them, so they never take a combat input. The full history is one tap away
+(Compose Button).
+
+**Specification**:
+- **Position**: under the player's HP cluster (x 8–184 on the SE, from y 96), growing downward; newest at the bottom
+- **Count**: the newest 3 messages; a 4th removes the oldest strip
+- **Each strip**: one message (`Name: text`, 14sp, Primary Text, 1dp shadow) on Panel Dark at 60%; at most 2 lines, then "…"
+- **Lifetime**: fades out 8 s after the message arrived (300 ms fade); in 120 ms fade + 8dp rise
+- **Touch**: `PickingMode.Ignore`; touches reach the game (the joystick can spawn under a strip)
+- **After a hidden period** (a pushed screen): up to the 3 newest unseen messages show with fresh timers
+- **Typing**: the strips crossfade (150 ms) into the full history column (Keyboard-Slide Layout Shift, split variant)
+
+**Accessibility**:
+- 8 s on screen (above the 4 s reading minimum); everything remains in the history
+- 4.5:1 contrast against the 60% strip over the brightest backdrop
+- Reduce Motion: fade only, no rise
+
+**When to Use**: Gameplay-adjacent messages on screens too narrow for a persistent panel, where reading must not cost a tap.
+
+**When NOT to Use**: Messages that need an answer (use Timed Prompt Banner) or that must stay until seen (use Over-HUD Notice Card).
 
 ---
 

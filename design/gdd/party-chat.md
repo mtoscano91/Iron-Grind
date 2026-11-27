@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review 2026-06-19 — one-line Dependencies fix applied)
 > **Author**: Manuel Toscano + agents
-> **Last Updated**: 2026-06-19
+> **Last Updated**: 2026-11-27 (`design/ux/party-chat-panel.md` OQ-PCP-9: dated notes — narrow preview layout, split typing layout, inline throttle failure instead of the toast, OQ-PC-4 closed at 50; UX flag); 2026-06-19
 > **Implements Pillar**: Social Gravity (primary)
 
 ## Overview
@@ -264,7 +264,7 @@ Party Chat has no standalone VFX or animations. Requirements are limited to noti
 | Event | Required Signal | Notes |
 |---|---|---|
 | `PartyChatMessage` received | Soft notification sound + chat panel highlight flash | Sound: brief, non-alarming; distinct from party invite and combat sounds. Flash: 0.3 s fade on the chat panel border or input area. Suppress sound while the input field is focused (player is actively typing). |
-| `PartyChatThrottled` received | Shake animation on the send button + toast: "Sending too quickly" | No sound — throttle is a UX friction cue, not an error event. |
+| `PartyChatThrottled` received | Shake animation on the send button + toast: "Sending too quickly" | No sound — throttle is a UX friction cue, not an error event. *(Note 2026-11-27, `design/ux/party-chat-panel.md`: no separate toast; the failed line itself reads "Not sent: sending too quickly.", Send shakes and shows the seconds left.)* |
 | `PartyChatRejected` received | Brief red-tinted flash on the input field + inline rejection reason string | Human-readable strings: "Message too long," "Invalid characters," "Empty message," etc. No sound. |
 
 *Audio: specific sound file specs and mix category defined in the Audio System GDD when authored.*
@@ -287,7 +287,7 @@ The party chat UI is a single surface: a **persistent chat panel** embedded in t
 - Tapping the compose button activates the input field and raises the soft keyboard.
 
 **Keyboard-active layout:**
-- When the keyboard is raised, the panel shifts upward so its bottom edge sits 10dp above the keyboard top edge.
+- When the keyboard is raised, the panel shifts upward so its bottom edge sits 10dp above the keyboard top edge. *(Note 2026-11-27, `design/ux/party-chat-panel.md`: realised as a split layout on every device — the history column under the HP cluster, the input row center, 10dp above the keyboard — so the raised chat never covers the death panel or the target frame.)*
 - In the keyboard-active state, the "must not overlap the virtual joystick activation area" constraint does not apply to the repositioned panel — the player is not using combat controls while typing. Specific HUD element overlap rules in the keyboard-active state are defined in the UX spec (`design/ux/party-chat-panel.md`).
 - The shift is animated at the same duration as the iOS keyboard slide animation.
 
@@ -298,7 +298,9 @@ The party chat UI is a single surface: a **persistent chat panel** embedded in t
 
 **Hidden during solo play:** The chat panel is hidden when `IsSoloParty = true`. It becomes visible on joining a party and collapses when the party disbands.
 
-📌 **UX Flag — Party Chat:** Run `/ux-design` to create a UX spec at `design/ux/party-chat-panel.md` before writing implementation epics. Stories referencing chat UI should cite the UX spec, not this GDD directly.
+*Note 2026-11-27 (`design/ux/party-chat-panel.md`): on narrow screens (chat corridor < 140dp, `combat-ui.md` F-CUI-3, e.g. iPhone SE) the panel is replaced by passive preview lines (newest 3, touch-through, fade after 8 s) under the HP cluster and a Compose button in the corridor; `CHAT_HISTORY_DISPLAY_COUNT` = 50.*
+
+📌 **UX Flag — Party Chat:** Run `/ux-design` to create a UX spec at `design/ux/party-chat-panel.md` before writing implementation epics. Stories referencing chat UI should cite the UX spec, not this GDD directly. *(2026-11-27: `design/ux/party-chat-panel.md` written, In Review.)*
 
 ## Acceptance Criteria
 
@@ -330,4 +332,4 @@ All criteria must be verifiable by a QA tester without subjective judgement.
 | OQ-PC-1 | **Wire protocol amendments** — `PartyChatRequest`, `PartyChatMessage`, `PartyChatRejected`, and `PartyChatThrottled` must be registered in `networking-wire-protocol.md` (new "Party Chat Messages" section) and added to `networking-channel-contract.md` CCR-3 routing table. The `chatText` field type (ushort byte-count + UTF-8 bytes, max 384B) must be documented in CR-NET-7.2 alongside the standard `string` type. Required before any implementation epics are opened. | Yes — implementation blocker | Wire Protocol GDD author | Closed 2026-11-26 (Party Chat Story 001): "Party Chat Messages" section and `chatText` (CR-NET-7.2) added to `networking-wire-protocol.md`; four CCR-3 rows added; ids 0xE191–0xE194. |
 | OQ-PC-2 | **networking-core.md downstream table** — Party Chat is not listed as a downstream dependent in `networking-core.md`, which was authored before Party Chat existed. A Party Chat row must be added to the Dependencies table before implementation. | No — documentation gap only | networking-core.md maintainer | Closed 2026-11-26 (Party Chat Story 001): Party Chat row added to the `networking-core.md` downstream Dependencies table. |
 | OQ-PC-3 | **Supplementary Unicode (emoji) cap** — The byte cap (PARTY_CHAT_MAX_BYTES = 384B) limits 4-byte codepoints to 96 per message, not the stated 128 (EC-PC-10). If emoji are a first-class player behavior, consider raising PARTY_CHAT_MAX_BYTES to 512 (128 × 4) and confirming the 528B request packet stays within per-message budget. Defer until playtesting reveals emoji usage patterns. | No — tuning concern | Game Designer | OPEN |
-| OQ-PC-4 | **CHAT_HISTORY_DISPLAY_COUNT** — The UI Requirements reference a display buffer depth for the chat panel. Value TBD; typical MMORPG range is 8–20 lines. Low values lose context mid-pull; high values extend visual footprint. Define when the HUD GDD and UX spec are authored. | No — UI tuning | HUD GDD author | OPEN |
+| OQ-PC-4 | **CHAT_HISTORY_DISPLAY_COUNT** — The UI Requirements reference a display buffer depth for the chat panel. Value TBD; typical MMORPG range is 8–20 lines. Low values lose context mid-pull; high values extend visual footprint. Define when the HUD GDD and UX spec are authored. | No — UI tuning | HUD GDD author | Closed 2026-11-27 (`design/ux/party-chat-panel.md`): 50 messages kept client-side; 4 visible lines on the wide panel, 3 preview messages on narrow screens. |
