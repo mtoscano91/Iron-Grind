@@ -80,7 +80,7 @@ PartyChatThrottled (R-OD, S→C):
     // Empty body — 10-byte envelope only
 }
 // Standalone: 10B
-// Client: show "sending too quickly" toast; re-enable input after window resets
+// Client: the failed own line reads "Not sent: sending too quickly." (no toast; design/ux/party-chat-panel.md); Send re-enables after the window resets
 ```
 
 *Cross-document flags: (1) The `textBytes` field exceeds the standard `string` type's 255-byte cap — document as a distinct `chatText` wire type in `networking-wire-protocol.md` CR-NET-7.2. (2) `PartyChatRequest`, `PartyChatMessage`, `PartyChatRejected`, and `PartyChatThrottled` must be added to the CCR-3 routing table in `networking-channel-contract.md` and registered as a new "Party Chat Messages" section in `networking-wire-protocol.md`.*
@@ -232,7 +232,7 @@ BW_peak = (N_party × R_max × B_msg) / W_s
 
 | System | Status | What it needs from Party Chat |
 |---|---|---|
-| **HUD** | Not Started | `PartyChatMessage` delivery triggers chat window rendering; `PartyChatRejected` / `PartyChatThrottled` drive client UI feedback (error toast, throttle indicator) |
+| **HUD** | Not Started | `PartyChatMessage` delivery triggers chat window rendering; `PartyChatRejected` / `PartyChatThrottled` drive client UI feedback (the failed own line with its reason, the Send shake and seconds left; `design/ux/party-chat-panel.md`) |
 
 **Bidirectional consistency check:**
 - Networking Core → Party Chat listed as downstream dependent in `networking-core.md` (added 2026-11-26, Party Chat Story 001) ✓

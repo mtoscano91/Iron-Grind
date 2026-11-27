@@ -1,6 +1,6 @@
 # UX Spec: Party Chat Panel
 
-> **Status**: In Review (all sections written 2026-11-27; next: `/ux-review`). Implementation gated on OQ-PCP-1 (and OQ-PCP-2 for the throttle seconds)
+> **Status**: In Review (all sections written 2026-11-27; `/ux-review` 2026-11-27 NEEDS REVISION, 3 blocking + 5 advisory fixed; next: lean `/ux-review`). Implementation gated on OQ-PCP-1 (and OQ-PCP-2 for the throttle seconds)
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
 > **Last Updated**: 2026-11-27
 > **Journey Phase(s)**: Grinding; no player journey map exists — context taken from `design/gdd/party-chat.md` Player Fantasy
@@ -47,8 +47,10 @@ Arrival is never forced: the game never opens the keyboard or the chat by itself
 **Lives at:** HUD → Zone D (party mode only). It is not a screen and never goes on the screen stack.
 
 **Two layouts**, picked from the chat corridor width (`combat-ui.md` F-CUI-3: safe-area width − 292 dp skill bar − joystick zone width; threshold `CHAT_CORRIDOR_MIN_WIDTH_DP` = 140):
-- **Wide** (corridor ≥ 140 dp, e.g. iPhone 14 Pro ≈ 172 dp): the panel from `party-chat.md` UI Requirements in the corridor, with Compose in its top-right corner.
-- **Narrow** (corridor < 140 dp, e.g. iPhone SE ≈ 75 dp): **passive preview lines** at the upper-left, over the top of the joystick area, which touches pass through, plus a **Compose button** in the corridor. *(User decision 2026-11-27; this is this spec's form of the combat-ui.md CR-CUI-21 "combat-collapsed mode": it applies whenever the corridor is narrow, in or out of combat.)*
+- **Wide** (corridor ≥ 140 dp, which needs a safe-area width of at least 785 dp: Pro Max / Plus-size phones, e.g. iPhone 14 Pro Max ≈ 156 dp): the panel from `party-chat.md` UI Requirements in the corridor, with Compose in its top-right corner.
+- **Narrow** (corridor < 140 dp, e.g. iPhone SE ≈ 75 dp, iPhone 14 Pro ≈ 112 dp): **passive preview lines** at the upper-left, over the top of the joystick area, which touches pass through, plus a **Compose button** in the corridor. *(User decision 2026-11-27; this is this spec's form of the combat-ui.md CR-CUI-21 "combat-collapsed mode": it applies whenever the corridor is narrow, in or out of combat.)*
+
+The narrow layout is the **main** one: with the joystick zone at 45% of the safe width, the corridor is 0.55 × safe width − 292 dp, so every iPhone except the Pro Max / Plus sizes gets it *(review fix 2026-11-27; the earlier "14 Pro ≈ 172 dp" was wrong)*.
 
 **One mode on top of either layout: Typing.** The keyboard is up and the chat is raised above it. Entered only by Compose; left by dismissing the keyboard.
 
@@ -88,7 +90,7 @@ Arrival is never forced: the game never opens the keyboard or the chat by itself
 
 | Exit Destination | Trigger | Notes |
 |---|---|---|
-| Solo HUD | The party ends: Leave, Disband, removed, or the last other member leaves (`IsSoloParty` becomes true) | If the player was typing or the chat was showing lines, the local line "Party has disbanded." shows for 2 s, then the chat fades out (100 ms). Lines and draft are cleared (EC-PC-11). No request is sent |
+| Solo HUD | The party ends: Leave, Disband, removed, or the last other member leaves (`IsSoloParty` becomes true) | If typing, the keyboard closes at once and the draft is dropped. The local line "Party has disbanded." then shows for 2 s in every case: as a preview strip (narrow, even if no strips were showing) or as the newest panel line (wide). Compose is disabled during those 2 s. Then the chat fades out (100 ms). Lines and draft are cleared (EC-PC-11). No request is sent |
 | Pushed screen | Inventory, Shop, Enhancement, Party Panel open | Hidden under the opaque screen. Lines keep arriving into the buffer |
 | Zone loading | A zone change starts | Hidden. Lines and draft are kept *(decision 2026-11-27)*. Messages sent to the player during the transfer are not delivered (`OutOfZone`, CR-PC-2) |
 | Login / title | Transport lost or session ended | Hidden; everything cleared |
@@ -139,7 +141,8 @@ The input row's position comes from the keyboard frame at runtime, never a fixed
 - The preview lines and the history column stay left of x 193, so they never touch the death panel or the invite banner (x 193.5–473.5) or the target frame (Zone B).
 - The input row (y ≈ 122–166) sits below the death panel (y 8–112) and the alive invite banner (y 8–114).
 - **The invite banner on top of the input row:** while dead, the banner sits at y 120–226 on the top UI layer, so it covers the input row while it shows. A target frame pushed down by the alive banner (y 122–174) goes **behind** the input row. Accepted: the banner is short-lived and one tap clears it *(decision 2026-11-27)*.
-- **Loot notifications (Zone G)** would cover Compose at the bottom-center. They move up so that their bottom edge is 8 dp above the top of the chat's bottom element: Compose on narrow (notification y 263–315), the panel's top edge on wide *(decision 2026-11-27; `hud.md` amendment, Open Questions)*.
+- **A taller keyboard** (emoji, third-party, a predictive bar): the input row follows the keyboard up and can reach the death panel (bottom y 112) or the alive invite banner (bottom y 114). The input row is then drawn **on top of** them; only the dead-state invite banner is drawn over the input row. The row never goes higher than y 96 + one history line; if the keyboard leaves less room, the history column hides and only the row shows *(review fix 2026-11-27)*.
+- **Loot notifications (Zone G)** would cover Compose at the bottom-center. They move up so that their bottom edge is 8 dp above **the top of Compose** on both layouts: narrow, notification y 263–315; wide, Compose sits on the panel's top edge, so the notification starts 8 dp above that (a centered 220 dp notification overlaps Compose's x range on the 14 Pro Max: x ≈ 356–576 vs ≈ 529–573) *(decision 2026-11-27, corrected by the review the same day; `hud.md` amendment, Open Questions)*.
 - At 20 sp (the largest text setting): preview lines take about 26 dp each, so 3 two-line messages could reach y ≈ 252. That is inside the joystick area, but touches pass through. The wide panel shows 3 lines instead of 4; the history column shows 2–3.
 
 ### Component Inventory
@@ -214,7 +217,7 @@ Typing (SE, keyboard up):
 |---|---|---|
 | **Empty** | Just joined, or after a reconnect | Narrow: only Compose shows. Wide: the panel shows the placeholder "Party chat" (14 sp italic, Secondary Text) |
 | **New line from another member** | `PartyChatMessage` whose `senderEntityId` isn't the player's | The line is added at the bottom. A soft sound plays, except while typing (`party-chat.md` Visual/Audio). A 0.3 s border flash on the panel (wide), the new preview strip (narrow), or the history column (typing). Narrow at rest: the line shows as a preview strip and fades after 8 s; with 3 strips showing, the oldest goes |
-| **Scrolled up** | The player scrolled the history away from the bottom (wide panel, or the history column while typing) | New lines don't move the view. A "New ↓" chip (14 sp, 44 dp tall) shows at the bottom edge; a tap on it jumps to the bottom. Reaching the bottom or sending removes it |
+| **Scrolled up** | The player scrolled the history away from the bottom (wide panel, or the history column while typing) | New lines don't move the view. A "New ↓" chip (12 sp, 20 dp tall visual) shows at the bottom-right corner, inside an invisible 44 × 44 dp tap area, so it hides little of a short column; a tap on it jumps to the bottom. Reaching the bottom or sending removes it |
 | **Combat dimming** (wide) | The local player's cycle timer is running and no new line came for 4 s | The panel background fades 70% → 30%. The text stays at full opacity. Back to 70% at once on a new line or a tap on the panel (Context-Adaptive Overlay). The narrow layout has no background to dim; its strips fade on their own timers |
 | **Hidden under a screen** | A pushed screen is open | Lines go into the buffer and the sound still plays. On return: narrow shows up to the 3 newest lines that arrived while hidden as preview strips, with fresh 8 s timers; wide scrolls to the bottom. Nothing shows if nothing arrived |
 | **Full history** | A 51st message arrives (`CHAT_HISTORY_DISPLAY_COUNT` = 50) | The oldest line is dropped. A scrolled-up view keeps its place on the remaining lines |
@@ -226,8 +229,11 @@ Typing (SE, keyboard up):
 | State | Trigger | What Changes |
 |---|---|---|
 | **Sending** | Send tapped | The line appears at once at the bottom, at 60% opacity with a small clock icon after the text |
-| **Sent** | The echo `PartyChatMessage` (the player's own `senderEntityId`) arrives | Full opacity, no icon: it looks like any other line. The echo is matched to the **oldest sending line with the same text** (R-OD keeps order) |
-| **Failed** | `PartyChatRejected`, `PartyChatThrottled`, or no echo within 10 s | Full opacity with a Danger ⚠ before the name and a second line "Not sent: {reason}." in 14 sp Danger text. The line stays in the history; it never disappears. `PartyChatRejected` and `PartyChatThrottled` carry no text, so they are matched to the **oldest sending line** |
+| **Sent** | The echo `PartyChatMessage` (the player's own `senderEntityId`) arrives | Full opacity, no icon: it looks like any other line. The echo is matched to the **oldest waiting line with the same text** (matching queue below) |
+| **Failed** | `PartyChatRejected`, `PartyChatThrottled`, or no echo within 10 s | Full opacity with a Danger ⚠ before the name and a second line "Not sent: {reason}." in 14 sp Danger text. The line stays in the history; it never disappears. `PartyChatRejected` and `PartyChatThrottled` carry no text, so they are matched to the **oldest waiting line** |
+| **Late answer** | An answer arrives for a line that already failed with "no answer from the server" | Echo: the line becomes Sent (the ⚠ and the second line fade out, 100 ms). Rejection or throttle: its reason text replaces "no answer from the server."; a late throttle doesn't shake Send or refill the field *(review fix 2026-11-27)* |
+
+**Matching queue:** every request the player sends gets at most one answer, and R-OD keeps them in order, so the client keeps a first-in, first-out queue of **waiting lines**: a line joins on Send and leaves when its answer arrives. A line that fails with "no answer" **stays in the queue**, so a late answer still lands on it and never on the next line. The queue is emptied, and lines still Sending become "no answer", on a zone change, a reconnect and the party ending (answers from the old connection can't arrive). The server only leaves a request unanswered on a solo party or a disband race (the chat is closing anyway) or a malformed or spoofed request (a client bug), so the queue stays in step.
 
 | Cause | Reason text |
 |---|---|
@@ -274,6 +280,7 @@ Input: touch only, no gamepad or hardware keyboard (`.claude/docs/technical-pref
 | Send button | Tap (disabled) | None | Nothing |
 | Close keyboard ⌄ | Tap | Pressed state | Typing ends; the draft stays |
 | Game world (while typing) | First tap | — | Closes the keyboard only; the tap doesn't reach the world |
+| HUD buttons above the keyboard (while typing): bag, map, Party, party frames, target frame | Tap | As normal | They work as normal (they are not the game world). One that opens a screen closes the keyboard and keeps the draft (Entry & Exit) *(review fix 2026-11-27)* |
 | Sender name | Tap | None | Nothing at MVP *(decision 2026-11-27; OQ-PCP-6)* |
 | Failed line | Tap | None | Nothing (a throttled text is already back in the field, States) |
 
@@ -319,7 +326,7 @@ Art bible §7.4. Durations are UI tuning values. Under Reduce Motion, positional
 | Throttle constants | `PartyChatThrottle.PARTY_CHAT_RATE_MAX_DEFAULT` (5), `.PARTY_CHAT_RATE_WINDOW_SECONDS_DEFAULT` (10), **ServerLogic only** | Read | **Gap B**: the throttle estimate needs them on the client: move them to Foundation next to the limits, or mirror them |
 | In combat (wide dimming) | The local player's auto-attack cycle timer (`party-chat.md` UI Requirements) | Read | **Gap C**: the client has no such signal today. Until it exists, the wide panel doesn't dim |
 | Corridor width | `combat-ui.md` F-CUI-3: safe-area width − 292 dp − joystick zone width | Read | Picks the narrow or wide layout |
-| Keyboard frame | Unity `TouchScreenKeyboard.area` at runtime | Read | Places the input row and sizes the history column |
+| Keyboard frame | Unity `TouchScreenKeyboard.area` at runtime | Read | Places the input row and sizes the history column. The field sets `hideMobileInput = true` (UI Toolkit `TextField`); otherwise iOS adds its own text bar above the keyboard, duplicating the input row and changing the keyboard area *(review fix 2026-11-27)* |
 | Screen stack, zone loading | The UI root's screen stack; Zone Instancing | Read | Hide / show |
 | Text size | Settings (no spec yet) | Read | Default 14 sp; layout holds 12–20 (OQ-PCP-3) |
 | New-message sound | Audio System GDD (not yet authored) | — | OQ-PCP-4 |
@@ -360,21 +367,22 @@ Standard tier (`design/accessibility-requirements.md`).
 
 ## Acceptance Criteria
 
-Server answers are injected through the test harness where noted. "SE" = iPhone SE 3rd gen (667 × 375); "14 Pro" = iPhone 14 Pro.
+Server answers are injected through the test harness where noted. "SE" = iPhone SE 3rd gen (667 × 375); "14 Pro Max" = iPhone 14 Pro Max (the wide layout; corridor = 0.55 × safe-area width − 292 dp, so the 14 Pro, ≈ 112 dp, gets the narrow layout).
 
 - [ ] **AC-PCP-01 (appear / hide)**:
   - Solo: no chat element shows.
   - Joining a party: the chat appears in the same frame the `PartyStateUpdate` is applied, with no animation.
-  - The party ends while lines show: "Party has disbanded." shows for 2 s, then the chat fades out (100 ms). Rejoining shows an empty chat and an empty field.
+  - The party ends (with or without lines showing): "Party has disbanded." shows for 2 s with Compose disabled, then the chat fades out (100 ms). Rejoining shows an empty chat and an empty field.
+  - The party ends while typing: the keyboard closes in the same frame, the draft is gone, and no `PartyChatRequest` is sent.
 - [ ] **AC-PCP-02 (layout pick)**:
   - SE: preview strips start at x 8, y 96 and stay left of x 184; Compose is at x 315.5–359.5, y 323–367 (screenshot).
-  - 14 Pro: the panel fills the corridor, its bottom edge 8 dp above the safe-area bottom, with Compose on its top-right corner (screenshot).
+  - 14 Pro Max: the panel fills the corridor, its bottom edge 8 dp above the safe-area bottom, with Compose on its top-right corner (screenshot).
 - [ ] **AC-PCP-03 (passive reading)**:
   - SE: a touch starting on a preview strip spawns the joystick and moves the character.
-  - 14 Pro: a tap on the panel never opens the keyboard; while dimmed, it restores the 70% background.
+  - 14 Pro Max: a tap on the panel never opens the keyboard; while dimmed, it restores the 70% background.
 - [ ] **AC-PCP-04 (new line)**: A line from another member appears at the bottom with the sound and a 0.3 s border flash. No sound while typing. SE: the strip fades out 8 s after it arrived; a 4th line removes the oldest strip.
 - [ ] **AC-PCP-05 (typing)**:
-  - Compose raises the keyboard. The input row's bottom edge is 10 dp above the keyboard's top edge, and the history column shows. The HP cluster and the death panel (when dead) are not covered (screenshots, SE and 14 Pro).
+  - Compose raises the keyboard. The input row's bottom edge is 10 dp above the keyboard's top edge, and the history column shows. The HP cluster and the death panel (when dead) are not covered (screenshots, SE and 14 Pro Max).
   - After Send the field is empty and the keyboard is still up.
   - With the keyboard up, the first tap on the world closes it, and the character doesn't move or target. ⌄ also closes it. The draft is back after the next Compose.
 - [ ] **AC-PCP-06 (own line)**:
@@ -383,15 +391,17 @@ Server answers are injected through the test harness where noted. "SE" = iPhone 
   - An injected `PartyChatThrottled` shows "Not sent: sending too quickly.", shakes Send, disables Send with the seconds left counting down, and puts the text back into an empty field.
   - With the echo withheld, the line fails with "Not sent: no answer from the server." after 10 s.
   - No own line ever disappears from the history.
-- [ ] **AC-PCP-07 (matching)**: Send A, then B. An injected `PartyChatRejected` fails A while B still shows Sending; B's echo then turns B into a normal line.
+- [ ] **AC-PCP-07 (matching)**:
+  - Send A, then B. An injected `PartyChatRejected` fails A while B still shows Sending; B's echo then turns B into a normal line.
+  - Send A with its echo held back 12 s: at 10 s A fails with "no answer from the server."; send B; on release, A's echo turns A into a normal line, and an injected `PartyChatRejected` then fails B, not A.
 - [ ] **AC-PCP-08 (limits)**:
   - 128 ASCII characters: the counter reads 128/128 in red, Send is enabled, and the message is sent and echoed.
   - A 129th character is not accepted.
   - Emoji: input stops at 96 (the 384-byte limit) with the counter red.
   - Pasted text with a line break arrives as one line with a space.
   - A field with only spaces keeps Send disabled; leading and trailing spaces are trimmed on send.
-- [ ] **AC-PCP-09 (history)**: Scrolled up, a new line doesn't move the view and the "New ↓" chip shows; tapping it jumps to the bottom. After 51 messages the oldest is gone.
-- [ ] **AC-PCP-10 (combat dimming, 14 Pro; after Gap C)**: In combat with no new line for 4 s, the panel background is at 30% and the text unchanged; a new line brings it back to 70%.
+- [ ] **AC-PCP-09 (history)**: Scrolled up, a new line doesn't move the view and the "New ↓" chip shows at the bottom-right corner; tapping within 44 × 44 dp of it jumps to the bottom. After 51 messages the oldest is gone.
+- [ ] **AC-PCP-10 (combat dimming, 14 Pro Max; after Gap C)**: In combat with no new line for 4 s, the panel background is at 30% and the text unchanged; a new line brings it back to 70%.
 - [ ] **AC-PCP-11 (hidden under a screen)**: With the Inventory open, 2 lines arrive: the sound plays twice. On closing the Inventory (SE), both show as preview strips with fresh 8 s timers.
 - [ ] **AC-PCP-12 (dead)**: While dead, the chat reads, composes and sends as when alive.
 - [ ] **AC-PCP-13 (reconnect, zone change)**: After a reconnect from Ghost, the chat is empty with "Reconnected to party chat.". After a zone change, the earlier lines and the draft are still there.
@@ -416,7 +426,7 @@ Server answers are injected through the test harness where noted. "SE" = iPhone 
 | **OQ-PCP-5** | **Gap C**: a client signal for "the local player's cycle timer is running". Until it exists, the wide panel doesn't dim | gameplay-programmer | No |
 | **OQ-PCP-6** | Tap a sender name to inspect (`senderEntityId`): post-MVP; the Player Card's only action (Invite) is useless for a party member | game-designer | No |
 | **OQ-PCP-7** | Right-to-left scripts in player text: post-MVP | localization-lead | No |
-| **OQ-PCP-8** | **`hud.md` amendment** (ask first): Zone D text 11 sp → 14 sp; "~170 dp on SE" → the narrow layout; "6 lines / 12-message history" → 4 lines / 50; the typing layout; Zone G loot notifications start 8 dp above the chat's bottom element; OQ-HUD-7 (thumb reach) answered here: Compose is one low-frequency tap, and the keyboard replaces the combat controls while typing | ux-designer | **Applied 2026-11-27** |
+| **OQ-PCP-8** | **`hud.md` amendment** (ask first): Zone D text 11 sp → 14 sp; "~170 dp on SE" → the narrow layout; "6 lines / 12-message history" → 4 lines / 50; the typing layout; Zone G loot notifications start 8 dp above the top of Compose (both layouts; corrected by the review 2026-11-27); OQ-HUD-7 (thumb reach) answered here: Compose is one low-frequency tap, and the keyboard replaces the combat controls while typing | ux-designer | **Applied 2026-11-27** |
 | **OQ-PCP-9** | **`party-chat.md` notes** (ask first): `CHAT_HISTORY_DISPLAY_COUNT` = 50 closes OQ-PC-4; the "Sending too quickly" toast is replaced by the inline failure line + Send shake; the keyboard-active layout is the split layout, not a raised panel; narrow screens use preview lines + Compose | game-designer | **Applied 2026-11-27** (dated notes; OQ-PC-4 closed; UX flag) |
 | **OQ-PCP-10** | **`combat-ui.md` CR-CUI-21 note** (ask first): the "combat-collapsed mode" is this spec's narrow layout, chosen by corridor width in and out of combat | ux-designer | **Applied 2026-11-27** |
 | **OQ-PCP-11** | **Pattern library** (ask first): Character Counter (Send stays enabled at exactly the limit); new **Chat Preview Lines**; Persistent Chat Panel line states (Sending / Failed / local line) and the "New ↓" chip; Keyboard-Slide Layout Shift split-typing variant; Compose Button corridor position on narrow screens | ux-designer | **Applied 2026-11-27** |

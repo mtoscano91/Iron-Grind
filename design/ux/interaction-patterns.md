@@ -830,9 +830,9 @@ combat (see Context-Adaptive Overlay pattern).
 - **Combat opacity**: see Context-Adaptive Overlay pattern — background dims 70% → 30% after 4s of no new messages during combat
 - **Minimum font size**: 12pt *(Party Chat Panel: 14sp default, 12–20 adjustable, 2026-11-27)*
 - **Safe area**: left and bottom edges anchored to `Screen.safeArea` bounds
-- **Own-line states** *(added 2026-11-27, `party-chat-panel.md`)*: **Sending** = 60% opacity + clock icon, shown the moment Send is tapped; **Sent** = a normal line once the echo arrives (matched to the oldest sending line with the same text); **Failed** = ⚠ before the name + a second line "Not sent: {reason}." in Danger text, never removed from the history. Answers without text (rejection, throttle) match the oldest sending line; no echo in 10 s = failed
+- **Own-line states** *(added 2026-11-27, `party-chat-panel.md`)*: **Sending** = 60% opacity + clock icon, shown the moment Send is tapped; **Sent** = a normal line once the echo arrives (matched to the oldest waiting line with the same text); **Failed** = ⚠ before the name + a second line "Not sent: {reason}." in Danger text, never removed from the history. Answers without text (rejection, throttle) match the oldest waiting line; no echo in 10 s = failed. **Matching queue** (review fix 2026-11-27): waiting lines form a first-in, first-out queue; a line that failed for "no answer" stays in it, so a late echo turns it Sent and a late rejection replaces the reason, never landing on the next line; emptied on zone change, reconnect and party end
 - **Local lines**: italic Secondary Text with no name ("Reconnected to party chat.")
-- **"New ↓" chip**: shown at the bottom edge when lines arrive while scrolled up; tap jumps to the bottom
+- **"New ↓" chip**: shown at the bottom-right corner when lines arrive while scrolled up (12sp, 20dp tall visual inside an invisible 44 × 44dp tap area, so it hides little of a short column); tap jumps to the bottom
 - **History length**: `CHAT_HISTORY_DISPLAY_COUNT` = 50; the oldest is dropped
 
 **Accessibility**:
@@ -857,7 +857,7 @@ sole trigger for opening the soft keyboard. The chat reading surface itself neve
 opens the keyboard on tap — this prevents accidental keyboard open during combat input.
 
 **Specification**:
-- **Position**: top-right corner of the chat panel (furthest from the joystick dead zone). **Narrow variant** *(2026-11-27, `party-chat-panel.md`)*: where there is no panel (chat corridor < 140dp), the button stands alone, centered in the corridor between the joystick zone and the skill bar, 8dp above the bottom safe edge
+- **Position**: top-right corner of the chat panel (furthest from the joystick dead zone). **Narrow variant** *(2026-11-27, `party-chat-panel.md`)*: where there is no panel (chat corridor < 140dp), the button stands alone, centered in the corridor between the joystick zone and the skill bar, 8dp above the bottom safe edge. Bottom-center notifications (loot) sit above the Compose button, never over it
 - **Size**: minimum 44×44dp tap target; visual icon may be smaller (e.g., 24×24dp pencil icon)
 - **Behavior on tap**: activates the Input Field (see Input Field with Validation), raises the iOS soft keyboard
 - **Visibility**: always visible while the chat panel is shown (never hidden on inactivity)
@@ -952,7 +952,7 @@ dismisses.
 - **Shift constraint**: the "must not overlap joystick" layout constraint is suspended while the keyboard is active; the player is not using combat controls while typing
 - **Restore**: keyboard dismiss → panel returns to default position with the same animation (matches keyboard slide-out)
 - **No static offset**: offset is computed at runtime from the keyboard frame, not hardcoded
-- **Split variant** *(added 2026-11-27, `party-chat-panel.md`)*: instead of raising one block, the content splits: the history becomes a column under the HP cluster (x 8–184 on the SE) and the input row (field + counter, Send, close keyboard) sits center, its bottom 10dp above the keyboard. Used where a raised block would cover top-center HUD elements (death panel, target frame). With a taller keyboard the row rises and the column shortens (at least 1 line)
+- **Split variant** *(added 2026-11-27, `party-chat-panel.md`)*: instead of raising one block, the content splits: the history becomes a column under the HP cluster (x 8–184 on the SE) and the input row (field + counter, Send, close keyboard) sits center, its bottom 10dp above the keyboard. Used where a raised block would cover top-center HUD elements (death panel, target frame). With a taller keyboard the row rises and the column shortens (at least 1 line, else the column hides); the row is drawn over the elements it reaches (death panel, alive invite banner). Set `hideMobileInput = true` on the UI Toolkit field so iOS adds no text bar of its own
 
 **Accessibility**:
 - Reduce Motion: shift is instant (0ms) rather than animated

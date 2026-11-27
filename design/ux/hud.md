@@ -135,7 +135,7 @@ Safe area (after 8dp interior margin)
 | **D** | Party Chat Panel | Bottom-center, 8dp above bottom safe area edge | Chat history + input (party mode only); must not enter left-half joystick zone. *(2026-11-27: narrow screens (corridor < 140 dp, e.g. SE) use passive preview lines under Zone A + a Compose button in the corridor instead; see "Party Chat Panel" below and `design/ux/party-chat-panel.md`.)* |
 | **E** | Right Action Zone | Bottom-right, 8dp from right + bottom safe area edges | Auto-attack toggle; Combat UI skill buttons adjacent |
 | **F** | Left Movement Zone | Bottom-left | Virtual joystick (finger-relative spawn, left 45% of screen / bottom 60% of height); auto-run toggle (fixed, bottom-left corner) |
-| **G** | Notification Layer | Bottom edge, above chat panel | Loot notifications (slides up, z-ordered above Zone D). *(2026-11-27: in a party, the bottom edge sits 8 dp above the top of the chat's bottom element: Compose on narrow screens, the panel on wide ones — `design/ux/party-chat-panel.md` Layout.)* |
+| **G** | Notification Layer | Bottom edge, above chat panel | Loot notifications (slides up, z-ordered above Zone D). *(2026-11-27: in a party, the bottom edge sits 8 dp above the top of the Compose button on both chat layouts (on wide screens Compose sits on the panel's top edge, and a centered notification would cover it) — `design/ux/party-chat-panel.md` Layout; corrected by its review the same day.)* |
 
 ### Zone Adjacency Rules
 
@@ -351,7 +351,7 @@ Anchor: Zone F (bottom-left), fixed position — 8dp from left safe area edge, 7
 
 ### Loot Notification (Bottom, Zone G)
 
-Anchor: bottom-center, slides up from bottom safe area edge. Z-ordered above party chat panel. *(2026-11-27: in a party, it starts 8dp above the chat's bottom element — Compose on narrow screens, the panel on wide ones; `party-chat-panel.md`.)*
+Anchor: bottom-center, slides up from bottom safe area edge. Z-ordered above party chat panel. *(2026-11-27: in a party, it starts 8dp above the top of the Compose button on both chat layouts (on wide screens Compose sits on the panel's top edge); `party-chat-panel.md`, corrected by its review the same day.)*
 - Size: 220dp wide × 52dp tall
 - Shape: chamfered rectangle; Panel Dark `#1A1C1F` at 90% opacity
 - Non-interactive (`PickingMode.Ignore`)
@@ -384,7 +384,7 @@ Anchor: bottom-center, 8dp above bottom safe area edge. Visible only when `IsSol
 - Hidden in Solo Mode (instant hide, no animation)
 
 *Superseded 2026-11-27 by `design/ux/party-chat-panel.md` (the full spec; the bullets above are kept for history):*
-- *The SE corridor is ≈ 75dp, not ~170dp (`combat-ui.md` F-CUI-3). **Narrow** (corridor < 140dp): passive preview lines (newest 3, touch-through, fade after 8 s) at x 8–184 under Zone A, plus a 44dp Compose button centered in the corridor. **Wide**: the panel in the corridor, 4 lines (88dp), Compose on its top-right corner.*
+- *The SE corridor is ≈ 75dp, not ~170dp (`combat-ui.md` F-CUI-3). **Narrow** (corridor < 140dp): passive preview lines (newest 3, touch-through, fade after 8 s) at x 8–184 under Zone A, plus a 44dp Compose button centered in the corridor. **Wide** (only Pro Max / Plus-size phones; the 14 Pro corridor is ≈ 112dp, so it is narrow too): the panel in the corridor, 4 lines (88dp), Compose on its top-right corner.*
 - *Text 14sp default (12–20 adjustable), Primary Text with a 1dp shadow; history 50 messages (OQ-PC-4).*
 - *Typing (every device): history column x 8–184 + input row x 193–467, 10dp above the keyboard.*
 - *Hide on party end: 100ms fade after the local line "Party has disbanded." (2 s).*
