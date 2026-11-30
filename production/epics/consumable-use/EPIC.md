@@ -19,6 +19,8 @@ The Consumable Use System is the server-authoritative execution layer for HP and
 
 **D2 — Hotbar assignment persistence moves with the hotbar.** AC-CUS-17 and EC-10 assume the server saves hotbar assignments, but there is no client → server assign message in `networking-wire-protocol.md` and no hotbar field in the character save (`character-persistence.md`, ADR-006). Designing both (`/quick-design`) belongs to the presentation epic that builds the hotbar. This epic does not change the persistence schema.
 
+> **2026-11-30 (`design/ux/action-bar.md`, user decision):** the separate hotbar no longer exists — potions bind to the Combat UI action bar's 8 slots. D1's hotbar work becomes the action bar's potion slots (`ActionSlotStateChanged` replaces `HotbarStateChangedEvent`); D2 becomes the server-side `SkillBarLayout` save for the whole bar (action-bar.md OQ-AB-2, `/quick-design` before the bar's presentation epic).
+
 **D3 — No `lastSeenUseItemRequestId`; clear dedup on zone entry instead.** EC-12 / AC-CUS-32 seed the client counter from a handshake field that does not exist; the server → client fields belong to the undesigned `SessionReady` schema (`networking-wire-protocol.md` OQ-NC-SER-2, partially resolved 2026-11-11). As NPC Shop did for `OpenNPCInteraction`, the server clears the character's `UseItemRequest` dedup entries on zone entry and reconnect, so a client counter that restarts cannot receive a stale cached result. AC-CUS-32 waits for the `SessionReady` schema.
 
 What already exists (built by earlier epics):

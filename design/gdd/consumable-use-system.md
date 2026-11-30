@@ -1,8 +1,8 @@
 # Consumable Use System
 
-> **Status**: Approved (lean re-review #3, 2026-06-11 — per systems-index.md; header corrected 2026-11-26)
+> **Status**: In Review — amended 2026-11-30 by `design/ux/action-bar.md`, lean re-review pending. Previously: Approved (lean re-review #3, 2026-06-11 — per systems-index.md; header corrected 2026-11-26)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-11-26 (Consumable Use Story 001: Step 4(d) names `RejectedInvalidItem`; Step 6b lists the reasons incl. codes 3–5; bidirectionality verified). Previous: 2026-10-02 (note under Rule 4: items with `null` `ConsumableData` — Enhancement Scrolls, item-database.md Rule 13 — are not usable through this system; no rule or value change for potions). Previous: 2026-06-09
+> **Last Updated**: 2026-11-30 (`design/ux/action-bar.md`, user decisions: the separate 2-slot hotbar is removed — potions bind to the Combat UI action bar's 8 slots, Knight Online style. Rules 1–2 and 3 Step 1, States note, Interactions / Dependencies rows, slot-count knob, UI Requirements, Visual/Audio and AC-CUS-01–05, 17, 23, 24, 28–31 amended; per-type cooldowns, use flow, server rules and formulas unchanged). Previous: 2026-11-26 (Consumable Use Story 001: Step 4(d) names `RejectedInvalidItem`; Step 6b lists the reasons incl. codes 3–5; bidirectionality verified). Previous: 2026-10-02 (note under Rule 4: items with `null` `ConsumableData` — Enhancement Scrolls, item-database.md Rule 13 — are not usable through this system; no rule or value change for potions). Previous: 2026-06-09
 > **Implements Pillar**: Earned Power (primary), Rhythm Mastery (secondary), Social Gravity (tertiary)
 
 ## Overview
@@ -25,11 +25,15 @@ The two-slot hotbar reflects this: you choose your plan before the session, and 
 
 **Rule 1 — Hotbar Structure**
 
+> **Amended 2026-11-30 (user decision, `design/ux/action-bar.md`; `combat-ui.md` CR-CUI-2):** there is **no separate 2-slot hotbar**. Potions bind to the Combat UI action bar: any of its 8 slots holds a skill, **one exact potion item** (e.g. HP Potion (Medium)), or nothing, in any mix; the same potion may be bound to several slots. A potion slot is valid only for an item with non-null `ConsumableData` whose `EffectType` is RestoreHP or RestoreMP — this replaces the slot-type check of 1.1–1.3 (there is no HP-only or MP-only slot). Everywhere below, "hotbar slot" means "an action bar slot holding a potion"; Slot 0 / Slot 1 no longer exist. The original Rule 1 text is kept for history:
+
 1. The consumable hotbar has exactly 2 slots: Slot 0 (HP slot) and Slot 1 (MP slot). Each slot's `EffectType` constraint is set at construction and is immutable — Slot 0 accepts only `RestoreHP` items; Slot 1 accepts only `RestoreMP` items.
 2. Each slot stores one `AssignedItemID: ItemID`. `ItemID.Invalid` = the slot is unassigned.
 3. Assignment validation (applied on both client and server): `GetItem(newItemID).ConsumableData.EffectType == slot.SlotEffectType`. A consumable that does not match the slot type cannot be assigned to that slot.
 
 **Rule 2 — Hotbar Assignment and Reassignment**
+
+> **Amended 2026-11-30 (`design/ux/action-bar.md`):** (4) the Inventory item card action is **"Put on bar"** (replaces "Assign to Hotbar" / "Assign to HP slot / MP slot"): it opens the bar editor with the potion selected, and the player taps a slot. (5) The quick-picker is the action bar's long-press **binding menu** (icon grid: skills, every potion item in the bag, [Empty slot], [Open bag]), with the bar's single 500 ms threshold. (6) Unchanged: a potion at 0 keeps its slot ("0" badge), but the tap response is shake + "No potions left." (action-bar.md States). (7) Persistence: the potion bindings are part of the Combat UI `SkillBarLayout` (8 × `{ kind, id }`), saved server-side; message and save field not designed yet (action-bar.md OQ-AB-2). First zone entry with no saved layout auto-places the bag's potions in the empty slots after the skills (combat-ui.md CR-CUI-15).
 
 4. Initial assignment: in the Inventory screen, tapping a consumable opens the item detail view. The "Assign to Hotbar" action places the item in the matching slot type (HP → Slot 0, MP → Slot 1). If the slot already holds a different `ItemID`, the assignment is replaced.
 5. Mid-session reassignment: long-pressing any hotbar slot opens a quick-picker showing all in-bag potions matching the slot's `EffectType`, with their current stack quantities. Tapping an entry reassigns the slot. A `[Clear]` option sets `AssignedItemID = ItemID.Invalid`. Reassignment is permitted at any time, including during active combat (long-press gesture is distinct from the tap-to-use gesture).
@@ -39,7 +43,7 @@ The two-slot hotbar reflects this: you choose your plan before the session, and 
 **Rule 3 — Use from Hotbar (Primary Path)**
 
 8. A tap on a hotbar slot initiates the following sequence:
-   - **Step 1 — Client pre-check**: If (a) `EffectTypeCooldownRemaining > 0` for this slot's type, **or** (b) the slot's target resource is already at maximum (`CurrentHP == MaxHP` for HP slots; `CurrentMP == MaxMP` for MP slots), reject locally: visual shake on slot; toast ("On cooldown" for (a); "Already at full HP" or "Already at full MP" for (b)). No UseItemRequest is sent.
+   - **Step 1 — Client pre-check**: If (a) `EffectTypeCooldownRemaining > 0` for this slot's type, **or** (b) the slot's target resource is already at maximum (`CurrentHP == MaxHP` for HP slots; `CurrentMP == MaxMP` for MP slots), reject locally: visual shake on slot; toast ("On cooldown" for (a); "Already at full HP" or "Already at full MP" for (b)). No UseItemRequest is sent. *(Amended 2026-11-30, user decision, `design/ux/action-bar.md`: for (a) on the action bar — no shake, no toast, no sound; the tap is ignored and the local line "{name} is on cooldown." is written in the party chat (a 2 s toast when solo), once per cooldown. (b) unchanged. Step 2's predicted cooldown greys **every** bar slot holding a potion of that effect type.)*
    - **Step 2 — Client predict**: Start the client-side cooldown timer (`EffectTypeCooldownRemaining = ConsumableData.CooldownSeconds`) and grey out the slot immediately.
    - **Step 3 — UseItemRequest**: Client sends `UseItemRequest { requestId: uint, itemId: ItemID, quantity: 1 }` to the server. `requestId` is a monotonically increasing per-session counter; the server deduplicates on `(CharacterID, messageType, requestId)` within `SESSION_TTL_SECONDS` per ADR-001 Amendment A1 (OQ-CUS-3 resolved 2026-06-09). The `messageType` discriminator prevents collision with NPC Shop requestIds from the same character. On same-session reconnect within SESSION_TTL_SECONDS, the client seeds its counter from `SessionHandshake.lastSeenUseItemRequestId + 1` — not reset to 0 (OQ-CUS-1 resolved 2026-06-11; see EC-12 and CR-NET-6.4 in `networking-session.md`).
    - **Step 4 — Server validation**: Server checks: (a) `ZoneSessionState != Dead && ZoneSessionState != Respawning` (if dead/respawning → reject `UseItemRejected{CharacterDead}`, stop); (b) `HasItem(itemId)` (if false → reject `UseItemRejected{RejectedNoItem}`, stop); (c) server-side EffectType cooldown = 0 (if active → reject `UseItemRejected{RejectedOnCooldown}`, stop); (d) `ConsumableData` non-null, `ConsumableData.EffectType` is RestoreHP or RestoreMP and `EffectMagnitude > 0` from Item Database (if not → reject `UseItemRejected{RejectedInvalidItem}`, stop — added 2026-11-26); (e) `GetEffectiveStat(MaxHP) > 0` (RestoreHP) or `GetEffectiveStat(MaxMP) > 0` (RestoreMP) — if MaxResource = 0, reject `UseItemRejected{RejectedInvalidTarget}` and stop. Guard prevents consuming a potion against a character class with no resource pool for that type.
@@ -77,6 +81,8 @@ The two-slot hotbar reflects this: you choose your plan before the session, and 
 
 **Hotbar Slot State**
 
+> *Amended 2026-11-30:* these states apply to each action bar slot holding a potion. **Unassigned** is the bar's shared **Empty** state (a slot holding nothing); all slots holding potions of one effect type change cooldown state together. Visuals: `design/ux/action-bar.md` States & Variants.
+
 | State | Condition | Transitions |
 |-------|-----------|-------------|
 | **Unassigned** | `AssignedItemID = ItemID.Invalid` | → Assigned-Out-of-Stock or Assigned-Ready (via assignment action) |
@@ -103,8 +109,8 @@ The two-slot hotbar reflects this: you choose your plan before the session, and 
 | **Inventory System** | → calls | `HasItem(ItemID): bool`; `ConsumeItem(ItemID, quantity: 1)` | Server validation (HasItem) and execution (ConsumeItem) per Rule 3 |
 | **Character Stats** | → calls | `ApplyRegen(EntityID, EffectMagnitude: float)` (HP); `ApplyManaRegen(EntityID, EffectMagnitude: float)` (MP) | After ConsumeItem succeeds; EffectMagnitude read from Item Database at use-time |
 | **Item Database** | ← reads | `GetItem(ItemID)` → `ConsumableData.EffectType`, `ConsumableData.EffectMagnitude`, `ConsumableData.CooldownSeconds` | At use execution and at assignment validation |
-| **Character Persistence** | ↔ | Hotbar slot assignments (`2 × { AssignedItemID }`) added to character save record; restored on load. `SlotEffectType` is **not persisted** — it is always derived from the slot index at load time (Slot 0 = RestoreHP, Slot 1 = RestoreMP). EC-10 validates AssignedItemID against the index-derived type on load. | Session end (save) and session start (load) |
-| **HUD / Consumable UI** | ← subscribes | `HotbarStateChangedEvent { slotIndex, newState: HotbarSlotState, assignedItemID, cooldownRemaining, quantityInBag }` fired after any assignment change, use, or inventory mutation affecting an assigned ItemID | On assignment, on use, on `InventoryChangedEvent` for an assigned ItemID |
+| **Character Persistence** | ↔ | *(Amended 2026-11-30: potion bindings are part of the Combat UI `SkillBarLayout`, 8 × `{ kind, id }` — action-bar.md OQ-AB-2; EC-10's load check applies to each potion slot, minus the slot-type part.)* ~~Hotbar slot assignments (`2 × { AssignedItemID }`) added to character save record; restored on load.~~ `SlotEffectType` is **not persisted** — it is always derived from the slot index at load time (Slot 0 = RestoreHP, Slot 1 = RestoreMP). EC-10 validates AssignedItemID against the index-derived type on load. | Session end (save) and session start (load) |
+| **HUD / Consumable UI** | ← subscribes | `HotbarStateChangedEvent { slotIndex, newState: HotbarSlotState, assignedItemID, cooldownRemaining, quantityInBag }` fired after any assignment change, use, or inventory mutation affecting an assigned ItemID. *(Amended 2026-11-30: renamed `ActionSlotStateChanged { slotIndex 0–7, contentKind, contentId, state, cooldownRemaining, stock }`, one per affected action bar slot — `design/ux/action-bar.md` Events Fired.)* | On assignment, on use, on `InventoryChangedEvent` for an assigned ItemID |
 | **Networking Wire Protocol** | → messages | `UseItemRequest { requestId: uint, itemId: uint, quantity: byte }`; `UseItemResult { requestId, itemId, newResourceValue: int, newInventoryQuantity: int }`; `UseItemRejected { requestId, reason: UseItemRejectedReason }` | Registered in networking-wire-protocol.md (2026-06-09, OQ-CUS-2 resolved). **Note:** `newResourceValue` wire type is `int` (FloorToInt per CR-NET-7.2); game-logic type remains `float` internally. |
 
 ## Formulas
@@ -278,7 +284,7 @@ Concurrent path: UseItemRequest was sent for an item also used from the bag (EC-
 
 | System | GDD | What it expects | Notes |
 |--------|-----|-----------------|-------|
-| **HUD / Consumable UI** | *(not yet authored)* | `HotbarStateChangedEvent { slotIndex, assignedItemID, cooldownRemaining, quantityInBag }` | UI subscribes to this event for all slot rendering. UI GDD must reference this event contract. |
+| **HUD / Consumable UI** | `design/ux/action-bar.md` (added 2026-11-30); `combat-ui.md` CR-CUI-2 | `ActionSlotStateChanged` (was `HotbarStateChangedEvent`) | Potion slots live on the Combat UI action bar; the UX spec defines their rendering. |
 | **Networking Wire Protocol** | `networking-wire-protocol.md` ✓ | UseItemRequest/Result/Rejected message schemas | Registered 2026-06-09 (OQ-CUS-2 resolved). Schemas in networking-wire-protocol.md Consumable Use System section. |
 
 ### Bidirectionality Status
@@ -326,7 +332,7 @@ Concurrent path: UseItemRequest was sent for an item also used from the bag (EC-
 
 | Knob | Value | Notes |
 |------|-------|-------|
-| Slot count | 2 (fixed) | Slot 0 = RestoreHP, Slot 1 = RestoreMP. Not a runtime tuning knob — changing the count requires code and UI changes. |
+| Slot count | ~~2 (fixed)~~ — | ~~Slot 0 = RestoreHP, Slot 1 = RestoreMP.~~ *Removed 2026-11-30:* potions use the action bar's 8 shared slots (combat-ui.md CR-CUI-2); how many go on the bar is the player's choice. |
 
 > **How to tune:** All EffectMagnitude and CooldownSeconds values are authored in Item Database `ConsumableData` records. No Consumable Use System code change is required for balance tuning.
 >
@@ -339,16 +345,18 @@ Concurrent path: UseItemRequest was sent for an item also used from the bag (EC-
 - Hotbar slot grey-out on cooldown start; un-greys when cooldown reaches 0
 - Cooldown countdown timer displayed on greyed slot (seconds remaining, whole number)
 - Quantity badge on each slot showing current stack count; turns red at quantity = 1; shows "0" at quantity = 0 (slot shows greyed icon + "0" badge — badge does not disappear so players can distinguish Out-of-Stock from On-Cooldown)
-- Visual shake on slot when tap is rejected by client pre-check (cooldown active)
+- Visual shake on slot when tap is rejected by client pre-check (cooldown active) *(amended 2026-11-30: on the action bar a cooldown tap does not shake — `design/ux/action-bar.md` States; shake stays for out of stock, full HP / MP and dead)*
 
 **Audio — minimum requirements:**
 - Distinct consumption sound per potion tier (Small/Medium/Large); HP and MP sounds should feel different in character (HP = physical, MP = arcane)
-- Rejection sound (short, low-energy) on local cooldown reject or server UseItemRejected
+- Rejection sound (short, low-energy) on local cooldown reject or server UseItemRejected *(amended 2026-11-30: no sound on a local cooldown reject — user decision; the sound stays for the other local rejects and server rejections)*
 - No audio on cooldown expiry (timer is passive)
 
 > ⚠️ Full visual/audio spec flagged for audio-director and art-director pass before UI implementation sprint. Exact asset specs, animation curves, and sound file references are out of scope for this GDD.
 
 ## UI Requirements
+
+> **Superseded 2026-11-30 by `design/ux/action-bar.md`** (user decision: potions bind to the Combat UI action bar's slots). Stories for potion slot UI cite that spec. The list below is kept for history; where it differs, the spec wins: no 2-slot bar, no "+" slot that opens the Inventory (an empty slot tap shows "Hold to set this slot."; [Open bag] is in the binding menu), one 500 ms long-press threshold, the binding menu replaces the quick-picker, cooldown taps write a once-per-cooldown chat line instead of shaking. The bag "Use" button rules are unchanged (`design/ux/inventory-screen.md`).
 
 **Hotbar layout:**
 - 2 slots fixed in the HUD, positioned within thumb-reach zone in landscape hold (lower right quadrant for right-thumb access; final position by UX designer)
@@ -375,6 +383,8 @@ Concurrent path: UseItemRequest was sent for an item also used from the bag (EC-
 > ⚠️ 📌 UI spec flagged for UX designer review via `/ux-design` before implementation sprint. Touch gesture tuning, safe area inset placement, and exact HUD anchor points are out of scope for this GDD.
 
 ## Acceptance Criteria
+
+> **Amended 2026-11-30 (`design/ux/action-bar.md`):** with no fixed HP / MP slots, AC-CUS-01, 02 and 24 become one check — *binding an item with null `ConsumableData`, or an `EffectType` other than RestoreHP / RestoreMP, to an action bar slot is rejected (slot unchanged)*; an HP or an MP potion may be bound to any slot. AC-CUS-03: "Put on bar" in the Inventory, then a slot tap in the bar editor. AC-CUS-04 / 05: the action bar binding menu (second tap binds; [Empty slot] clears). AC-CUS-17 / 23: through the `SkillBarLayout` save (action-bar.md OQ-AB-2). AC-CUS-28–31: the event is `ActionSlotStateChanged`, raised once per action bar slot holding the item (or any potion of the used effect type, for cooldown start / expiry). "Slot 0" in the remaining ACs reads "an action bar slot holding that potion". Action bar UI ACs: action-bar.md AC-AB-01–17.
 
 **AC-CUS-01 — Slot 0 rejects MP potion assignment**
 Given Slot 0 is empty, when a RestoreMP consumable is assigned to Slot 0, then Slot 0.AssignedItemID = ItemID.Invalid (assignment rejected).

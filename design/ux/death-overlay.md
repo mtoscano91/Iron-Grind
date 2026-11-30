@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean `/ux-review` 2026-11-27: APPROVED, 0 blocking + 3 advisory — applied). Implementation gated on OQ-DO-2 and OQ-DO-3
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (SE wireframe cross-reference note from `design/ux/party-chat-panel.md`; earlier: OQ-DO-9 closed by `design/ux/invite-banner.md`; earlier: after approval: Party button row in the HUD-while-dead table and OQ-DO-9 note, from `design/ux/party-panel.md` — cross-reference only, no design change)
+> **Last Updated**: 2026-11-30 (potion bar rows → action bar potion slots, long-press binding allowed while dead — `design/ux/action-bar.md`); 2026-11-27 (SE wireframe cross-reference note from `design/ux/party-chat-panel.md`; earlier: OQ-DO-9 closed by `design/ux/invite-banner.md`; earlier: after approval: Party button row in the HUD-while-dead table and OQ-DO-9 note, from `design/ux/party-panel.md` — cross-reference only, no design change)
 > **Journey Phase(s)**: Any in-world phase (grinding, party combat); no player journey map exists — context taken from `design/gdd/death-and-respawn.md` Player Fantasy
 > **Template**: UX Spec
 > **GDD Source**: design/gdd/death-and-respawn.md (Approved) — UI Requirements, Visual/Audio Events 1–4, CR-DR-15/16/17, EC-DR-1, EC-DR-9
@@ -60,7 +60,7 @@ The **Ghost-death card** is a separate one-time card over the HUD in town. It us
 |---|---|---|
 | Joystick (Zone F), auto-run toggle | No movement; touches do nothing | death-and-respawn.md States table "Can Move: No" |
 | Skill bar, auto-attack toggle (Zone E) | Disabled; a tap shakes the slot | combat-ui.md AC-CUI-14 |
-| Potion bar | Disabled; a tap shakes it | consumable-use-system.md EC-8 |
+| Potion bar *(2026-11-30: potions are action bar slots — `design/ux/action-bar.md`; covered by the skill bar row)* | Disabled; a tap shakes it; long-press binding still works | consumable-use-system.md EC-8 |
 | Charge bar | Hidden | hud.md CR-HUD-19 |
 | Target frame | Cleared | hud.md CR-HUD-19 |
 | Target selection (taps on enemies or party frames) | Selects nothing, so the target frame can't return to Zone B on top of the death panel | This spec; combat is prohibited anyway (CR-DR-3) |
@@ -232,7 +232,7 @@ Touch only, landscape, no gamepad (`technical-preferences.md`).
 | Joystick area (Zone F) | Touch / drag | None. The joystick doesn't spawn | No movement |
 | Auto-run toggle | Tap | None (shown dimmed) | No change. **Auto-run is switched off at death**, so the character doesn't start running when it wakes in town *(user-confirmed 2026-11-27)* |
 | Skill slots, auto-attack toggle | Tap | Slot shake (Shake Feedback, combat-ui.md) | No request sent |
-| Potion bar | Tap | Slot shake | No `UseItemRequest` sent |
+| Potion bar *(2026-11-30: action bar potion slots)* | Tap | Slot shake | No `UseItemRequest` sent |
 | Bag button (Zone C) | Tap | Shake (Shake Feedback) | The Inventory doesn't open |
 | Party chat (Zone D) | All normal chat gestures | As in the chat spec | Works as when alive |
 | Ghost-death card: OK | Tap | Button press state | The card closes and the device record is deleted. HUD input comes back |

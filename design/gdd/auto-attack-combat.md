@@ -2,7 +2,7 @@
 
 > **Status**: Approved — Reactive Cooldown Model (2026-05-27)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-10-30 (`/create-epics`: timer counts whole ticks, `CycleTicks` added to F-1; toggle re-activation, prohibition and out-of-range contradictions resolved; tolerances are ±1 tick; `CycleTimerBroadcast` per tick on NGO; toggle and target validity owned here; XP by direct call; one `HitCheckResult` per miss streak). Previous: 2026-05-27
+> **Last Updated**: 2026-11-30 (UI Requirements, Auto-Attack Toggle Button: placement and haptic notes from `design/ux/action-bar.md`; no rule change). Previous: 2026-10-30 (`/create-epics`: timer counts whole ticks, `CycleTicks` added to F-1; toggle re-activation, prohibition and out-of-range contradictions resolved; tolerances are ±1 tick; `CycleTimerBroadcast` per tick on NGO; toggle and target validity owned here; XP by direct call; one `HitCheckResult` per miss streak). Previous: 2026-05-27
 > **Implements Pillar**: Rhythm Mastery (primary), Earned Power (secondary)
 
 ## Overview
@@ -434,7 +434,7 @@ Partial 90° arc mesh at player's feet, world-space, radius = `AttackRange` base
 
 ### Auto-Attack Toggle Button
 
-**Placement:** Skill bar area (bottom-right HUD cluster), leftmost position or dedicated slot — per art bible HUD layout (Section 7.1). Confirmed by the art bible: "auto-attack toggle" is an explicit HUD element.
+**Placement:** Skill bar area (bottom-right HUD cluster), leftmost position or dedicated slot — per art bible HUD layout (Section 7.1). Confirmed by the art bible: "auto-attack toggle" is an explicit HUD element. *(2026-11-30, `design/ux/action-bar.md`, user decision: a dedicated 44dp toggle in Zone E's right column, directly above the skill bar's [+] toggle — iPhone SE x 615–659, y 263–307 — level with the expanded row; it never moves. Not a bar slot. Colour backups: filled sword icon when ON, outline when OFF; PROHIBITED adds the charge bar's diamond mark. Reduce Motion: no punch, no beat pulse.)*
 
 **Visual states:**
 
@@ -447,7 +447,7 @@ Partial 90° arc mesh at player's feet, world-space, radius = `AttackRange` base
 
 **Touch target:** Minimum 44×44px per iOS Human Interface Guidelines. The visual icon may be smaller (32×32px) but the touch hitbox must be 44×44px.
 
-**Feedback on press:** 80ms scale punch (1.0→1.15→1.0) and a short tap haptic (UIImpactFeedbackGenerator.light on iOS). Owned by the HUD for toggle-on; this document specifies the visual behavior only.
+**Feedback on press:** 80ms scale punch (1.0→1.15→1.0) and a short tap haptic (UIImpactFeedbackGenerator.light on iOS). Owned by the HUD for toggle-on; this document specifies the visual behavior only. *(2026-11-30: **no haptic at MVP** — user decision in `design/ux/action-bar.md`, consistent with the other UX specs; haptics are a post-launch candidate.)*
 
 ---
 

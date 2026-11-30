@@ -2,7 +2,7 @@
 
 > **Status**: Complete
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27 (Party Chat Panel from `design/ux/party-chat-panel.md` OQ-PCP-8: Zone D narrow / wide / typing layouts, 14 sp, 4 lines / 50 messages; Zone G loot notifications above the chat; OQ-HUD-7 answered. Earlier: Party Invite Banner in Zone B with push-down + Player Dead State line, from `design/ux/invite-banner.md` OQ-IB-5; earlier: Party button in Zone C, player card in Zone B, leader crown + XP-ineligible mark on party frames, Party button in Player Dead State — from `design/ux/party-panel.md` OQ-PP-6; earlier: Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
+> **Last Updated**: 2026-11-30 (from `design/ux/action-bar.md`: potions on the action bar (OQ-UX-HUD-3 superseded); auto-attack toggle in Zone E's right column above [+]; NPC Interaction Button left-aligned; party frames = other members only (max 3) + height proof; thumb-reach rows). Previous: 2026-11-27 (Party Chat Panel from `design/ux/party-chat-panel.md` OQ-PCP-8: Zone D narrow / wide / typing layouts, 14 sp, 4 lines / 50 messages; Zone G loot notifications above the chat; OQ-HUD-7 answered. Earlier: Party Invite Banner in Zone B with push-down + Player Dead State line, from `design/ux/invite-banner.md` OQ-IB-5; earlier: Party button in Zone C, player card in Zone B, leader crown + XP-ineligible mark on party frames, Party button in Player Dead State — from `design/ux/party-panel.md` OQ-PP-6; earlier: Player Dead State under Dynamic Behaviors, from `design/ux/death-overlay.md`; earlier: NPC Interaction Button "Shop" label for the Merchant, from `design/ux/npc-shop.md`; earlier: Enhancement outcome cards over the HUD, from the enhancement-screen.md `/ux-review`; earlier: NPC Interaction Button above Zone E and OQ-UX-HUD-8 system announcement surface, from `design/ux/enhancement-screen.md`; earlier the same day: bag button in Zone C left of the minimap + FULL badge, from `design/ux/inventory-screen.md` OQ-INVS-8). Previous: 2026-06-20
 > **Template**: HUD Design
 > **GDD Source**: design/gdd/hud.md (Approved 2026-06-20)
 > **UI Framework**: UI Toolkit — UIDocument / VisualElement / UXML / USS (ADR-005)
@@ -123,6 +123,8 @@ Safe area (after 8dp interior margin)
 
 *Note: skill buttons [SK1–SK4] are Combat UI (#28) scope. The bottom-right zone boundary is defined here for layout adjacency only.*
 
+*Note (2026-11-30, `design/ux/action-bar.md` — supersedes the bottom-right of the map above): Zone E is the **action bar**: S1–S4 + [+] in one row (x 375–659, y 315–367 on the SE), S5–S8 above when expanded (y 255–307), each slot holding a skill, a potion or nothing. The **auto-attack toggle** sits in the right column directly above [+] (x 615–659, y 263–307) and never moves. The auto-run toggle is bottom-left (Zone F), not in Zone E. There is no separate potbar.*
+
 *Note (2026-11-27): Zone C also holds the **bag button**, immediately left of the minimap, and the **Party button**, left of the bag button (neither drawn in the map above) — see "Bag Button" and "Party Button" below. Zone B also hosts the transient **player card** (see "Player Card" below).*
 
 ### Zone Definitions
@@ -133,7 +135,7 @@ Safe area (after 8dp interior margin)
 | **B** | Target / Buff Layer | Top-center, horizontally centered, 8dp from top safe area edge | Target frame (contextual); buff tray below or instead |
 | **C** | Status Column | Top-right, 8dp from top + right safe area edges | Minimap (top), bag button (left of the minimap, added 2026-11-27), Party button (left of the bag button, added 2026-11-27), party frames stacked below |
 | **D** | Party Chat Panel | Bottom-center, 8dp above bottom safe area edge | Chat history + input (party mode only); must not enter left-half joystick zone. *(2026-11-27: narrow screens (corridor < 140 dp, e.g. SE) use passive preview lines under Zone A + a Compose button in the corridor instead; see "Party Chat Panel" below and `design/ux/party-chat-panel.md`.)* |
-| **E** | Right Action Zone | Bottom-right, 8dp from right + bottom safe area edges | Auto-attack toggle; Combat UI skill buttons adjacent |
+| **E** | Right Action Zone | Bottom-right, 8dp from right + bottom safe area edges | Auto-attack toggle; Combat UI skill buttons adjacent. *(2026-11-30: the action bar — 8 slots of skills and potions + [+], and the auto-attack toggle above [+]; NPC Interaction Button above the bar, left-aligned, in town — `design/ux/action-bar.md`.)* |
 | **F** | Left Movement Zone | Bottom-left | Virtual joystick (finger-relative spawn, left 45% of screen / bottom 60% of height); auto-run toggle (fixed, bottom-left corner) |
 | **G** | Notification Layer | Bottom edge, above chat panel | Loot notifications (slides up, z-ordered above Zone D). *(2026-11-27: in a party, the bottom edge sits 8 dp above the top of the Compose button on both chat layouts (on wide screens Compose sits on the panel's top edge, and a centered notification would cover it) — `design/ux/party-chat-panel.md` Layout; corrected by its review the same day.)* |
 
@@ -240,7 +242,7 @@ When a party invite arrives, a 280 × 106dp banner appears on the top UI layer (
 *Added 2026-11-27 — `design/ux/enhancement-screen.md` (OQ-ENHS-4).*
 
 Contextual: shown only in the town hub, while the character is within the interaction range of an NPC that opens a screen (range not yet defined — enhancement-screen.md OQ-ENHS-1). Hidden otherwise.
-- Anchor: right-thumb area, 8dp above the top of the Zone E skill row (above the expanded row when S5–S8 are open), right-aligned with Zone E
+- Anchor: right-thumb area, 8dp above the top of the Zone E skill row (above the expanded row when S5–S8 are open), ~~right-aligned with Zone E~~ **left-aligned with Zone E** (x 375 on the SE; y 263–307 collapsed, y 203–247 expanded) — *amended 2026-11-30, `design/ux/action-bar.md`: the right column above [+] is the auto-attack toggle. The button grows rightward; 232 dp of room before the toggle*
 - Visual: text button with the NPC's verb — "Enhance" for the Enhancement NPC, "Shop" for the Merchant (`design/ux/npc-shop.md`); 44dp tall, at least 44dp wide; Primary Text on Panel Dark with a 1dp border
 - Tap: sends `OpenNPCInteraction(npcId)` with a spinner on the button, and opens the NPC's screen on success. Tapping the NPC model in the world does the same
 - One button at a time: if two NPCs are in range, the nearest wins
@@ -257,7 +259,7 @@ Anchor: top-right, left-aligned with minimap, 8dp below minimap bottom edge.
 - Shape: pill — full-radius rounded rectangle (Art Bible §3.3, the only soft shape)
 - Frame size: **96dp wide × 46dp tall** per frame
 - Gap between frames: 8dp
-- Stack height (4 frames): 4 × 46 + 3 × 8 = **208dp**
+- Stack height (4 frames): 4 × 46 + 3 × 8 = **208dp**. *(Amended 2026-11-30, `design/ux/action-bar.md`, gdd/hud.md CR-HUD-9: one frame per **other** member — at most 3 frames: 3 × 46 + 2 × 8 = **154dp**, ending at y ≈ 250 on the SE, clear of the auto-attack toggle at y 263.)*
 - Hidden when `IsSoloParty = true`
 - Non-interactive (`PickingMode.Ignore` per element)
 - *Note 2026-11-27 (`design/ux/party-panel.md`):* `skill-system.md` uses a frame tap to pick the friendly target for `SingleFriendly` skills; the frames never open a screen (the Party button does)
@@ -520,6 +522,8 @@ Safe area height (320dp) − used height (312dp) = **8dp clearance ✓**
 
 Party frame bottom edge (304dp from safe top) does not exceed `safeArea.height − 8dp` (312dp). **Constraint satisfied.**
 
+*Updated 2026-11-30 (`design/ux/action-bar.md`): frames now show the other members only (max 3, 154dp), so the column ends at 96 + 154 = **250dp** from the safe top. The binding constraint is no longer the bottom margin but the auto-attack toggle above the skill bar's [+], whose top edge is 263dp on the SE (375 high, no insets): 13dp clearance ✓. On notched phones (shorter safe height) the toggle's top moves up with the bottom edge: re-check at implementation against the smallest supported safe height.*
+
 ### Thumb-Reach Compliance
 
 Per Art Bible §7.1, landscape two-handed hold:
@@ -532,8 +536,9 @@ Per Art Bible §7.1, landscape two-handed hold:
 | HP/MP/XP bars | Top-left (top half) | Read-only | ✓ display only |
 | Auto-run toggle | Bottom-left | Low (tap to toggle) | ✓ left thumb zone |
 | Virtual joystick | Bottom-left (floating) | High (continuous) | ✓ left thumb zone |
-| Auto-attack toggle | Bottom-right | Low-medium (tap to toggle) | ✓ right thumb zone |
+| Auto-attack toggle | Bottom-right | Low-medium (tap to toggle) | ✓ right thumb zone (above [+], 2026-11-30) |
 | Skill buttons (Combat UI) | Bottom-right | High | ✓ right thumb zone |
+| Potions (action bar slots, 2026-11-30) | Bottom-right | Medium-high | ✓ right thumb zone — same slots as skills (`action-bar.md`) |
 | Target frame dismiss | Top-center | Low (non-combat) | ✓ top = non-combat ok |
 | Buff tray scroll | Top-center | Low (non-combat) | ✓ top = non-combat ok |
 | Minimap tap | Top-right | Low (non-combat) | ✓ top = non-combat ok |
@@ -607,6 +612,7 @@ The charge bar was specced in Auto-Attack Combat GDD as a visual indicator of th
 **OQ-UX-HUD-3** *(RESOLVED 2026-06-20 — design/gdd/combat-ui.md)*: **Consumables on skill buttons (Knight Online style)**
 *Resolution*: Combat UI GDD (#28) chose Option B — skill bar slots are skills-only (8 slots). Consumable Use System retains its own 2-slot potbar (HP slot index 0, MP slot index 1) as a separate UI element in Zone E adjacent to the skill bar. No CUS GDD amendments required. See `design/gdd/combat-ui.md` §CR-CUI-2.
 *Owner*: Resolved — CUS potbar specification remains in Consumable Use System GDD.
+*Superseded 2026-11-30 (user decision): **Knight Online style after all** — potions bind to the action bar's 8 slots in any mix with skills; no separate potbar. See `design/ux/action-bar.md` and the amended combat-ui.md CR-CUI-2 / consumable-use-system.md Rule 1.*
 
 **OQ-UX-HUD-4** *(documentation — HUD GDD update required)*: **CR-HUD-20 must be updated**
 CR-HUD-20 in `design/gdd/hud.md` specifies auto-run toggle in the bottom-right zone (right thumb). This UX spec overrides that position to bottom-left near the joystick (left thumb), which is the more natural placement for a movement toggle. The HUD GDD must be amended to match before implementation begins.

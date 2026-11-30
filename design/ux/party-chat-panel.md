@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean `/ux-review` 2026-11-27: 0 blocking, 3 nits fixed; first review NEEDS REVISION, 3 blocking + 5 advisory fixed). Implementation gated on OQ-PCP-1 (and OQ-PCP-2 for the throttle seconds)
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-27
+> **Last Updated**: 2026-11-30 (new local line "{name} is on cooldown." from `design/ux/action-bar.md`; shows in the preview strips on narrow like any line); 2026-11-27
 > **Journey Phase(s)**: Grinding; no player journey map exists — context taken from `design/gdd/party-chat.md` Player Fantasy
 > **Template**: UX Spec
 > **Requirements input**: `design/gdd/party-chat.md` (UI Requirements, Visual/Audio Requirements, CR-PC-1 client display, CR-PC-5, EC-PC-10, EC-PC-11); `design/gdd/combat-ui.md` CR-CUI-21 / F-CUI-3 (chat corridor width); `design/ux/hud.md` Zone D
@@ -108,7 +108,7 @@ No exit is one-way: the chat always comes back while the player is in a party.
 3. **Compose**: the way in to typing.
 4. **Older lines**: scroll back (discoverable, not shown at once).
 5. **The counter**: only while typing.
-6. **Local lines** ("Reconnected to party chat.", "Party has disbanded."): styled as system lines, never as a player's message.
+6. **Local lines** ("Reconnected to party chat.", "Party has disbanded.", and — added 2026-11-30, `design/ux/action-bar.md` — "{name} is on cooldown." written once per cooldown when the player taps a cooling-down action bar slot; client-only, never sent): styled as system lines, never as a player's message.
 
 ### Layout Zones
 
@@ -356,7 +356,7 @@ Standard tier (`design/accessibility-requirements.md`).
 | **Player-typed text** (any script, emoji) | 128 codepoints / 384 bytes | **HIGH** | The UI ships in English, but players can type anything. The chat font needs a fallback chain covering CJK, emoji and accented Latin, or lines render as missing-glyph boxes |
 | Field placeholder "Message your party" | ≈ 128 dp (field minus counter) | **HIGH** | Ends in "…" if longer at +40% |
 | "Not sent: {reason}." lines | 176 dp column (narrow / typing) | Medium | Wrap up to 3 lines at +40% |
-| Local lines ("Reconnected to party chat.", "Party has disbanded.") | Panel / column width | Medium | Wrap |
+| Local lines ("Reconnected to party chat.", "Party has disbanded.", "{name} is on cooldown." — one template with a {name} placeholder, 2026-11-30) | Panel / column width | Medium | Wrap |
 | "Party chat" placeholder (wide panel) | Panel width | Low | One line |
 | "New ↓" chip | Grows with its text | Low | — |
 | Sender names | 96 dp | — | Cut with "…" (`party-chat.md`) |

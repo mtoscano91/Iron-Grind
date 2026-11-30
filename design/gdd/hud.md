@@ -2,7 +2,7 @@
 
 > **Status**: Approved (2026-06-20, Revision 2 — lean re-review Pass 2 cleared)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-06-20
+> **Last Updated**: 2026-11-30 (CR-HUD-9: frames show the other members only, max 3 — `design/ux/action-bar.md`). Previous: 2026-06-20
 > **Implements Pillar**: All four pillars (Earned Power, Rhythm Mastery, Social Gravity, Legendary Gear — HUD surfaces all)
 
 ## Overview
@@ -55,7 +55,7 @@ On zone join, read `IsSoloParty`. Re-evaluate on every `PartyStateChanged` event
 - `IsSoloParty = false` (Party Mode): party frames visible; party chat panel visible
 
 **CR-HUD-9: Party Member Frames**
-In Party Mode, up to 4 frames are displayed: pill-shaped, stacked vertically, top-right below the minimap. Each frame shows:
+In Party Mode, up to 4 frames are displayed: pill-shaped, stacked vertically, top-right below the minimap. *(Amended 2026-11-30, user decision, `design/ux/action-bar.md` Layout Zones: one frame per **other** party member — at most 3; the local player's HP is in Zone A. The stack then ends at y ≈ 250 on the iPhone SE (96 + 3 × 46 + 2 × 8) and clears the auto-attack toggle above the skill bar's [+] (top y 263).)* Each frame shows:
 - HP bar fill only — no numeric value
 - Player name label
 - Role badge (`IClassRegistry.GetClass(ClassType).ArchetypeRole`)

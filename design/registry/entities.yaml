@@ -1644,7 +1644,8 @@ constants:
     revised: "2026-11-26"
 
   - name: HotbarState
-    status: active
+    status: deprecated
+    superseded_by: SkillBarLayout (2026-11-30, design/ux/action-bar.md — potions bind to action bar slots; no separate 2-slot hotbar)
     source: design/gdd/consumable-use-system.md
     referenced_by:
       - design/gdd/consumable-use-system.md
@@ -1662,7 +1663,7 @@ constants:
       - design/gdd/consumable-use-system.md
     type: "enum : byte"
     values: "{Unassigned=0, AssignedReady=1, AssignedOnCooldown=2, AssignedOutOfStock=3, AssignedOutOfStockOnCooldown=4}"
-    note: "Runtime state of a single consumable hotbar slot. Carried in HotbarStateChangedEvent.newState. Distinct from HotbarState (the persisted save struct). AssignedOutOfStockOnCooldown is the fifth state: last potion unit consumed while cooldown is still active — transitions to AssignedOutOfStock when timer expires, not to AssignedReady. Added 2026-06-09."
+    note: "2026-11-30: now the state of an action bar slot holding a potion (design/ux/action-bar.md); Unassigned = the bar's shared Empty state; carried in ActionSlotStateChanged (renamed from HotbarStateChangedEvent). Runtime state of a single consumable hotbar slot. Carried in HotbarStateChangedEvent.newState. Distinct from HotbarState (the persisted save struct). AssignedOutOfStockOnCooldown is the fifth state: last potion unit consumed while cooldown is still active — transitions to AssignedOutOfStock when timer expires, not to AssignedReady. Added 2026-06-09."
     added: "2026-06-09"
 
   - name: UseItemRequest
@@ -1919,11 +1920,13 @@ constants:
     referenced_by:
       - design/gdd/combat-ui.md
       - design/gdd/character-persistence.md
+      - design/gdd/consumable-use-system.md
+      - design/ux/action-bar.md
     type: "struct"
-    definition: "SkillBarLayout { SkillID[8] Slots }"
-    note: "Stores the player's 8-slot skill bar binding. Each slot holds either a valid SkillID or SkillID.Invalid (empty). Index 0–3 = primary row S1–S4; index 4–7 = secondary row S5–S8. Server-persisted via Character Persistence; loaded on zone join and applied to the Combat UI bar display. Players choose any 8 of their 10 class skills to fill the bar."
+    definition: "SkillBarLayout { ActionSlot[8] Slots; bool BarIsExpanded } — ActionSlot { Kind: Skill | Potion | Empty; Id: SkillID or ItemID }"
+    note: "Revised 2026-11-30 (design/ux/action-bar.md, user decision — Knight Online style): each slot holds a skill, one exact potion item (non-null ConsumableData, RestoreHP / RestoreMP), or nothing, in any mix; duplicates allowed; replaces the Consumable Use 2-slot HotbarState. Wire message, save field and load validation not designed yet (action-bar.md OQ-AB-2). First fill: skills in unlock order, then bag potions in the empty slots (combat-ui.md CR-CUI-15). Original note: Stores the player's 8-slot skill bar binding. Each slot holds either a valid SkillID or SkillID.Invalid (empty). Index 0–3 = primary row S1–S4; index 4–7 = secondary row S5–S8. Server-persisted via Character Persistence; loaded on zone join and applied to the Combat UI bar display. Players choose any 8 of their 10 class skills to fill the bar."
     added: "2026-06-20"
-    revised: ""
+    revised: "2026-11-30"
 
   - name: SkillCooldownUpdate
     status: active

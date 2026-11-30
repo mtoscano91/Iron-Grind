@@ -3,16 +3,16 @@
 > **Status**: Approved (lean re-review 2026-11-27: 0 blocking. First `/ux-review` 2026-11-27: NEEDS REVISION, 2 blocking + 9 advisory — all applied same day). Pre-epic gates: OQ-INVS-2, OQ-INVS-4, OQ-INVS-5
 > **Author**: Manuel Toscano + ux-designer
 > **Platform Target**: iOS (primary), Android later — touch only, landscape, safe areas (technical-preferences.md)
-> **Last Updated**: 2026-11-27 (after approval: 64pt cell breakpoint gains a safe-height ≥ 372pt condition — `design/ux/npc-shop.md` `/ux-review` A3; no other change)
+> **Last Updated**: 2026-11-30 (`design/ux/action-bar.md`: potions bind to the action bar — "Assign to HP / MP slot" → **"Put on bar"**, new **"Edit bar"** button + **bar editor** (the no-hold binding path; placement open, action-bar.md OQ-AB-3), the "potbar +" entry path removed; gap 3 / OQ-INVS-7 now the `SkillBarLayout` save, action-bar.md OQ-AB-2). Previous: 2026-11-27 (after approval: 64pt cell breakpoint gains a safe-height ≥ 372pt condition — `design/ux/npc-shop.md` `/ux-review` A3; no other change)
 > **Journey Phase(s)**: Unknown — no `design/player-journey.md`. Assumed: the "breath between grinds" (Inventory GDD Player Fantasy), in town or in the field.
 > **Template**: UX Spec
-> **Scope (user decision 2026-11-27)**: one combined screen — 7 gear slots + 20-slot bag + item card (art bible 7.5). Covers the Inventory UI Requirements (inventory-system.md), the gear UI the Equipment GDD hands to the Inventory UI (equipment-system.md UI Requirements: equip, unequip, `EquipResult` messages, stat comparison, accessory merge), the bag side of the Consumable Use System (Use / Assign to potbar). **Not in scope:** enhancement — it keeps its own NPC-opened screen (enhancement-system.md requires an NPC session; art bible 7.5 "Enhance button in the right panel" to be corrected); NPC Shop Sell tab and the Loot discard modal (separate screens that reuse this spec's bag grid component).
+> **Scope (user decision 2026-11-27)**: one combined screen — 7 gear slots + 20-slot bag + item card (art bible 7.5). Covers the Inventory UI Requirements (inventory-system.md), the gear UI the Equipment GDD hands to the Inventory UI (equipment-system.md UI Requirements: equip, unequip, `EquipResult` messages, stat comparison, accessory merge), the bag side of the Consumable Use System (Use / ~~Assign to potbar~~ Put on bar + Edit bar, 2026-11-30). **Not in scope:** enhancement — it keeps its own NPC-opened screen (enhancement-system.md requires an NPC session; art bible 7.5 "Enhance button in the right panel" to be corrected); NPC Shop Sell tab and the Loot discard modal (separate screens that reuse this spec's bag grid component).
 
 ---
 
 ## Purpose & Player Need
 
-The player arrives wanting to **sort out what they earned and wear the best of it**. This screen is the single place where all 20 bag slots and all 7 gear slots are visible together. Here the player equips and unequips gear, compares stats, uses potions or assigns them to the potbar, discards, merges accessories, and reads enhancement levels.
+The player arrives wanting to **sort out what they earned and wear the best of it**. This screen is the single place where all 20 bag slots and all 7 gear slots are visible together. Here the player equips and unequips gear, compares stats, uses potions or puts them on the action bar, discards, merges accessories, and reads enhancement levels.
 
 If the screen did not exist or were hard to use, drops would pile up unseen, the bag would fill mid-grind with no quick way to clear it, and upgrades would never reach the character. That breaks the **Earned Power** pillar at the point where the loop should pay off (Inventory GDD Player Fantasy: "the breath between grinding and progression").
 
@@ -34,7 +34,7 @@ Arrival is always **voluntary**. The game never opens this screen on its own.
 
 **HUD → Inventory (full screen).** It is a top-level destination, reachable any time the character is in the world, in or out of combat (user decision 2026-11-27).
 
-Alternate path: tapping an **unassigned** potbar slot ("+") opens this screen (consumable-use-system.md UI Requirements, slot state "Unassigned").
+~~Alternate path: tapping an **unassigned** potbar slot ("+") opens this screen (consumable-use-system.md UI Requirements, slot state "Unassigned").~~ *(Amended 2026-11-30: there is no potbar. Alternate path: [Open bag] in the action bar's long-press binding menu opens this screen with no selection — `design/ux/action-bar.md`.)*
 
 These screens show bag data but do not open this screen: Enhancement NPC screen, NPC Shop Sell tab, Loot Table discard modal.
 
@@ -45,7 +45,7 @@ These screens show bag data but do not open this screen: Enhancement NPC screen,
 | Entry Source | Trigger | Player carries this context |
 |---|---|---|
 | HUD bag button (Zone C, left of the minimap) | Tap | None. The screen opens with no selection. |
-| Potbar unassigned slot "+" | Tap | The potbar slot index (HP = 0 / MP = 1). The screen highlights bag potions of that slot's effect type and the item card offers "Assign to this slot". |
+| ~~Potbar unassigned slot "+"~~ Action bar binding menu → [Open bag] *(amended 2026-11-30)* | Tap | ~~The potbar slot index (HP = 0 / MP = 1). The screen highlights bag potions of that slot's effect type and the item card offers "Assign to this slot".~~ None: opens like the bag button |
 
 | Exit Destination | Trigger | Notes |
 |---|---|---|
@@ -110,7 +110,9 @@ Display order of the bag grid: slot order 0–19, left to right and top to botto
 | C | Requirement | Met: "Requires 30 STR" in Secondary Text. Not met: "⚠ Requires 30 STR (you have 24)" in Primary Text. Uses the **base** stat, not buffed (equipment-system.md UI Requirements). No line for items without a requirement | No | Inline Field Error (styling) |
 | C | Description | Item Database `Description` | No (scrolls) | — |
 | C | Primary action | Equip / Unequip / Use. Full card width, 44pt tall | Yes | Confirm Button with Spinner |
-| C | Secondary actions | Text buttons, 44pt targets, only those that apply: Assign to HP slot / Assign to MP slot, Merge, Move, Discard | Yes | — |
+| C | Secondary actions | Text buttons, 44pt targets, only those that apply: ~~Assign to HP slot / Assign to MP slot~~ **Put on bar** *(2026-11-30)*, Merge, Move, Discard | Yes | — |
+| Screen | **Edit bar** button *(added 2026-11-30, `design/ux/action-bar.md` Accessibility — the no-hold path)* | Text button, 44pt; placement on this screen open (action-bar.md OQ-AB-3) | Yes — opens the bar editor | — |
+| Overlay | **Bar editor** *(added 2026-11-30)* | The 8 action bar slots in bar order (S1–S4, S5–S8), each as on the HUD (icon, tier chip, stock badge, lock); "Tap a slot to set it" + Done. Tap a slot → the action bar's icon-grid binding menu for that slot. Opened from "Put on bar": the potion is preselected and the first slot tap places it | Yes | Target-Pick Banner + action bar binding menu |
 | Overlay | Discard sheet | Item icon + name; Quantity Selector for stacks (1 to stack size, default 1); "Discard" (destructive) / "Keep" | Yes | Destructive Confirmation Overlay + Quantity Selector |
 | Overlay | Merge confirmation | "Merge 3 × {name} into 1 {result name}?" + "Merge" / "Keep" | Yes | Destructive Confirmation Overlay |
 | Screen | Result messages | Failures and "Inventory full" | No | Toast Notification |
@@ -128,14 +130,14 @@ The same rule applies to the gear slots and the card header. Badge colour bands,
 |---|---|---|
 | Equipment (Weapon–Boots) in the bag | Equip | Move, Discard |
 | Ring / Necklace in the bag | Equip | Merge (shown only when the bag holds ≥ 3 copies of the same `ItemID` that are not locked; disabled with a "Max level" note at `AccessoryLevel` 10; hidden when `MergeResultItemID` is null below level 10 — the top of the authored chain, item-database.md OQ-10; equipment-system.md CR-EQS-14 precondition 3), Move, Discard |
-| Potion (`ConsumableData` set) | Use. While its effect type is on cooldown: disabled, label "Use (4s)" counting down (consumable-use-system.md UI Requirements) | Assign to HP slot / Assign to MP slot (matches the potion's effect type; label "Assigned" + disabled if already assigned), Move, Discard |
+| Potion (`ConsumableData` set) | Use. While its effect type is on cooldown: disabled, label "Use (4s)" counting down (consumable-use-system.md UI Requirements) | ~~Assign to HP slot / Assign to MP slot (matches the potion's effect type; label "Assigned" + disabled if already assigned)~~ **Put on bar** (always enabled; a potion may sit in several slots — 2026-11-30), Move, Discard |
 | Enhancement scroll (`ScrollData` set) | None. Card note: "Used at the Enhancement NPC." | Move, Discard |
 | Locked item (mid-enhancement) | None. Card note: "Being enhanced." | None |
 | Equipped item (gear slot selected) | Unequip | None |
 
 Merge source selection: the selected item plus the two other unlocked copies with the lowest slot indices. The player does not pick them one by one.
 
-When the screen was opened from an unassigned potbar slot, potions of that slot's effect type get a highlight ring, and their card's assign button reads "Assign to this slot".
+~~When the screen was opened from an unassigned potbar slot, potions of that slot's effect type get a highlight ring, and their card's assign button reads "Assign to this slot".~~ *(Removed 2026-11-30 — no potbar; see "Put on bar" and the bar editor.)*
 
 ### ASCII Wireframe
 
@@ -192,7 +194,8 @@ iPhone SE (667 × 375pt), 56pt bag cells, bag item selected:
 | **Request pending** | Equip, Unequip, Use, Discard, Move or Merge sent | The pressed button shows a spinner (Confirm Button with Spinner); the affected slot(s) show a small spinner and ignore taps. Other slots stay usable. The Equipment System's gear-slot `Transitioning` state (`IsSlotTransitioning`) is server-internal and never reaches the client; this pending state is its only client-side counterpart. **No optimistic change:** slots update only from the server (`MoveResult`, `DiscardResult`, `EquipResult`, `UseItemResult`, `InventorySlotUpdate`) |
 | **Move mode** | Tap Move on the card | Footer replaced by the Target-Pick Banner "Tap a slot to move to · Cancel"; the source slot pulses (static outline under Reduce Motion); Sort switches back to Slot order. The next bag-slot tap sends `MoveRequest(from, to)` and exits the mode. Tapping the source slot again, Cancel, Close or a gear slot exits without sending |
 | **Sorted by type** | Sort toggle set to "By type" | Grid order changes per the sort rule; nothing else |
-| **Opened from the potbar** | "+" on an unassigned potbar slot | Potions of that slot's effect type get a highlight ring; their assign button reads "Assign to this slot". No matching potion: card reads "No {HP / MP} potions in your bag." |
+| ~~**Opened from the potbar**~~ | ~~"+" on an unassigned potbar slot~~ | *Removed 2026-11-30 (no potbar).* |
+| **Bar editor open** *(2026-11-30)* | "Edit bar", or "Put on bar" on a potion card | The bar editor overlay; slot taps open the binding menu (or place the preselected potion); Done closes it. Bindings apply to the HUD bar at once |
 | **Selected slot changed by the server** | An `InventorySlotUpdate` entry hits the selected slot | Same `ItemID`, new quantity or level: card updates in place. Different item or empty: selection clears silently and the card shows its hint |
 | **Locked item** | The slot of the client's own pending `EnhancementAttemptRequest` (inventory-system.md Interactions: no wire lock message) | Lock icon + 40% dim; card note "Being enhanced." with no actions; long-press does nothing |
 | **Narrow or short screen** | Safe width < 704pt, or safe height < 372pt (e.g. 844 × 390 iPhones) | Bag cells 56pt instead of 64pt; nothing else changes |
@@ -244,7 +247,8 @@ Input: touch only (technical-preferences.md); no gamepad, no hover. Every tap ta
 | Card: Equip | Tap | Button spinner | `EquipRequest(gearSlot, itemId, inventorySlot)`. Success: gear slot and bag slot redraw from the server, the card switches to the newly equipped gear slot, `sfx_equip` |
 | Card: Unequip | Tap | Button spinner | `EquipRequest(gearSlot, itemId = 0)`. Success: the item appears in the bag and becomes the selection, `sfx_unequip` |
 | Card: Use | Tap | Button spinner, then "Use (Ns)" countdown | `UseItemRequest`. The vital strip updates from `UseItemResult`; `sfx_potion` |
-| Card: Assign to HP / MP slot | Tap | Label "Assigned" (disabled); toast "Assigned to {HP/MP} slot." | Sets the potbar assignment (consumable-use-system.md Rule 2.4; replaces a different assigned item). If the screen was opened from the potbar, it closes back to the HUD |
+| ~~Card: Assign to HP / MP slot~~ Card: **Put on bar** *(2026-11-30)* | Tap | Bar editor opens with the potion preselected | Next slot tap binds it there (replacing what the slot held); toast "Put on S{n}." |
+| **Edit bar** *(2026-11-30)* | Tap | Bar editor opens | Slot tap → binding menu (`design/ux/action-bar.md`) |
 | Card: Merge | Tap | Merge confirmation opens | See next row |
 | Merge confirmation | "Merge" / "Keep" / backdrop | Merge: spinner; Keep or backdrop: overlay closes | Merge: `RequestMerge(a, b, c)` (no wire message yet — Data Requirements gap 2). Success: the result item is selected, `sfx_merge` |
 | Card: Move | Tap | Move mode | See the Move mode state |
@@ -270,7 +274,7 @@ No analytics events at MVP (same decision as login-registration.md).
 | Discard | `DiscardRequest` (R-OD) | `slotIndex`, `quantity` | **Yes** — items destroyed |
 | Use | `UseItemRequest` (R-OD) | `requestId`, `itemId`, `quantity = 1` | **Yes** — stack decremented, HP/MP restored |
 | Merge | Merge request (**no wire message yet**) | three slot indices | **Yes** — 3 items destroyed, 1 created |
-| Assign to potbar | None at MVP (client-local) | — | Should be — persistence deferred (Consumable Use epic D2; Data Requirements gap 3) |
+| ~~Assign to potbar~~ Put on bar / bar editor binding *(2026-11-30)* | Layout save — not designed yet | 8 × `{ kind, id }` + `barIsExpanded` | **Yes** — server-side `SkillBarLayout` (user decision 2026-11-30; `design/ux/action-bar.md` OQ-AB-2) |
 | Sort toggle | None (device-local preference) | — | Device only |
 | Select, deselect, move mode, open, close | None | — | No |
 
@@ -313,7 +317,7 @@ This spec says what the screen needs, not how it is delivered; delivery is an ar
 | Stat values including the enhancement bonus (card stat rows and deltas) | Enhancement bonus formula | Read | **Gap 4:** `IEnhancementBonusProvider` is in `ServerLogic`, so the client cannot compute an enhanced item's real values. Options: move the pure formula to Foundation, or show base values with the `+N` badge only |
 | Base stats for the equip requirement | Character Stats — `StatSnapshotEvent` | Read | **Gap 5:** `StatSnapshotEvent` has no wire schema and no code yet. Until it exists, Equip cannot be disabled ahead of time and the server's `StatRequirementNotMet` toast is the only feedback (its text then omits "(you have N)") |
 | Potion cooldown remaining (Use label) | Consumable Use — client predict state (`EffectTypeCooldownRemaining`) | Read | Client side of the cooldown is not built yet (server `ConsumableCooldowns` only) |
-| Potbar assignment | Consumable Use | Write | **Gap 3:** client-local at MVP; no wire message, persistence deferred (Consumable Use epic D2) |
+| ~~Potbar assignment~~ Action bar layout *(2026-11-30)* | Combat UI `SkillBarLayout` (character save) | Write | **Gap 3:** ~~client-local at MVP~~ server-side, message and save field not designed yet (`design/ux/action-bar.md` OQ-AB-2) |
 | Accessory merge | Equipment — `RequestMerge(a, b, c)` → `MergeResult` | Write | **Gap 2 (blocking for Merge only):** no wire request / result message. Merge can be left out of the first story and added when the message exists |
 | Equip / Unequip | Equipment — `EquipRequest` / `EquipResult` | Write | Codecs exist |
 | Move, Discard | Inventory — `MoveRequest` / `MoveResult`, `DiscardRequest` / `DiscardResult` | Write | Schemas in the wire protocol; **codecs not in code yet** |
@@ -351,7 +355,7 @@ All player-facing strings come from the UI string table (keys and final English 
 
 | Element | Constraint | Priority |
 |---|---|---|
-| Card secondary actions ("Assign to HP slot", "Merge", "Move", "Discard") | At +40% they wrap onto a second row in the 200pt card; a label never truncates and never shrinks below 16pt | **HIGH** |
+| Card secondary actions ("Put on bar", "Merge", "Move", "Discard") | At +40% they wrap onto a second row in the 200pt card; a label never truncates and never shrinks below 16pt | **HIGH** |
 | Sort toggle ("Slot order" / "By type") beside the fill count in the bag footer | ≤ 14 characters in English. If the localized label does not fit on a < 704pt screen, the toggle shows a sort icon + the short label (`sort.short.*` keys) | **HIGH** |
 | Target-Pick Banner ("Tap a slot to move to" + Cancel) | ≤ 24 characters in English; wraps to two lines inside the 32pt footer by growing it to 44pt | **HIGH** |
 | Item names (Item Database `DisplayName`) | Up to 2 lines in the card header, never truncated; the grid shows no text | Medium |
@@ -366,7 +370,7 @@ All player-facing strings come from the UI string table (keys and final English 
 Each criterion is verifiable by a tester without other documents. "Oldest supported iPhone" = iPhone SE 3rd gen (hud.md device table).
 
 - [ ] **AC-INVS-01 (performance)**: With the bag cache already received, the screen is fully drawn — all 20 bag slots, 7 gear slots and the header — within 200 ms of tapping the HUD bag button (the 180 ms open animation included), on the oldest supported iPhone.
-- [ ] **AC-INVS-02 (navigation)**: The HUD bag button opens the screen with nothing selected; Close returns to the HUD and reopening shows nothing selected. Tapping an unassigned potbar slot opens the screen with that slot's potions highlighted. If the character dies while the screen is open, it closes.
+- [ ] **AC-INVS-02 (navigation)**: The HUD bag button opens the screen with nothing selected; Close returns to the HUD and reopening shows nothing selected. ~~Tapping an unassigned potbar slot opens the screen with that slot's potions highlighted.~~ [Open bag] in the action bar's binding menu opens the screen with nothing selected *(2026-11-30)*. If the character dies while the screen is open, it closes.
 - [ ] **AC-INVS-03 (grid)**: The 20 slots show in slot order 0–19. Stacks above 1 show their quantity; non-accessory items with enhancement level > 0 show `+N`; every Ring and Necklace shows `+N` equal to its Item Database `AccessoryLevel` (a +1 ring shows "+1"; a +1 and a +7 ring of the same type show different badges); every item has a tier border; a slot locked by the player's pending enhancement shows a lock icon and is dimmed.
 - [ ] **AC-INVS-04 (selection)**: Tapping a slot selects it; tapping it again deselects it; tapping another slot moves the selection. No slot tap sends any request to the server (verified with a network log).
 - [ ] **AC-INVS-05 (equip)**: Selecting a bag equipment item shows each stat with ▲ / ▼ / = and a signed change against the item equipped in the same gear slot. After Equip, the gear slot and bag slot change only when the server result arrives (verified with an artificial 2 s server delay: nothing changes for 2 s, then both update).
@@ -375,8 +379,8 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 - [ ] **AC-INVS-08 (discard)**: Holding a bag slot for 0.8 s opens the discard sheet; releasing at 0.7 s, or moving the finger more than 10pt, opens nothing. The card's Discard button opens the same sheet. A stack of N offers quantities 1..N (default 1); an equipment item shows no quantity selector. "Keep" or a backdrop tap closes the sheet and sends nothing.
 - [ ] **AC-INVS-09 (move)**: Move shows "Tap a slot to move to"; tapping another bag slot sends exactly one `MoveRequest` and the slots update from `MoveResult`. Entering move mode sets the sort back to Slot order. Moving onto a locked slot shows "That item is being enhanced." and changes nothing.
 - [ ] **AC-INVS-10 (sort)**: "By type" orders equipment by gear slot (Weapon → Necklace), then potions, then scrolls, ties by tier then enhancement level (highest first). Sorting sends no request. The choice is still set after the app is relaunched.
-- [ ] **AC-INVS-11 (potions)**: After using a potion, its Use button is disabled and counts down "Use (Ns)" until that effect type's cooldown ends; a potion of the other effect type stays usable. Assign changes the label to "Assigned" and the potbar shows the potion.
-- [ ] **AC-INVS-12 (scrolls and locked items)**: An Enhancement Scroll's card has no Use, Assign or Equip action and shows "Used at the Enhancement NPC." A locked item's card has no actions and shows "Being enhanced."; long-press on it does nothing.
+- [ ] **AC-INVS-11 (potions)**: After using a potion, its Use button is disabled and counts down "Use (Ns)" until that effect type's cooldown ends; a potion of the other effect type stays usable. ~~Assign changes the label to "Assigned" and the potbar shows the potion.~~ "Put on bar" opens the bar editor with the potion preselected; tapping S{n} places it there, and the HUD action bar shows it in S{n} when the screen closes; "Edit bar" opens the same editor with nothing preselected *(2026-11-30, `design/ux/action-bar.md` AC-AB-14)*.
+- [ ] **AC-INVS-12 (scrolls and locked items)**: An Enhancement Scroll's card has no Use, Put on bar or Equip action and shows "Used at the Enhancement NPC." A locked item's card has no actions and shows "Being enhanced."; long-press on it does nothing.
 - [ ] **AC-INVS-13 (merge)**: Merge appears only on a Ring or Necklace when the bag holds at least 3 unlocked copies of the same item; for a +10 accessory it is disabled with "Max level"; for an accessory below +10 whose `MergeResultItemID` is null it does not appear. Merge always opens the confirmation overlay before anything is sent.
 - [ ] **AC-INVS-14 (empty, loading, errors)**: With an empty bag the card shows "Your bag is empty. Items you pick up appear here." and the footer "0 / 20". Opening the screen before the bag sync arrives shows the Loading state, and taps do nothing. Each failure reason in "Server Failures → Player Feedback" shows its mapped text (or none). With the server not answering for 10 s, "Connection issue — try again." appears and the spinner clears.
 - [ ] **AC-INVS-15 (server changes)**: When the server changes the selected slot to a different item or empties it (e.g. a discard from another path), the selection clears with no message; when only its quantity changes, the card shows the new quantity.
@@ -396,7 +400,7 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 | **OQ-INVS-4** | **Writer pass**: string table keys and final English copy for every string in this spec (as login-registration.md OQ-LR-6) | writer | **Blocking** — before implementation |
 | **OQ-INVS-5** | **Enhanced stat values on the client** (gap 4): `IEnhancementBonusProvider` is server-only. Decide: move the pure formula to Foundation so the card shows real values and deltas, or show base values plus the `+N` badge only | technical-director | **Decide before the epic** |
 | **OQ-INVS-6** | `StatSnapshotEvent` has no wire schema (gap 5). Until it exists, the requirement line cannot show "(you have N)" and Equip cannot be disabled ahead of time; the server rejection toast is the fallback | network-programmer / Leveling owner | Advisory |
-| **OQ-INVS-7** | Potbar assignment persistence (gap 3): assignment is client-local at MVP and lost on relaunch until the Consumable Use epic D2 adds persistence | Consumable Use owner | Advisory |
+| **OQ-INVS-7** | Potbar assignment persistence (gap 3): assignment is client-local at MVP and lost on relaunch until the Consumable Use epic D2 adds persistence. *(Superseded 2026-11-30: potions bind to the action bar; its whole layout is saved server-side — `design/ux/action-bar.md` OQ-AB-2. "Edit bar" placement on this screen: action-bar.md OQ-AB-3.)* | Consumable Use owner | Advisory |
 | **OQ-INVS-8** | `design/ux/hud.md` amendment: bag button in Zone C to the left of the minimap (32pt icon, 44pt target) and the red "FULL" badge at 20 / 20 | ux-designer | **Done 2026-11-27** (applied with approval) |
 | **OQ-INVS-9** | `design/art/art-bible.md` 7.5 correction note: 7 gear slots, no Enhance button (NPC screen), three-column layout and 56pt cells on narrow screens (see "Deviations from Art Bible 7.5") | art-director | **Done 2026-11-27** (applied with approval) |
 | **OQ-INVS-10** | `design/gdd/inventory-system.md`: UI Requirement 5 lists "sell" on the equipment card (selling is NPC-Shop-only; this screen has no Sell); OQ-INV-1 (0.8 s hold) and OQ-INV-3 (sort: Slot order / By type) can be marked resolved by this spec | game-designer | **Done 2026-11-27** (applied with approval) |

@@ -1,8 +1,8 @@
 # Combat UI
 
-> **Status**: In Review
+> **Status**: In Review — amended 2026-11-30 by `design/ux/action-bar.md` (CR-CUI-1/2/4/11/12/15/16/18), lean re-review pending (systems-index had it Approved, lean re-review 2026-06-20)
 > **Author**: Manuel Toscano + Claude Code (game-designer, systems-designer)
-> **Last Updated**: 2026-11-27 (CR-CUI-21 note from `design/ux/party-chat-panel.md` OQ-PCP-10); 2026-06-20
+> **Last Updated**: 2026-11-30 (`design/ux/action-bar.md`, user decisions: potions bind to bar slots, Knight Online style — CR-CUI-1, 2, 4, 11, 12, 15, 16, 18 amended; Interactions / Dependencies rows; OQ-CUI-1, OQ-CUI-4 closed; OQ-CUI-5 superseded; OQ-CUI-7 note); 2026-11-27 (CR-CUI-21 note from `design/ux/party-chat-panel.md` OQ-PCP-10); 2026-06-20
 > **Implements Pillar**: Rhythm Mastery (primary), Earned Power (secondary)
 
 ## Overview
@@ -29,13 +29,13 @@ This is not a flashy system. It is a precise one.
 
 **§ Bar Structure**
 
-**CR-CUI-1 — Zone and Ownership.** The Combat UI occupies Zone E (bottom-right) of the HUD as defined in `design/ux/hud.md`. Zone E's left boundary is the right safe area edge minus 292dp; its bottom boundary is the bottom safe area edge plus 8dp. The auto-attack toggle is NOT owned by Combat UI — it is owned by the HUD and placed in Zone D.
+**CR-CUI-1 — Zone and Ownership.** The Combat UI occupies Zone E (bottom-right) of the HUD as defined in `design/ux/hud.md`. Zone E's left boundary is the right safe area edge minus 292dp; its bottom boundary is the bottom safe area edge plus 8dp. The auto-attack toggle is NOT owned by Combat UI — it is owned by the HUD ~~and placed in Zone D~~. *(Amended 2026-11-30, `design/ux/action-bar.md` Layout Zones: the toggle sits in Zone E's right column, directly above the [+] toggle — on the iPhone SE x 615–659, y 263–307 — level with the expanded row, and never moves. It is outside the 292dp footprint, which is unchanged.)*
 
-**CR-CUI-2 — Slot Type.** Each of the 8 slots binds exactly one class skill (`SkillID`) or is empty. Consumable items are not bound to Combat UI slots. Consumables are managed by the Consumable Use System's separate potbar, which renders as a distinct element above or adjacent to the Combat UI skill bar.
+**CR-CUI-2 — Slot Type.** *(Amended 2026-11-30, user decision, `design/ux/action-bar.md`: potions bind to bar slots, Knight Online style; the separate Consumable Use potbar is removed.)* Each of the 8 slots holds exactly one of: a class skill (`SkillID`), one exact potion item (`ItemID` of an item with non-null `ConsumableData`, e.g. HP Potion (Medium)), or nothing — in any mix. A potion slot follows the Consumable Use System's rules (consumable-use-system.md Rules 1–5): a tap sends `UseItemRequest`, every slot holding a potion of one effect type shares that type's cooldown, a potion at 0 stock keeps its slot. Slot visuals and states for both kinds: `design/ux/action-bar.md` States & Variants.
 
 **CR-CUI-3 — 8-of-10 Binding.** A class has 10 skills. Only 8 may be bound to the Combat UI bar simultaneously. Skills not bound to the bar are viewable in the Character Screen → Skills tab but cannot be cast during combat. There is no combat-accessible third page. Binding management is done via the in-bar long-press context menu (CR-CUI-11).
 
-**CR-CUI-4 — Duplicate Binding.** The same `SkillID` may be bound to multiple slots. Both slots reflect the same `SkillInstance` state — cooldown sweeps are synchronized.
+**CR-CUI-4 — Duplicate Binding.** The same `SkillID` may be bound to multiple slots. Both slots reflect the same `SkillInstance` state — cooldown sweeps are synchronized. *(Amended 2026-11-30: the same potion `ItemID` may also be bound to several slots, and all slots holding a potion of one effect type show that type's cooldown together.)*
 
 **§ Layout**
 
@@ -55,15 +55,15 @@ This is not a flashy system. It is a precise one.
 
 **§ Slot Binding**
 
-**CR-CUI-11 — Long-Press Binding.** Long-pressing any slot (hold ≥ 500ms, finger movement < 8dp) opens the binding context menu for that slot. If the finger moves ≥ 8dp during the hold, the long-press is cancelled (drag disambiguation). A `PointerCancelEvent` (system interrupt — incoming call, Control Center swipe) cancels the long-press and clears the scheduled callback. Binding is available at all times, including during active combat.
+**CR-CUI-11 — Long-Press Binding.** Long-pressing any slot (hold ≥ 500ms, finger movement < 8dp) opens the binding context menu for that slot. If the finger moves ≥ 8dp during the hold, the long-press is cancelled (drag disambiguation). A `PointerCancelEvent` (system interrupt — incoming call, Control Center swipe) cancels the long-press and clears the scheduled callback. Binding is available at all times, including during active combat. *(Amended 2026-11-30: also while dead — the bar is Disabled for taps, not for long-press binding. The 500 ms threshold applies to every slot, skill or potion. A no-hold alternative exists from the Inventory screen: "Edit bar" / "Put on bar" → bar editor, `design/ux/action-bar.md` Accessibility.)*
 
-**CR-CUI-12 — Binding Menu Content.** The context menu lists all 10 class skills. For each skill: icon, name, unlock level, and current slot assignment (if any). Tapping a skill binds it to the long-pressed slot, replacing any prior binding. Dismissed by selection or by tapping the fullscreen transparent blocker element (see CR-CUI-13).
+**CR-CUI-12 — Binding Menu Content.** ~~The context menu lists all 10 class skills. For each skill: icon, name, unlock level, and current slot assignment (if any). Tapping a skill binds it to the long-pressed slot, replacing any prior binding.~~ *(Amended 2026-11-30, `design/ux/action-bar.md` Component Inventory: an **icon grid**, 6 columns of 52dp cells. Skills section: all 10 class skills in unlock order, locked ones dimmed with a lock but bindable. Potions section: every potion item in the bag, HP then MP, Small → Medium → Large, with tier chip and count, plus the slot's own potion if at 0 ("No potions in your bag." when none). Bottom row: [Empty slot] and [Open bag]. A caption line shows the touched icon's name, unlock level, current slot and count. The first tap on an icon selects it; a second tap on the same icon binds it, replacing any prior binding.)* Dismissed by selection or by tapping the fullscreen transparent blocker element (see CR-CUI-13).
 
 **CR-CUI-13 — Menu Positioning and Dismissal.** The context menu opens upward from the center-top of the tapped slot. If computed menu top edge < `safeArea.top + 8dp`, the menu is clamped downward to `safeArea.top + 8dp`. A fullscreen transparent `VisualElement` (`PickingMode.Position`) sits behind the menu; tapping it dismisses without binding. The menu is pre-created in `OnEnable` and kept `visible: false` (not `display: none`) to preserve `worldBound` for positioning.
 
 **CR-CUI-14 — Locked Skill Binding.** A player may bind a skill with `IsUnlocked == false` to any slot. While locked, the slot renders at 50% opacity with a lock icon overlay, is non-interactive (tap ignored; no `SkillCastRequest` sent), and displays "Unlocks at Level [X]" on tap. On `SkillUnlockNotification`, the slot transitions to active state without requiring rebinding.
 
-**CR-CUI-15 — Skill Bar Persistence.** The `SkillBarLayout` (8 × `SkillID | Empty`) is persisted server-side as part of the character save record. On first zone entry with no saved layout, the first 8 unlocked skills are auto-assigned to S1–S8 in unlock-level ascending order; remaining slots are empty.
+**CR-CUI-15 — Skill Bar Persistence.** The `SkillBarLayout` (8 × `SkillID | Empty`) is persisted server-side as part of the character save record. On first zone entry with no saved layout, the first 8 unlocked skills are auto-assigned to S1–S8 in unlock-level ascending order; remaining slots are empty. *(Amended 2026-11-30, `design/ux/action-bar.md`: the layout is 8 × `{ kind: Skill / Potion / Empty, id }` + `barIsExpanded`, still server-side. **First-fill:** after the skills, each potion item in the bag goes into the next empty slot, HP before MP, Small → Medium → Large; only on that first entry with no saved layout, never refilling a saved one. The save message, save field and load validation do not exist yet — `/quick-design` before the bar's presentation epic (action-bar.md OQ-AB-2).)*
 
 **§ Skill Casting**
 
@@ -71,10 +71,10 @@ This is not a flashy system. It is a precise one.
 
 | Check | Condition | Visual Response |
 |---|---|---|
-| 1. Slot empty | No `SkillID` bound | No-op |
+| 1. Slot empty | No `SkillID` bound | ~~No-op~~ Toast "Hold to set this slot." 2s *(amended 2026-11-30, action-bar.md)* |
 | 2. Skill locked | `IsUnlocked == false` | Lock-icon pulse animation |
 | 3. Character dead | `ZoneSessionState == Dead` or `Respawning` | Slot shake animation |
-| 4. On cooldown | `cooldownExpiryTick > clientCurrentTick` | Slot shake; cooldown sweep continues |
+| 4. On cooldown | `cooldownExpiryTick > clientCurrentTick` | ~~Slot shake;~~ cooldown sweep continues. *(Amended 2026-11-30, user decision, action-bar.md: no shake, no sound; the tap is ignored and the local line "{name} is on cooldown." is written in the party chat — a 2s toast when solo — once per cooldown.)* |
 | 5. No target (SingleHostile) | No hostile target selected | "Select a target" toast 2s |
 | 6. No target (SingleFriendly) | No friendly target and player is not sole valid target | "Select a target" toast 2s; exception: auto-select self if `TargetConstraint == SingleFriendly` and no party exists |
 
@@ -87,7 +87,7 @@ This is not a flashy system. It is a precise one.
 | *(accepted)* | No change; server `SkillCooldownUpdate` corrects any timing drift |
 | `InvalidSkill` (1) | Revert to pre-cast state; silent (console log only) |
 | `SkillLocked` (2) | Revert; lock-icon pulse (pre-check 2 should have prevented send) |
-| `OnCooldown` (3) | Revert; slot shake; re-apply cooldown from accompanying `SkillCooldownUpdate` |
+| `OnCooldown` (3) | Revert; ~~slot shake;~~ the once-per-cooldown chat line / solo toast *(amended 2026-11-30)*; re-apply cooldown from accompanying `SkillCooldownUpdate` |
 | `InvalidTarget` (4) | Revert; "No valid target" toast 2s |
 | `OutOfRange` (5) | Revert; "Target out of range" toast 2s |
 | `InsufficientMana` (6) | Revert; MP bar red flash 500ms; slot red flash 300ms |
@@ -151,9 +151,9 @@ This is not a flashy system. It is a precise one.
 | **Skill System** | `SkillCooldownUpdate { skillID, cooldownExpiryTick }` (S→C, after each cast); `SkillCooldownSnapshot` (S→C, on zone join); `SkillCastResult { castAccepted, rejectionCode, skillID }` (S→C, R-U batch); `SkillUnlockNotification { skillID }` (S→C, R-OD) | `SkillCastRequest { casterEntityID, skillID, targetEntityID, clientTickNumber }` (C→S, U-U, 16 bytes) | Wire protocol owned by Networking Core | `cooldownExpiryTick` is an absolute server tick per CR-SK-12 (amended 2026-06-20) |
 | **Character Stats** | `GetEffectiveStat(entityID, StatID.CurrentMP)` (read-only; for MP bar visual feedback on `InsufficientMana` rejection) | None | `ICharacterStatsProvider` | Authoritative mana validation is server-side only |
 | **Zone Session** | `ZoneSessionState` (current: `Alive`, `Dead`, `Respawning`) | None | `ZoneSessionManager` | State change to `Dead` triggers `Disabled` state on all slots |
-| **Character Persistence** | `SkillBarLayout` (8 × `SkillID \| Empty`) read at zone entry | `SkillBarLayout` written on any binding change | Character Persistence owns save schema | |
-| **HUD** | Zone E boundary coordinates requested by HUD for composition | `skillBarFootprint = 292dp` constant | HUD is parent layout owner; Combat UI reports its footprint | HUD owns auto-attack toggle (Zone D); HUD computes chat corridor |
-| **CUS** | None (CUS potbar is a separate sibling element) | None | CUS owns its potbar independently | The two elements render independently in Zone E |
+| **Character Persistence** | `SkillBarLayout` (8 × `{ kind, id }` + `barIsExpanded`, amended 2026-11-30) read at zone entry | `SkillBarLayout` written on any binding change | Character Persistence owns save schema | Save message / field not designed yet (action-bar.md OQ-AB-2) |
+| **HUD** | Zone E boundary coordinates requested by HUD for composition | `skillBarFootprint = 292dp` constant | HUD is parent layout owner; Combat UI reports its footprint | HUD owns auto-attack toggle (~~Zone D~~ Zone E right column above [+], amended 2026-11-30); HUD computes chat corridor |
+| **CUS** | ~~None (CUS potbar is a separate sibling element)~~ Potion slot state: per-effect-type cooldown, stock (bag total of the item), `UseItemResult` / `UseItemRejected` | `UseItemRequest` on a potion slot tap | CUS owns potion use rules and cooldown timers; Combat UI renders potion slots *(amended 2026-11-30)* | No separate potbar; client event `ActionSlotStateChanged` (action-bar.md Events Fired) |
 
 ## Formulas
 
@@ -282,8 +282,9 @@ If the server pushes a corrected `SkillBarLayout` mid-session (e.g., correcting 
 | Zone Instancing | `design/gdd/zone-instancing.md` | `ZoneSessionState` (Alive / Dead / Respawning) for slot `Disabled` state |
 | Networking Core | `design/gdd/networking-core.md` | Wire protocol delivery guarantees for `SkillCastRequest` (U-U) and `SkillCastResult` (R-U batch) |
 | Character Persistence | *(no standalone GDD at MVP)* | `SkillBarLayout` save/load; Combat UI reads on zone entry, writes on binding change |
-| HUD | `design/gdd/hud.md`, `design/ux/hud.md` | Zone E boundary definition; parent layout composition; auto-attack toggle ownership (Zone D, HUD-owned) |
-| CUS | `design/gdd/consumable-use-system.md` | Potbar occupies Zone E adjacent to the skill bar; Combat UI must expose its 292dp footprint constant so HUD can position the CUS potbar without overlap |
+| HUD | `design/gdd/hud.md`, `design/ux/hud.md` | Zone E boundary definition; parent layout composition; auto-attack toggle ownership (HUD-owned; Zone E right column above [+] — amended 2026-11-30) |
+| CUS | `design/gdd/consumable-use-system.md` | ~~Potbar occupies Zone E adjacent to the skill bar~~ Potions bind to bar slots (amended 2026-11-30); CUS supplies use rules, cooldowns and stock for potion slots |
+| Action Bar UX spec | `design/ux/action-bar.md` | Layout, states, binding menu, feedback and copy for skill and potion slots and the auto-attack toggle (added 2026-11-30) |
 
 **Downstream Dependents** (systems that depend on this GDD):
 
@@ -294,7 +295,7 @@ None at MVP. Combat UI is a leaf-level Presentation Layer system — no other de
 | Document | Amendment Required | Status |
 |---|---|---|
 | `design/gdd/skill-system.md` | CR-SK-12: change `SkillCooldownUpdate { skillID, ticksRemaining }` to `SkillCooldownUpdate { skillID, cooldownExpiryTick }` (absolute server tick) per F-CUI-1 | **RESOLVED** — amended 2026-06-20 |
-| `design/gdd/hud.md` | Zone D: confirm auto-attack toggle is assigned to Zone D, owned by HUD | Open |
+| `design/gdd/hud.md` | Zone D: confirm auto-attack toggle is assigned to Zone D, owned by HUD | **Superseded 2026-11-30** — toggle placed in Zone E's right column above [+] (`design/ux/action-bar.md`; CR-CUI-1 amended) |
 | `design/ux/hud.md` | OQ-UX-HUD-2 and OQ-UX-HUD-3: mark RESOLVED — expanded skill bar and consumable slots addressed by this GDD | **RESOLVED** — marked 2026-06-20 |
 
 ## Tuning Knobs
@@ -442,7 +443,7 @@ Pass: client pre-check 3 passes (alive), server validates and returns `Silenced 
 
 ## Open Questions
 
-**OQ-CUI-1 — CUS Potbar Position in Zone E.**
+**OQ-CUI-1 — CUS Potbar Position in Zone E. CLOSED 2026-11-30** — no separate potbar: potions bind to bar slots (CR-CUI-2 amended, `design/ux/action-bar.md`).
 This GDD specifies that the Combat UI exposes a 292dp footprint constant and that the CUS potbar is a separate adjacent element. The exact position of the CUS potbar in Zone E (above the skill bar? left-adjacent?) is not specified here — owned by the HUD layout and CUS GDD.
 *Owner: HUD GDD + CUS GDD. Blocks HUD implementation sprint.*
 
@@ -453,14 +454,14 @@ Arc color is placeholder white at 0.7 opacity. Pending Art Director review. Cand
 **OQ-CUI-3 — CR-SK-12 Wire Format Amendment. RESOLVED 2026-06-20.**
 CR-SK-12 amended in `design/gdd/skill-system.md`: `SkillCooldownUpdate { skillID, ticksRemaining }` → `SkillCooldownUpdate { skillID, cooldownExpiryTick }` (absolute server tick). No longer blocking.
 
-**OQ-CUI-4 — Zone D Auto-Attack Toggle Specification (BLOCKING).**
+**OQ-CUI-4 — Zone D Auto-Attack Toggle Specification. RESOLVED 2026-11-30** — `design/ux/action-bar.md` places the toggle in Zone E's right column above [+] (iPhone SE x 615–659, y 263–307); CR-CUI-1 amended.
 This GDD reassigns the auto-attack toggle from Zone E to Zone D (HUD-owned). The HUD GDD must formally specify Zone D contents and the toggle's exact dp coordinates before the HUD implementation sprint.
 *Owner: HUD GDD. Blocks HUD implementation.*
 
 **OQ-CUI-5 — OQ-UX-HUD-2 and OQ-UX-HUD-3 Resolution.**
 `design/ux/hud.md` logged OQ-UX-HUD-2 (expanded skill bar) and OQ-UX-HUD-3 (consumables on skill buttons) as open. Both resolved by this GDD:
 - OQ-UX-HUD-2: Skill bar expands from 4 to 8 slots via [+] toggle.
-- OQ-UX-HUD-3: Consumables handled by CUS potbar (separate element) — skill slots are skills-only.
+- OQ-UX-HUD-3: Consumables handled by CUS potbar (separate element) — skill slots are skills-only. *(Superseded 2026-11-30 by user decision: potions bind to bar slots, Knight Online style — `design/ux/action-bar.md`.)*
 *Owner: `design/ux/hud.md`. Action: mark both RESOLVED, referencing this GDD.*
 
 **OQ-CUI-6 — Status Effect Skill Disable Visual. RESOLVED 2026-06-20.**
@@ -468,5 +469,5 @@ Added `SkillCastRejectionCode: Silenced (8)` per CR-CUI-18. Silenced slots show 
 *Owner: Status Effects GDD + Combat UI. Advisory (persistent icon).*
 
 **OQ-CUI-7 — Expanded Bar / Party Frame Overlap Acceptance.**
-Expanded row collides with party frames by ~44dp × 104dp on iPhone SE 3rd gen in party mode. Accepted for MVP with semi-transparent background mitigation. Formal lead sign-off required before implementation. Post-MVP: reduce visible party frames to 3 when bar is expanded.
+Expanded row collides with party frames by ~44dp × 104dp on iPhone SE 3rd gen in party mode. Accepted for MVP with semi-transparent background mitigation. Formal lead sign-off required before implementation. Post-MVP: reduce visible party frames to 3 when bar is expanded. *(2026-11-30: party frames now show the other members only — at most 3, stack ending at y ≈ 250 on the SE (`design/ux/action-bar.md` Layout Zones, gdd/hud.md CR-HUD-9) — so the overlap shrinks; re-measure at implementation.)*
 *Owner: Lead designer. Advisory.*
