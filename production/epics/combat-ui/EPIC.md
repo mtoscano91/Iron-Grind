@@ -5,7 +5,7 @@
 > **UX spec**: design/ux/action-bar.md (Approved 2026-11-30); inventory bar editor in design/ux/inventory-screen.md (AC-INVS-19)
 > **Quick spec**: design/quick-specs/action-bar-layout-save-2026-11-30.md (layout save)
 > **Architecture Module**: Presentation → Combat UI (`docs/architecture/architecture.md`)
-> **Status**: Ready
+> **Status**: In Progress
 > **Stories**: 9 created 2026-11-30 — see Stories
 > **Created**: 2026-11-30 (`/create-epics`, lean review mode — PR-EPIC skipped)
 
@@ -55,7 +55,7 @@ This epic is complete when:
 
 ## Next Step
 
-Run `/create-stories combat-ui` to break this epic into implementable stories.
+Story 001 Complete (2026-11-30). Next: `/story-readiness production/epics/combat-ui/story-002-layout-persistence.md` (server track), or story 004 (client track).
 
 ## Stories
 
@@ -63,7 +63,7 @@ Run `/create-stories combat-ui` to break this epic into implementable stories.
 
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
-| 001 | [Layout types, codec and message ids](story-001-layout-wire-types.md) | Logic | Ready | ADR-004, ADR-014 |
+| 001 | [Layout types, codec and message ids](story-001-layout-wire-types.md) | Logic | Complete (2026-11-30) | ADR-004, ADR-014 |
 | 002 | [Layout persistence — column, load step 5b, save](story-002-layout-persistence.md) | Integration | Ready | ADR-006 |
 | 003 | [Server layout messages — handler and push](story-003-layout-server-messages.md) | Integration | Ready | ADR-014, ADR-004 |
 | 004 | [Action slot state model and client views](story-004-action-slot-state-model.md) | Logic | Ready | ADR-008 A1 |

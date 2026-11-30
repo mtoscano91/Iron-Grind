@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review Pass 2, 2026-05-17)
 > **Author**: Manuel Toscano + agents
-> **Last Updated**: 2026-11-26 (Party Chat Story 001: four `PartyChat*` rows in MCR-2 — no existing row changed). Previous: 2026-10-30 (`HitCheckResult` row added to MCR-2 — no existing row changed). Previous: 2026-10-23 (`ZoneEntryAck` added — new C→S zone-entry message; no existing schema, size or enum changed). Previous: 2026-10-09 (TD-046 amendment: MCR-2 rows for the Enhancement message set and the two inventory sync messages; the schema-pending Enhancement outcome row is replaced; no channel assignment of an existing message changed; lean re-review done 2026-10-09 — no MCR-2 row changed by the revision that followed; lean verify of networking-wire-protocol.md 2026-10-09: APPROVED). Previous: 2026-05-17
+> **Last Updated**: 2026-11-30 (Combat UI Story 001: `SetActionBarLayout` / `ActionBarLayout` MCR-2 rows — no existing row changed). Previous: 2026-11-26 (Party Chat Story 001: four `PartyChat*` rows in MCR-2 — no existing row changed). Previous: 2026-10-30 (`HitCheckResult` row added to MCR-2 — no existing row changed). Previous: 2026-10-23 (`ZoneEntryAck` added — new C→S zone-entry message; no existing schema, size or enum changed). Previous: 2026-10-09 (TD-046 amendment: MCR-2 rows for the Enhancement message set and the two inventory sync messages; the schema-pending Enhancement outcome row is replaced; no channel assignment of an existing message changed; lean re-review done 2026-10-09 — no MCR-2 row changed by the revision that followed; lean verify of networking-wire-protocol.md 2026-10-09: APPROVED). Previous: 2026-05-17
 > **Parent**: networking-wire-protocol.md
 
 ## Overview
@@ -109,6 +109,8 @@ None. This document is a pure infrastructure contract. Its correctness is felt i
 | Item consumption confirmation *(schema pending)* | Pillar 1 | Guaranteed delivery | R-OD | Permanent inventory change. Schema defined in Inventory System GDD. |
 | `SetTarget` | Infrastructure | Guaranteed delivery | R-OD | Persistent server state change — updates the client's EntityHealthUpdate relevance set (networking-relevance-filter.md RFR-3a). A dropped `SetTarget` leaves the target-slot EHU stale indefinitely. Direction C→S. |
 | `SetAutoAttack` | Infrastructure | Guaranteed delivery | R-OD | Persistent server state change — the auto-attack toggle (`auto-attack-combat.md` Rule 1). A dropped `SetAutoAttack` leaves server and client disagreeing about the toggle until the next one. Direction C→S. Added 2026-11-02 (Auto-Attack Combat Story 006). |
+| `SetActionBarLayout` | Infrastructure | Guaranteed delivery | R-OD | Action bar layout save, full-state replace (quick spec `action-bar-layout-save-2026-11-30.md`). A lost layout message leaves server and client disagreeing about the saved layout. Direction C→S. Added 2026-11-30 (Combat UI Story 001). |
+| `ActionBarLayout` | Infrastructure | Guaranteed delivery | R-OD | Authoritative layout push at zone entry, reconnect and after a correction. A lost layout message leaves server and client disagreeing about the saved layout. Direction S→C (owning client only). Added 2026-11-30 (Combat UI Story 001). |
 | `SessionHandshake` | Infrastructure | Guaranteed delivery | R-OD | Zone entry session establishment (client → server). |
 | `SessionReady` | Infrastructure | Guaranteed delivery | R-OD | Zone-entry dual-gate signal (server → owning client). |
 | `ZoneEntryAck` | Infrastructure | Guaranteed delivery | R-OD | Client → server, once, when the zone-entry dual gate opens. Ends the server's "entering" phase; a lost ack would get a successfully entered player reclaimed after `ZONE_ENTRY_STALL_TIMEOUT_SECONDS` (zone-instancing.md CR-ZI-17). Added 2026-10-23. |
@@ -237,6 +239,7 @@ If a schema-pending message (level-up, AllocateFreePoint, Respec, item consumpti
 | All game system GDDs | Any GDD that introduces a new RPC or server-emitted event must add a row to MCR-2 before that schema is accepted into `networking-wire-protocol.md` |
 | `consumable-use-system.md` | Downstream — `UseItemRequest`, `UseItemResult`, `UseItemRejected` MCR-2 rows added 2026-06-09 (OQ-CUS-2 resolved). All three Pillar 1, Guaranteed delivery, R-OD. |
 | `party-chat.md` | Downstream — `PartyChatRequest`, `PartyChatMessage`, `PartyChatRejected`, `PartyChatThrottled` MCR-2 rows added 2026-11-26 (Party Chat Story 001). All four Pillar 3, Guaranteed delivery, R-OD. |
+| `combat-ui.md` / `action-bar-layout-save-2026-11-30.md` | Downstream — `SetActionBarLayout`, `ActionBarLayout` MCR-2 rows added 2026-11-30 (Combat UI Story 001). Both Infrastructure, Guaranteed delivery, R-OD. |
 
 **Bidirectional note:** `networking-wire-protocol.md` must add a reference to this document in its Dependencies section, since CR-NET-7.7 is now derived from MCR-2.
 

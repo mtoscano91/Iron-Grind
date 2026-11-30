@@ -8324,3 +8324,19 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Tech debt logged: None
 - Also written: story Complete + Completion Notes; EPIC Status In Progress, row 001, Next Step; index NPC Shop 1/10
 - Next recommended: production/epics/npc-shop/story-003-shop-wire-messages.md (/story-readiness)
+
+## Session Extract — /dev-story 2026-11-30
+- Story: production/epics/combat-ui/story-001-layout-wire-types.md — Action Bar Layout Types, Codec and Message IDs
+- Files changed: src/Foundation/Networking/WireProtocol/{ActionSlotKind, ActionSlot, ActionBarLayout, ActionBarLayoutBodyCodec (+ActionBarStructuralCheck), SetActionBarLayout(+Codec), ActionBarLayoutMessage(+Codec)}.cs (new), MessageRoutingRegistry.cs, tests/EditMode/Architecture/AssemblyBoundaryLists.cs, design/gdd/networking-{message-criticality,wire-protocol,channel-contract}.md
+- Test written: tests/EditMode/CombatUI/ActionBarLayout_Wire_tests.cs (30 cases). Batch EditMode run: 9539 total, 9410 passed, 0 failed, 129 skipped.
+- Design: decode strict on length only (41); raw out-of-range kind kept in ActionSlot.Kind; structural verdict = InvalidSlotMask + FlagInvalid (story 003 blanks the masked slots; story 002 reuses the body codec for the DB column).
+- Blockers: None
+- /code-review 2026-11-30: CHANGES REQUIRED -> fixed (body Write throws on short destination; ActionBarStructuralCheck moved to own file; +7 test cases for flag>1, bad kind with id 0, slots 0/7). Re-run: 9546 total, 9417 passed, 0 failed, 129 skipped; story fixture 37/37.
+- Next: /story-done production/epics/combat-ui/story-001-layout-wire-types.md
+
+## Session Extract — /story-done 2026-11-30
+- Verdict: COMPLETE
+- Story: production/epics/combat-ui/story-001-layout-wire-types.md — Action Bar Layout Types, Codec and Message IDs
+- Tech debt logged: None
+- Also written: story Complete + Completion Notes; EPIC Status In Progress, row 001, Next Step; index Combat UI 1/9
+- Next recommended: production/epics/combat-ui/story-002-layout-persistence.md (/story-readiness) — server track; story 004 is the independent client track

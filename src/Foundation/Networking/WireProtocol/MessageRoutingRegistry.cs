@@ -368,6 +368,14 @@ namespace IronGrind.Networking
             AddPriority(PartyChatThrottled.MessageTypeId, nameof(PartyChatThrottled), DesignPillar.SocialSignals,
                 MessageDirection.ServerToOwningClient, "Spam throttle notice (CR-PC-4); empty body.");
 
+            // Combat UI Story 001: action bar layout save, 0xE1A0-0xE1A1 (R-OD priority path, not cap-exempt).
+            AddPriority(SetActionBarLayout.MessageTypeId, nameof(SetActionBarLayout), DesignPillar.Infrastructure,
+                MessageDirection.ClientToServer, "Action bar layout save (quick spec action-bar-layout-save rule 1); full-state replace, no dedup. " +
+                "A lost layout message leaves server and client disagreeing, so R-U is unacceptable. Single-pillar R-OD.");
+            AddPriority(ActionBarLayoutMessage.MessageTypeId, nameof(ActionBarLayoutMessage), DesignPillar.Infrastructure,
+                MessageDirection.ServerToOwningClient, "Authoritative action bar layout push (wire name ActionBarLayout); full-state replace. " +
+                "A lost layout message leaves server and client disagreeing, so R-U is unacceptable.");
+
             // Skill System Story 004: the cast request, U-U (dropped requests are not retransmitted; the client re-submits next beat).
             Add(new MessageRoutingEntry(
                 messageTypeId: SkillCastRequest.MessageTypeId,

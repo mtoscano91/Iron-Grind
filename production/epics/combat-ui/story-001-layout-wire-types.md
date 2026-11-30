@@ -1,7 +1,7 @@
 # Story 001: Action Bar Layout Types, Codec and Message IDs
 
 > **Epic**: Combat UI (Action Bar)
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation (Foundation code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
@@ -28,11 +28,11 @@
 
 ## Acceptance Criteria
 
-- [ ] `ActionSlotKind` (Empty 0, Skill 1, Potion 2), `ActionSlot { Kind, Id }` and `ActionBarLayout` (8 slots + `BarIsExpanded`) value types exist in Foundation; slot 0–3 = S1–S4, 4–7 = S5–S8.
-- [ ] A codec encodes / decodes the 41-byte body (8 × {kind byte, id uint} + flag byte); round trip is exact for every kind and both flag values.
-- [ ] Decode rejects (returns malformed, reads nothing past the buffer) a body whose length ≠ 41.
-- [ ] A structural check reports per slot: `kind` > 2, Empty with id ≠ 0; and flag > 1 — without consulting any registry (registry checks are story 002/003).
-- [ ] `SetActionBarLayout` (C→S, 0xE1A0) and `ActionBarLayout` (S→C owning client, 0xE1A1) have `MessageTypeId` constants and `MessageRoutingRegistry` priority rows tagged `DesignPillar.Infrastructure` (as `SetAutoAttack`); standalone sizes 55 / 51 bytes. Both get MCR-2 rows in `design/gdd/networking-message-criticality.md` (Infrastructure, Guaranteed delivery, R-OD — a lost layout message leaves server and client disagreeing) plus its Downstream row, and the wire-protocol / channel-contract "proposed" notes become "confirmed".
+- [x] `ActionSlotKind` (Empty 0, Skill 1, Potion 2), `ActionSlot { Kind, Id }` and `ActionBarLayout` (8 slots + `BarIsExpanded`) value types exist in Foundation; slot 0–3 = S1–S4, 4–7 = S5–S8.
+- [x] A codec encodes / decodes the 41-byte body (8 × {kind byte, id uint} + flag byte); round trip is exact for every kind and both flag values.
+- [x] Decode rejects (returns malformed, reads nothing past the buffer) a body whose length ≠ 41.
+- [x] A structural check reports per slot: `kind` > 2, Empty with id ≠ 0; and flag > 1 — without consulting any registry (registry checks are story 002/003).
+- [x] `SetActionBarLayout` (C→S, 0xE1A0) and `ActionBarLayout` (S→C owning client, 0xE1A1) have `MessageTypeId` constants and `MessageRoutingRegistry` priority rows tagged `DesignPillar.Infrastructure` (as `SetAutoAttack`); standalone sizes 55 / 51 bytes. Both get MCR-2 rows in `design/gdd/networking-message-criticality.md` (Infrastructure, Guaranteed delivery, R-OD — a lost layout message leaves server and client disagreeing) plus its Downstream row, and the wire-protocol / channel-contract "proposed" notes become "confirmed".
 
 ---
 
@@ -72,7 +72,7 @@ No impact expected — 41-byte body, sent at most once per 300 ms per client (de
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/CombatUI/ActionBarLayout_Wire_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (37/37, 2026-11-30)
 
 ---
 
@@ -80,3 +80,13 @@ No impact expected — 41-byte body, sent at most once per 300 ms per client (de
 
 - Depends on: None
 - Unlocks: Story 002, Story 003, Story 006
+
+---
+
+## Completion Notes
+**Completed**: 2026-11-30
+**Criteria**: 5/5 passing (none deferred)
+**Deviations**: None. Design note: decode is strict on length only (41 bytes); an out-of-range `kind` is kept raw in `ActionSlot.Kind` so `ActionBarStructuralCheck` can report it (`InvalidSlotMask` + `FlagInvalid`) — story 003 blanks the masked slots, story 002 reuses `ActionBarLayoutBodyCodec` for the record column.
+**Test Evidence**: Logic — `tests/EditMode/CombatUI/ActionBarLayout_Wire_tests.cs` (37 cases, all pass). Full EditMode suite: 9546 total, 9417 passed, 0 failed, 129 skipped.
+**Code Review**: Complete — `/code-review` 2026-11-30 CHANGES REQUIRED → fixed (body Write throws on a short destination; `ActionBarStructuralCheck` in its own file; +7 test cases). LP-CODE-REVIEW / QL-TEST-COVERAGE gates skipped (lean).
+**Extra file**: `tests/EditMode/Architecture/AssemblyBoundaryLists.cs` (new public Foundation types registered — expected).
