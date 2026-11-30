@@ -111,8 +111,8 @@ Display order of the bag grid: slot order 0–19, left to right and top to botto
 | C | Description | Item Database `Description` | No (scrolls) | — |
 | C | Primary action | Equip / Unequip / Use. Full card width, 44pt tall | Yes | Confirm Button with Spinner |
 | C | Secondary actions | Text buttons, 44pt targets, only those that apply: ~~Assign to HP slot / Assign to MP slot~~ **Put on bar** *(2026-11-30)*, Merge, Move, Discard | Yes | — |
-| Screen | **Edit bar** button *(added 2026-11-30, `design/ux/action-bar.md` Accessibility — the no-hold path)* | Text button, 44pt; placement on this screen open (action-bar.md OQ-AB-3) | Yes — opens the bar editor | — |
-| Overlay | **Bar editor** *(added 2026-11-30)* | The 8 action bar slots in bar order (S1–S4, S5–S8), each as on the HUD (icon, tier chip, stock badge, lock); "Tap a slot to set it" + Done. Tap a slot → the action bar's icon-grid binding menu for that slot. Opened from "Put on bar": the potion is preselected and the first slot tap places it | Yes | Target-Pick Banner + action bar binding menu |
+| Screen | **Edit bar** button *(added 2026-11-30, `design/ux/action-bar.md` Accessibility — the no-hold path)* | Text button, 112 × 44pt, at the **bottom of the gear column (Zone G)**, under the Necklace slot, bottom edge on the 8pt bottom margin — iPhone SE x 8–120, y 323–367 (gear slots end at y 284). Always visible; left-thumb reach *(placement: user decision 2026-11-30, closes action-bar.md OQ-AB-3)* | Yes — opens the bar editor | — |
+| Overlay | **Bar editor** *(added 2026-11-30)* | *(Layout: user decision 2026-11-30.)* A 60% black scrim over the screen; the 8 action bar slots **exactly where the HUD bar sits**, expanded — S1–S4 at x 375–607, y 315–367 and S5–S8 at y 255–307 on the iPhone SE (no [+], no auto-attack toggle) — each as on the HUD (icon, tier chip, stock badge, lock). Top-left banner "Tap a slot to set it" (with a preselected potion: "Tap a slot for {item name}"), Done (44pt) top-right; the scrim itself does nothing on tap. Tap a slot → the action bar's icon-grid binding menu for that slot. Opened from "Put on bar": the potion is preselected and the first slot tap places it | Yes | Target-Pick Banner + action bar binding menu |
 | Overlay | Discard sheet | Item icon + name; Quantity Selector for stacks (1 to stack size, default 1); "Discard" (destructive) / "Keep" | Yes | Destructive Confirmation Overlay + Quantity Selector |
 | Overlay | Merge confirmation | "Merge 3 × {name} into 1 {result name}?" + "Merge" / "Keep" | Yes | Destructive Confirmation Overlay |
 | Screen | Result messages | Failures and "Inventory full" | No | Toast Notification |
@@ -154,7 +154,7 @@ iPhone SE (667 × 375pt), 56pt bag cells, bag item selected:
 │[Bts][Rng]│                                  │ ⚠ Requires 30 STR   │
 │          │──────────────────────────────────│   (you have 24)     │
 │[Nck]     │ 17 / 20          [Slot order ⇄]  │ [      Equip      ] │
-│          │                                  │  Move   ·  Discard  │
+│[Edit bar]│                                  │  Move   ·  Discard  │
 └──────────┴──────────────────────────────────┴─────────────────────┘
  ▣ = selected (ring + thicker border)   🔒 = locked (mid-enhancement)
  x5 = stack quantity   +2 / +5 = enhancement level
@@ -387,6 +387,7 @@ Each criterion is verifiable by a tester without other documents. "Oldest suppor
 - [ ] **AC-INVS-16 (combat)**: With the screen open while a mob attacks, the HP number and bar in the header update with every hit and the red edge flash plays, at most once per 500 ms.
 - [ ] **AC-INVS-17 (accessibility)**: On iPhone SE at 150% text size, every interactive element is at least 44 × 44pt with at least 8pt to its neighbours (bag cells included), and no text is truncated. Quantity and `+N` badges are at least 14pt. No state on the screen is distinguishable by colour alone (checked in greyscale). With Reduce Motion on, the screen fades in without sliding, the move-mode source slot does not pulse, and nothing scales on press.
 - [ ] **AC-INVS-18 (narrow screens)**: On iPhone SE all three columns are visible at once with 56pt bag cells and no horizontal scrolling; on a screen with a safe width ≥ 704pt the cells are 64pt; on both, the item card is at least 200pt wide.
+- [ ] **AC-INVS-19 (bar editor)** *(added 2026-11-30, closes action-bar.md OQ-AB-3)*: On iPhone SE the "Edit bar" button sits at x 8–120, y 323–367 under the Necklace slot with ≥ 8pt to every other target. Tapping it dims the screen and shows the 8 slots at the HUD bar positions (S1–S4 y 315–367, S5–S8 y 255–307, x 375–607); tapping a slot opens the icon-grid binding menu upward from it; a binding made there shows on the HUD bar when the Inventory closes (AC-AB-14). "Put on bar" on a potion card opens the same editor with the banner "Tap a slot for {item name}"; the first slot tap places it and shows "Put on S{n}."; Done with nothing placed changes nothing. Tapping the scrim does nothing (screenshots).
 
 ---
 
