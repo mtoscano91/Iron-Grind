@@ -8340,3 +8340,9 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Tech debt logged: None
 - Also written: story Complete + Completion Notes; EPIC Status In Progress, row 001, Next Step; index Combat UI 1/9
 - Next recommended: production/epics/combat-ui/story-002-layout-persistence.md (/story-readiness) — server track; story 004 is the independent client track
+
+## Session Extract — /story-readiness 2026-11-30
+- Story: production/epics/combat-ui/story-002-layout-persistence.md — NEEDS WORK → fixed → READY (lean, QL-STORY-READY skipped)
+- Fixes: Estimate 4–6 h; Performance section (one-time load step per login, +41 bytes on the existing UPDATE, no per-tick cost)
+- Advisory, not applied: ADR-014 / ADR-008 not cited; quick spec rule 4 still says 0xE1A0 "proposed"
+- Next: /dev-story production/epics/combat-ui/story-002-layout-persistence.md (needs portable PG 16 for the Database tests)

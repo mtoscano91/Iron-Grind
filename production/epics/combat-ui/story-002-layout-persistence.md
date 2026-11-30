@@ -5,6 +5,7 @@
 > **Layer**: Presentation (ServerLogic code)
 > **Type**: Integration
 > **Manifest Version**: 2026-11-27
+> **Estimate**: 4–6 h (set at `/story-readiness` 2026-11-30: migration + layout store + first-fill / validation step + two save paths + ghost snapshot + DB tests)
 
 ## Context
 
@@ -41,6 +42,12 @@
 - Hold the layout in a small server-side per-character store (e.g. `IActionBarLayoutStore`) owned by Combat UI's server half; Character Persistence reads / writes it like the other owners in CR-CP-10.
 - Tier order (S → M → L) comes from the item's tier in the Item Database; HP / MP from `ConsumableData.EffectType`.
 - Use the story 001 codec for the column bytes.
+
+---
+
+## Performance
+
+No per-tick cost. Load step 5b runs once per login on the tick thread: one 41-byte decode plus at most 8 lookups (class skill list, Item Database), or a first-fill pass over the bag — no allocation beyond the 8-slot layout, no `await`. Saves add one 41-byte nullable column to the existing `UPDATE` (no extra query or round trip); the ghost snapshot grows by 41 bytes per disconnected character.
 
 ---
 
