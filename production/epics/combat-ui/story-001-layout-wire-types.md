@@ -5,6 +5,7 @@
 > **Layer**: Presentation (Foundation code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
+> **Estimate**: 2–3 h (set at `/story-readiness` 2026-11-30)
 
 ## Context
 
@@ -20,7 +21,7 @@
 
 **Control Manifest Rules (this layer)**:
 - Required: codecs in `src/Foundation/Networking/WireProtocol/`, one file per message, `MessageTypeId` constant; routing rows in `MessageRoutingRegistry`
-- Required: R-OD ids in 0xE000–0xEFFF (confirm the proposed 0xE1A0 / 0xE1A1 are free and fit the delivery class at `/story-readiness`)
+- Required: R-OD ids in 0xE000–0xEFFF — **0xE1A0 / 0xE1A1 confirmed free 2026-11-30** (`/story-readiness`: highest id in use 0xE194; R-OD range fits the delivery class)
 - Forbidden: reading beyond the declared or received length while decoding
 
 ---
@@ -31,7 +32,7 @@
 - [ ] A codec encodes / decodes the 41-byte body (8 × {kind byte, id uint} + flag byte); round trip is exact for every kind and both flag values.
 - [ ] Decode rejects (returns malformed, reads nothing past the buffer) a body whose length ≠ 41.
 - [ ] A structural check reports per slot: `kind` > 2, Empty with id ≠ 0; and flag > 1 — without consulting any registry (registry checks are story 002/003).
-- [ ] `SetActionBarLayout` (C→S) and `ActionBarLayout` (S→C) have `MessageTypeId` constants and `MessageRoutingRegistry` rows (R-OD); standalone sizes 55 / 51 bytes.
+- [ ] `SetActionBarLayout` (C→S, 0xE1A0) and `ActionBarLayout` (S→C owning client, 0xE1A1) have `MessageTypeId` constants and `MessageRoutingRegistry` priority rows tagged `DesignPillar.Infrastructure` (as `SetAutoAttack`); standalone sizes 55 / 51 bytes. Both get MCR-2 rows in `design/gdd/networking-message-criticality.md` (Infrastructure, Guaranteed delivery, R-OD — a lost layout message leaves server and client disagreeing) plus its Downstream row, and the wire-protocol / channel-contract "proposed" notes become "confirmed".
 
 ---
 
@@ -40,6 +41,12 @@
 - Follow the `UseItemRequest` / `PartyChatRequest` codec files for layout and naming.
 - The structural check returns which slots fail so the server can blank exactly those (quick spec rule 4); the 41-byte length check is the only whole-message reject.
 - Use the same type for the record column bytes (story 002) — one encoding everywhere.
+
+---
+
+## Performance
+
+No impact expected — 41-byte body, sent at most once per 300 ms per client (debounce) and once per zone entry / correction from the server.
 
 ---
 
@@ -56,7 +63,7 @@
 - **AC-1/2 Round trip**: Given a layout [Skill 7, Potion 1001, Empty 0, Skill 7, Potion 1002, Empty, Empty, Skill 3] + expanded = 1; When encoded then decoded; Then all 8 slots and the flag are equal. Edge: all Empty + 0; id = uint.MaxValue.
 - **AC-3 Length**: Given buffers of 0, 40, 42 bytes; When decoded; Then malformed, no exception.
 - **AC-4 Structure**: Given kind = 3 in slot 2, Empty with id 5 in slot 4, flag = 2; When checked; Then slots 2 and 4 and the flag are reported, the others are not.
-- **AC-5 Registry**: Given `MessageRoutingRegistry`; Then both ids resolve to R-OD with the right direction; no other message uses them.
+- **AC-5 Registry**: Given `MessageRoutingRegistry`; Then both ids resolve to R-OD priority rows with the right direction and `DesignPillar.Infrastructure`; no other message uses them; the existing registry-wide tests (unique ids, range per class) pass.
 
 ---
 
