@@ -1443,3 +1443,73 @@ requirements:
     created: 2026-11-26
     revised: ""
     status: active
+  - id: TR-cui-001
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Action bar: 8 slots, each a skill, one exact potion item or empty, any mix and duplicates; primary row S1-S4 + [+] and expanded row S5-S8 in HUD Zone E, 292dp footprint constant (CR-CUI-1..6, CR-CUI-10; action-bar.md Layout)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-002
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Cooldown arc per slot at 60fps with Time.time interpolation, signed-subtraction and wrap guards, whole-second countdown; 8 concurrent arcs within budget on iPhone SE 3 (F-CUI-1, CR-CUI-19, CR-CUI-20)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-003
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Expand/collapse: slide 8dp + fade 160ms ease-out / 100ms linear, TransitionEndEvent guard, Reduce Motion fade only; expanded flag persisted (CR-CUI-7..9, EC-CUI-5)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-004
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Long-press 500ms (cancel at 8dp move or PointerCancelEvent) opens the icon-grid binding menu: skills, bag potions, Empty slot, Open bag; select then second tap binds; works while dead (CR-CUI-11..14)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-005
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Skill tap: client pre-checks, optimistic cooldown, SkillCastRequest, per-code rejection feedback; cooldown tap ignored with once-per-cooldown local chat line / solo toast; empty-slot toast (CR-CUI-16..18)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-006
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Potion slots: shared per-effect-type cooldown arc, stock badge (bag total, red at 1, 0 keeps binding), out-of-stock and full-HP/MP pre-checks, UseItemRequest with predicted cooldown on every slot of the type, UseItemRejected feedback (CR-CUI-2/4/16, consumable-use-system.md Rules 3/5, action-bar.md States)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-007
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Layout save: character record field ActionBarLayout (41 bytes, NULL = server first-fill at load), load validation, SetActionBarLayout (debounced 300ms, validated, >4/s dropped) and ActionBarLayout push (design/quick-specs/action-bar-layout-save-2026-11-30.md)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-008
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Auto-attack toggle in Zone E right column above [+] (HUD-owned): off / on / combat pulse / prohibited states, SetAutoAttack, filled vs outline icon (CR-CUI-1, action-bar.md E3)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-009
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "No-hold binding path: Inventory 'Edit bar' button and 'Put on bar' open the bar editor (slots at HUD positions) using the same binding menu (action-bar.md Accessibility, inventory-screen.md AC-INVS-19)"
+    created: 2026-11-30
+    revised: ""
+    status: active
+  - id: TR-cui-010
+    system: cui
+    gdd: design/gdd/combat-ui.md
+    requirement: "Client prerequisites (action-bar.md OQ-AB-4): Consumable Use client timers + prediction (epic D1), shared client dead state (OQ-DO-3), client party state (OQ-PP-4), client chat state + local cooldown line (OQ-PCP-1), bag stock from pickups and purchases (TD-118)"
+    created: 2026-11-30
+    revised: ""
+    status: active

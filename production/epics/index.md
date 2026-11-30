@@ -1,6 +1,6 @@
 # Epics Index
 
-Last Updated: 2026-11-26
+Last Updated: 2026-11-30
 Engine: Unity 6.3 LTS (6000.3)
 Control Manifest Version: 2026-11-06
 
@@ -33,6 +33,7 @@ Control Manifest Version: 2026-11-06
 | [NPC Shop](npc-shop/EPIC.md) | Feature | NPC Shop | design/gdd/npc-shop.md | 10 stories (written 2026-11-19), 10 Complete | Complete (2026-11-25) — server only; town hub is a zone data flag (D1); no `PendingSell` (ADR-001 note); shop UI to presentation |
 | [Consumable Use](consumable-use/EPIC.md) | Feature | Consumable Use System | design/gdd/consumable-use-system.md | 7 stories (written 2026-11-26), 7 Complete | Complete (2026-11-26) — server only; hotbar, its save/load and client predict to presentation (D1, D2); dedup cleared on zone entry instead of lastSeenUseItemRequestId (D3) |
 | [Party Chat](party-chat/EPIC.md) | Feature | Party Chat | design/gdd/party-chat.md | 7 stories (written 2026-11-26), 7 Complete | Complete (2026-11-26) — server only; chat panel and client pending/confirmed display to presentation after `/ux-design` (D1); AC-PC-3c end to end waits for TD-119 (D2) |
+| [Combat UI](combat-ui/EPIC.md) | Presentation | Combat UI (action bar) | design/gdd/combat-ui.md (+ design/ux/action-bar.md, quick spec action-bar-layout-save) | Not yet created | Ready (2026-11-30) |
 
 ## Notes
 
@@ -50,4 +51,4 @@ Control Manifest Version: 2026-11-06
 | Foundation | 4 / 4 (all Complete) | — |
 | Core | 14 created (Equipment added 2026-10-07, Character Persistence 2026-10-12, Movement 2026-10-29, Hit Detection 2026-10-30, Auto-Attack Combat 2026-10-30, Skill System 2026-11-02, Navigation / Pathfinding 2026-11-12) | Combat-loop Gameplay epics decided 2026-11-12 (see Navigation EPIC.md Decisions): Enemy AI created 2026-11-13, Mob Spawning 2026-11-16 (Feature rows); Death & Respawn 2026-11-17 |
 | Feature | 3 (Enhancement, created 2026-10-07 ahead of its two gates; Enemy AI 2026-11-13; Mob Spawning 2026-11-16) | Run `/create-epics layer: feature` for the rest after Core is nearly complete |
-| Presentation | 0 | Run `/create-epics layer: presentation` after Feature is nearly complete |
+| Presentation | 1 (Combat UI, 2026-11-30) | HUD, Inventory UI, Enhancement UI and the other presentation systems — `/create-epics layer: presentation` |

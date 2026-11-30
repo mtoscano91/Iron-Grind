@@ -1,7 +1,7 @@
 # ADR-008: Combat UI Framework — Painter2D Arc Renderer + MonoBehaviour Presenter
 
 ## Status
-Accepted (2026-06-27)
+Accepted (2026-06-27); Amendment A1 2026-11-30 (potion slots, expand animation)
 
 ## Date
 2026-06-27
@@ -280,6 +280,15 @@ Greenfield — no existing combat UI implementation. Implementation order:
 - `SkillBarPresenter` unit tests: given mock `SkillCooldownUpdate` sequence, assert exact VisualElement property state after each `Update()` cycle; zero NGO session required
 - All USS files import without error in Unity 6.3 (strict validation)
 - Zero deprecated event API names (`ExecuteDefaultAction`, `PreventDefault`, `ExecuteDefaultActionAtTarget`) in any combat UI C# file — enforced by CI lint rule
+
+## Amendment A1 — Potion Slots and Expand Animation (2026-11-30)
+
+*Trigger: `design/ux/action-bar.md` (Approved 2026-11-30, user decisions) and the same-day amendments of `combat-ui.md` (CR-CUI-2, CR-CUI-8, F-CUI-1 potion line) and `consumable-use-system.md` (Rule 5 `CooldownDurationAtUse`). No decision above is reversed; Decisions 1–3 keep their choices.*
+
+1. **Slot content (extends Decision 2).** `SkillBarState` holds 8 `ActionSlotState` entries (`kind` Skill / Potion / Empty, `id`) instead of skill-only slots. The presenter takes two more inputs, queued like `SkillCooldownUpdate` (main-thread, decoupled from rendering): the Consumable Use client cooldown state (`HPCooldownRemaining` / `MPCooldownRemaining` + `…DurationAtUse`, predicted on tap, cleared on `UseItemRejected`) and potion stock (`UseItemResult.newInventoryQuantity` and the client inventory). A potion tap goes to the Consumable Use client path (`UseItemRequest`), not to `SkillCastRequest`. The presenter raises `ActionSlotStateChanged` per affected slot (action-bar.md Events Fired). It owns no game state: cooldown timers stay in the Consumable Use client code, layout truth stays on the server (`design/quick-specs/action-bar-layout-save-2026-11-30.md`).
+2. **Arc for potion slots (extends Decision 1).** The same Painter2D arc draws potion cooldowns with `fraction = EffectTypeCooldownRemaining / EffectTypeCooldownDurationAtUse` (combat-ui.md F-CUI-1 potion line); every slot of one effect type draws the same fraction in the same frame. The 8-arc performance budget is unchanged (8 slots, any mix).
+3. **Expand / collapse animation (replaces the `height 200ms` references in Context, Decision 2 diagram, GDD Requirements Addressed and Validation Criteria).** USS `transition` on `opacity` and `translate`: expand 160 ms ease-out, collapse 100 ms linear, then `display: None` on `TransitionEndEvent` with the collapse-pending guard kept; Reduce Motion fades only (combat-ui.md CR-CUI-8, amended 2026-11-30). `translate` is a USS style property, so the ADR-005 ban on the `VisualElement.transform` setter is respected. Verification item (2) of Engine Compatibility now reads: USS `transition` on `opacity` / `translate` behaves on iOS Metal.
+4. **Layout messages.** The presenter sends `SetActionBarLayout` (debounced 300 ms) and applies `ActionBarLayout` as a full replace (quick spec rules 4–5); both are R-OD through the existing NGO path (ADR-004) and the inbound table (ADR-014).
 
 ## Related Decisions
 
