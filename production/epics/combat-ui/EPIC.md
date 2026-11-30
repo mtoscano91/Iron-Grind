@@ -6,7 +6,7 @@
 > **Quick spec**: design/quick-specs/action-bar-layout-save-2026-11-30.md (layout save)
 > **Architecture Module**: Presentation → Combat UI (`docs/architecture/architecture.md`)
 > **Status**: Ready
-> **Stories**: Not yet created — run `/create-stories combat-ui`
+> **Stories**: 9 created 2026-11-30 — see Stories
 > **Created**: 2026-11-30 (`/create-epics`, lean review mode — PR-EPIC skipped)
 
 ## Overview
@@ -35,8 +35,8 @@ The Combat UI epic builds the in-combat action bar: 8 slots in HUD Zone E that e
 | TR-cui-006 | Potion slots: shared per-type cooldown, stock badge, potion pre-checks, `UseItemRequest`, rejections | ADR-008 A1 ✅ |
 | TR-cui-007 | Layout save: record field, load validation / first-fill, `SetActionBarLayout` / `ActionBarLayout` | ADR-006, ADR-014, ADR-004 ✅ (message ids proposed 0xE1A0 / 0xE1A1 — confirm at story readiness) |
 | TR-cui-008 | Auto-attack toggle in Zone E above [+] | ADR-005 ✅ |
-| TR-cui-009 | Inventory "Edit bar" / "Put on bar" bar editor | ADR-005 ✅ |
-| TR-cui-010 | Client prerequisites (OQ-AB-4): CUS client timers (D1), dead flag (OQ-DO-3), party state (OQ-PP-4), chat state + local line (OQ-PCP-1), stock from pickups / buys (TD-118) | Per owning system's ADRs (ADR-004 delivery); no new decision |
+| TR-cui-009 | Inventory "Edit bar" / "Put on bar" bar editor | **Moved to the Inventory UI epic** (user decision 2026-11-30 — the Inventory screen is not built) |
+| TR-cui-010 | Client prerequisites (OQ-AB-4): CUS client timers (D1), dead flag (OQ-DO-3), party state (OQ-PP-4), chat state + local line (OQ-PCP-1), stock from pickups / buys (TD-118) | **Split (user decision 2026-11-30):** the Consumable Use D1 timers are story 005 here; the client message mirror (skills, potions, inventory, dead flag, party, chat) and TD-118 go to a separate **Client State Mirror** epic |
 
 ## Sequencing Notes
 
@@ -49,10 +49,28 @@ The Combat UI epic builds the in-combat action bar: 8 slots in HUD Zone E that e
 
 This epic is complete when:
 - All stories are implemented, reviewed, and closed via `/story-done`
-- All acceptance criteria from `design/gdd/combat-ui.md` (AC-CUI-1..22), `design/ux/action-bar.md` (AC-AB-01..17), the layout-save quick spec, and `design/ux/inventory-screen.md` AC-INVS-19 are verified
+- All acceptance criteria from `design/gdd/combat-ui.md` (AC-CUI-1..22), `design/ux/action-bar.md` (AC-AB-01..17) and the layout-save quick spec are verified (AC-INVS-19, the bar editor, moved to the Inventory UI epic; AC-AB-14 is verified there)
 - All Logic and Integration stories have passing test files in `tests/`
 - All Visual/Feel and UI stories have evidence docs with sign-off in `production/qa/evidence/`
 
 ## Next Step
 
 Run `/create-stories combat-ui` to break this epic into implementable stories.
+
+## Stories
+
+*Created 2026-11-30 (`/create-stories`, lean — QL-STORY-READY skipped). Client stories build on Foundation views + the DevHarness (ADR-012 pattern); real server data reaches the bar through the separate Client State Mirror epic.*
+
+| # | Story | Type | Status | ADR |
+|---|-------|------|--------|-----|
+| 001 | [Layout types, codec and message ids](story-001-layout-wire-types.md) | Logic | Ready | ADR-004, ADR-014 |
+| 002 | [Layout persistence — column, load step 5b, save](story-002-layout-persistence.md) | Integration | Ready | ADR-006 |
+| 003 | [Server layout messages — handler and push](story-003-layout-server-messages.md) | Integration | Ready | ADR-014, ADR-004 |
+| 004 | [Action slot state model and client views](story-004-action-slot-state-model.md) | Logic | Ready | ADR-008 A1 |
+| 005 | [Client potion cooldown timers and prediction](story-005-potion-client-cooldowns.md) | Logic | Ready | ADR-008 A1 |
+| 006 | [Tap pipeline and layout send debounce](story-006-tap-pipeline.md) | Logic | Ready | ADR-008 A1 |
+| 007 | [Action bar presenter and layout](story-007-action-bar-presenter.md) | UI | Ready | ADR-008, ADR-005 |
+| 008 | [Long-press and icon-grid binding menu](story-008-binding-menu.md) | UI | Ready | ADR-008, ADR-005 |
+| 009 | [Auto-attack toggle](story-009-auto-attack-toggle.md) | UI | Ready | ADR-005 |
+
+Order: 001 → 002 → 003 (server), 004 → 005 → 006 → 007 → 008 / 009 (client). The two tracks are independent after 001. Story 007's 8-arc perf gate needs a device profile once the iOS build exists.
