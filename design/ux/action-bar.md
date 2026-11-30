@@ -1,6 +1,6 @@
 # UX Spec: Action Bar (skills + potions + auto-attack)
 
-> **Status**: In Review (all sections written 2026-11-30; propagation applied the same day — OQ-AB-1, OQ-AB-8)
+> **Status**: Approved 2026-11-30 (`/ux-review` NEEDS REVISION → 2 blockers + 5 advisories fixed same session; propagation OQ-AB-1 / OQ-AB-8 applied; combat-ui.md and consumable-use-system.md re-approved the same day)
 > **Author**: Manuel Toscano + ux-designer
 > **Last Updated**: 2026-11-30
 > **Journey Phase(s)**: Field grinding (primary), town between runs (no `design/player-journey.md` yet)
@@ -16,7 +16,7 @@ The player arrives wanting to **act on the fight without looking away from it**:
 
 What the bar must do, in priority order:
 1. **Readiness at a glance.** For every slot: ready, cooling down (and for how long), or unusable (locked, out of stock, no target, dead). It answers this without the player reading any text.
-2. **One tap = one action.** A tap on a ready slot acts at once. A blocked tap shakes the slot and says why, so a tap never fails silently (combat-ui.md CR-CUI-16, consumable-use-system.md Rule 3 Step 1).
+2. **One tap = one action.** A tap on a ready slot acts at once. A blocked tap always says why — a shake, a toast, or the once-per-cooldown chat line (States → Blocked taps) — so a tap never fails silently (combat-ui.md CR-CUI-16, consumable-use-system.md Rule 3 Step 1).
 3. **The plan is the player's.** Long-press any slot to bind a skill, a potion or nothing, at any time, mid-fight included. A potion that runs out keeps its slot and comes back when restocked (consumable-use-system.md Rule 2.6).
 4. **Stock is part of the read.** A potion slot shows how many are left, so the player sees "2 Large left" before the pull, not after.
 
@@ -31,7 +31,7 @@ The bar is not a screen the player goes to: it is part of the HUD and always the
 | # | Situation | What the player was just doing | State | What the bar must do |
 |---|---|---|---|---|
 | 1 | First zone entry, new character | Finished registration and class choice | Curious, learning | Arrive pre-filled: the first unlocked skills in unlock order (combat-ui.md CR-CUI-15), then the bag's potions in the next empty slots (**First-fill rule** below), so the first fight works with no setup |
-| 2 | Grinding a pull | Joystick with the left thumb, taps with the right | **Time-pressured, eyes on the fight** | Readiness in peripheral vision; a tap acts at once; blocked taps shake and say why |
+| 2 | Grinding a pull | Joystick with the left thumb, taps with the right | **Time-pressured, eyes on the fight** | Readiness in peripheral vision; a tap acts at once; blocked taps say why (Blocked taps) |
 | 3 | HP dropping mid-pull | Watching the HP bar | Stressed | The potion slot is where the thumb expects it; cooldown and stock readable at a glance |
 | 4 | Between pulls | Walking to the next pack | Relaxed | Re-plan: long-press to swap a tier or a skill without opening a menu |
 | 5 | In town before a run | Just bought potions at the shop | Planning | Bind the session's tiers; restocked potion slots light up with no rebinding |
@@ -72,7 +72,7 @@ Not a screen. It lives at **HUD → Zone E** (bottom-right, right thumb) and is 
 4. **Potion stock.** A count badge, red at 1, "0" at none (consumable-use-system.md Visual/Audio), so out of stock never looks like cooling down.
 5. **Auto-attack on or off**, plus its combat pulse — a bar-level state, not a slot.
 6. **Expanded or collapsed** ([+] / [−]).
-7. **Why a tap failed** — only when it happens: a shake plus a short toast.
+7. **Why a tap failed** — only when it happens: a shake and / or a short toast, or for a cooldown the once-per-cooldown chat line (States → Blocked taps).
 
 ### Layout Zones
 
@@ -96,7 +96,7 @@ All positions are inside the Safe Area Container. Examples use the iPhone SE (66
 | E1 | **Expand toggle** | + / − | Tap | Expand/Collapse |
 | E3 | **Auto-attack toggle** | Sword icon (32 dp visual, 44 dp target). OFF: dark panel, no glow. ON (idle / out of range): Gold `#D4AF37` 1 dp border. ON + combat: pulse 1.0 → 1.05 → 1.0 on each beat. ON + prohibited: Ash Mid `#4A4E57` border (auto-attack-combat.md Auto-Attack Toggle Button) | Tap | Touch Toggle |
 | Overlay | **Binding menu** *(user decision 2026-11-30: icon grid)* | Title "Set S{n}" + caption line (the touched icon's name; skills add "Lv {X}" when locked and "On S{m}" when already bound elsewhere; potions add "×{count}"). Grid of 52 dp cells, 6 columns, 8 dp gaps: **Skills** (all 10 class skills, unlock order; locked ones dimmed with a lock but bindable, CR-CUI-14) in 2 rows; **Potions** header, then 1 row: every potion item in the bag, HP then MP, S → M → L, each with its tier chip and count, plus the slot's own potion if it is at 0. Bottom row: **[Empty slot]** and **[Open bag]** text buttons (44 dp). Size ≈ 376 × 308 dp | First tap on an icon selects it and shows its caption; a second tap on the same icon binds it and closes the menu. Tap outside (transparent blocker) closes without change | Long-Press Context Menu — **pattern update: grid variant** |
-| Over the bar | **Fail toast** | "On cooldown" · "Already at full HP" / "Already at full MP" · "No potions left" · "No target" · "Unlocks at Level {X}" · server reasons (States) | No | Toast Notification + Shake Feedback |
+| Over the bar | **Fail toast** | Exactly the strings of States → Blocked taps and Server rejections: "Hold to set this slot." · "Unlocks at Level {X}." · "Select a target" · "No potions left." · "Already at full HP." / "Already at full MP." · "You have no MP to restore." · "Something went wrong. Try again." · solo only: "{name} is on cooldown." (once per cooldown). Skill server rejections: combat-ui.md CR-CUI-18 strings *(corrected 2026-11-30, ux-review)* | No | Toast Notification + Shake Feedback |
 
 **One long-press threshold** for every slot: 500 ms (combat-ui.md CR-CUI-11). Replaces the 400 ms of consumable-use-system.md UI Requirements, whose own note recommended 500–600 ms.
 
@@ -173,7 +173,7 @@ Restock (pickup, purchase, bag move) brings an Out of stock slot back to Ready, 
 | Collapsed / Expanded | [+] / [−] | E2 shown or hidden; persisted (CR-CUI-9) |
 | Cold start | Zone entry | Skills show Ready until `SkillCooldownSnapshot` arrives (CR-CUI-20); potion cooldowns are 0 (Rule 5.13) |
 | First zone entry, no saved layout | New character | First-fill rule (Player Context on Arrival) |
-| Town | Town hub | Same bar; skill taps answer "Select a target"; NPC button left-aligned above the bar |
+| Town | Town hub | Same bar, same pre-checks as the field (CR-CUI-16): a skill that needs a target answers "Select a target" (no hostiles in town); a skill that targets yourself is sent and the server's normal validation decides — the bar adds no town-only rule *(clarified 2026-11-30, ux-review)*. NPC button left-aligned above the bar |
 | Dead | `DeathStateEntered` | Disabled (above). **Long-press binding still works** *(user decision 2026-11-30)*: planning while waiting is harmless |
 | Binding menu open | Long-press | Menu over the HUD; the world keeps running; slots under the menu keep updating |
 | Binding menu, no potions in bag | — | The Potions row reads "No potions in your bag."; [Open bag] stays |
@@ -263,8 +263,8 @@ Art bible 7.4 ("fast in, faster out"). Durations are UI tuning values, not gamep
 | What | Animation | Reduce Motion |
 |---|---|---|
 | Bar enters (zone entry, modal closes) | None — part of the HUD, appears with it | — |
-| Expand (S5–S8 + backing) | Slide up 8 dp + fade, 160 ms ease-out (CR-CUI-7) | Fade 120 ms |
-| Collapse | Fade + slide down, 100 ms linear | Fade 100 ms |
+| Expand (S5–S8 + backing) | Slide up 8 dp + fade, 160 ms ease-out (CR-CUI-7 / CR-CUI-8 — the GDD's 200 ms height transition was replaced by this, user decision 2026-11-30) | Fade 120 ms |
+| Collapse | Fade + slide down, 100 ms linear (CR-CUI-8) | Fade 100 ms |
 | Slot press | Scale 0.95 → 1.0, 80 ms | None |
 | Cooldown | Radial arc clockwise from 12 o'clock; whole seconds tick down once a second | Arc stays (information, not motion) |
 | Cooldown ends (→ Ready) | Brightness 50% → 100% + one white rim flash, 120 ms | Brightness only |
@@ -346,7 +346,7 @@ Tier: **Standard** (`design/accessibility-requirements.md`, committed).
 
 Server answers are injected through the test harness where noted. "SE" = iPhone SE 3rd gen (667 × 375).
 
-- [ ] **AC-AB-01 (layout)**: SE: S1–S4 at x 375–607, y 315–367; [+] at x 615–659; auto-attack toggle at x 615–659, y 263–307; S5–S8 at y 255–307. The toggle is in the same place collapsed and expanded. In a party of 4, the 3 other-member frames end above y 263 and no frame overlaps the toggle (screenshot).
+- [ ] **AC-AB-01 (layout)**: SE: S1–S4 at x 375–607, y 315–367; [+] at x 615–659; auto-attack toggle at x 615–659, y 263–307; S5–S8 at y 255–307. The toggle is in the same place collapsed and expanded. In a party of 4, the 3 other-member frames end above y 263 and no frame overlaps the toggle (screenshot). **Notched device** *(added 2026-11-30, ux-review)*: on an iPhone 14 Pro in landscape (both orientations), every bar element, the toggle and an open binding menu sit inside `Screen.safeArea` with the same 8 dp margins; nothing is under the Dynamic Island side or the home indicator (screenshots, collapsed and expanded).
 - [ ] **AC-AB-02 (tap response)**: a tap on a ready skill or potion sends its request in the **same frame** as the touch-up; the predicted arc shows on the next rendered frame. With all 8 slots cooling down, the HUD holds 60 fps on the SE (profiler capture).
 - [ ] **AC-AB-03 (shared potion cooldown)**: with HP Small on S3 and HP Medium on S6, using S3 starts the same arc and seconds on S3 and S6 in the same frame; an MP slot is unaffected. An injected `UseItemRejected` clears both arcs in the same frame.
 - [ ] **AC-AB-04 (stock)**: the badge shows the bag total for that item. `UseItemResult.newInventoryQuantity = 1` turns it red with "1". At 0 the slot shows "0" at 30%, keeps its binding, and does not flash when its cooldown ends. A restock of that item makes the slot Ready (or On cooldown) with no rebinding.
@@ -370,11 +370,11 @@ Server answers are injected through the test harness where noted. "SE" = iPhone 
 
 | ID | Question | Owner | Blocks implementation? |
 |---|---|---|---|
-| **OQ-AB-1** | **GDD propagation** of this spec's decisions: `combat-ui.md` CR-CUI-1 (toggle "Zone D"), 2, 4, 11, 12, 15, 16 checks 1 + 4, 18 code 3, OQ-CUI-1 closed; `consumable-use-system.md` Rules 1–2 (2-slot bar → bar slots), UI Requirements, `HotbarStateChangedEvent` → `ActionSlotStateChanged`, AC-CUS-01–05 / 24 / 28–31, slot-count knob; `auto-attack-combat.md` (toggle placement, haptic); `design/gdd/hud.md` CR-HUD-9 (frames = other members); `design/registry/entities.yaml` `SkillBarLayout` | game-designer + this session | Yes — applied at the end of the authoring session |
-| **OQ-AB-2** | Layout save: client → server layout message, save field and load validation (consumable-use-system.md EC-10 extended to skills). `/quick-design` | network-programmer | **Yes** (AC-AB-17) |
+| **OQ-AB-1** | **GDD propagation** of this spec's decisions: `combat-ui.md` CR-CUI-1 (toggle "Zone D"), 2, 4, 11, 12, 15, 16 checks 1 + 4, 18 code 3, OQ-CUI-1 closed; `consumable-use-system.md` Rules 1–2 (2-slot bar → bar slots), UI Requirements, `HotbarStateChangedEvent` → `ActionSlotStateChanged`, AC-CUS-01–05 / 24 / 28–31, slot-count knob; `auto-attack-combat.md` (toggle placement, haptic); `design/gdd/hud.md` CR-HUD-9 (frames = other members); `design/registry/entities.yaml` `SkillBarLayout` | game-designer + this session | **RESOLVED 2026-11-30** — applied; both GDDs re-reviewed (lean) and Approved the same day |
+| **OQ-AB-2** | Layout save: client → server layout message, save field and load validation (consumable-use-system.md EC-10 + combat-ui.md EC-CUI-2). Also decide what the bar does if a save is rejected or lost (keep the local layout? retry? tell the player?). `/quick-design` | network-programmer | **Yes** (AC-AB-17) |
 | **OQ-AB-3** | Inventory screen: "Edit bar" button placement, the bar editor, "Put on bar" replacing "Assign to HP / MP slot" (`design/ux/inventory-screen.md`) | ux-designer | Yes, for the no-hold path |
 | **OQ-AB-4** | Client gates not built: potion timers + prediction (Consumable Use epic D1), dead flag (OQ-DO-3), party state (OQ-PP-4), chat state + the new "cooldown" local line (OQ-PCP-1), stock from pickups and buys (TD-118) | lead-programmer | Yes |
 | **OQ-AB-5** | Icons: HP vs MP potion shapes, filled / outline sword, empty-slot outline | art-director | No (placeholders) |
 | **OQ-AB-6** | Audio: tier use sounds (HP physical, MP arcane), rejection sound (consumable-use-system.md Visual/Audio) | audio-director | No |
 | **OQ-AB-7** | No Settings screen exists yet for Reduce Motion and the colourblind modes (affects every spec) | ux-designer | No for this spec |
-| **OQ-AB-8** | UX specs to update: `hud.md` (Zone E, toggle, NPC button left-aligned, party frames, OQ-UX-HUD-3), `death-overlay.md` ("potion bar"), `party-chat-panel.md` (cooldown local line), `interaction-patterns.md` (Action Slot, grid menu variant) | this session | Applied at the end of the authoring session |
+| **OQ-AB-8** | UX specs to update: `hud.md` (Zone E, toggle, NPC button left-aligned, party frames, OQ-UX-HUD-3), `death-overlay.md` ("potion bar"), `party-chat-panel.md` (cooldown local line), `interaction-patterns.md` (Action Slot, grid menu variant) | this session | **RESOLVED 2026-11-30** — applied; Shake Feedback pattern duration aligned by the ux-review |

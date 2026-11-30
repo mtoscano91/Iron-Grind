@@ -56,7 +56,7 @@ and update this document simultaneously with any implementation change.
 |---|---|---|---|---|
 | Resource Bar | Data Display | Linear fill bar for HP, MP, XP, or charge — with numeric value and threshold states; compact variant (4pt) for menu headers | HUD, Inventory (compact) | Draft |
 | Touch Toggle | Input | Binary on/off button that retains state between sessions | HUD (auto-attack, auto-run), Inventory (sort) | Draft |
-| Expand/Collapse | Input | Single-tap toggle that reveals or hides a secondary content region with an animated height transition | HUD, Combat UI (skill bar) | Draft |
+| Expand/Collapse | Input | Single-tap toggle that reveals or hides a secondary content region with an animated slide + fade | HUD, Combat UI (skill bar) | Draft |
 | Skill Slot → **Action Slot** | Combat UI | Tap-to-activate slot holding a skill, a potion item or nothing, with cooldown arc overlay, potion tier chip + stock badge, and long-press binding | Combat UI / Action Bar | Draft |
 | Cooldown Arc | Combat UI | Radial arc + countdown number that depletes over a skill's cooldown duration | Combat UI | Draft |
 | Long-Press Context Menu | Gesture | Hold ≥ 500ms to open a bottom-anchored option sheet; drag cancels; icon-grid variant anchored to the pressed slot | Combat UI / Action Bar (slot binding), Inventory (bar editor) | Draft |
@@ -186,12 +186,15 @@ buying an item). Those use Confirm Button or Skill Slot.
 **Status**: Draft
 
 **Description**: A single-tap toggle that reveals or hides a secondary content region
-using an animated height transition. The primary content region does not move. The
+using an animated slide + fade (amended 2026-11-30; was a height transition). The primary content region does not move. The
 toggle button icon updates to reflect the current state (+/−).
 
 **Specification**:
-- On tap: the secondary region transitions from `height: 0` to its full height (or
-  vice versa) using USS `transition: height 200ms ease-in-out`
+- On tap: ~~the secondary region transitions from `height: 0` to its full height (or
+  vice versa) using USS `transition: height 200ms ease-in-out`~~ *(amended 2026-11-30,
+  `combat-ui.md` CR-CUI-8 / `design/ux/action-bar.md`)* the secondary region slides
+  up 8dp and fades in (`opacity` + `translate`, 160ms ease-out); collapse fades and
+  slides down (100ms linear), then `display: None`. Reduce Motion: fade only
 - The primary region is anchored — it must not shift on expand or collapse
 - Toggle icon: `+` when collapsed (secondary hidden), `−` when expanded (secondary
   visible)
@@ -361,8 +364,8 @@ an action was attempted but rejected. Does not open any menu or require player i
 Communicates "this didn't work" without interrupting flow.
 
 **Specification**:
-- **Duration**: 300ms total, 3 oscillation cycles (50ms left, 50ms right, 50ms left, 50ms right, return)
-- **Amplitude**: 6dp horizontal displacement
+- **Duration**: ~~300ms total~~ 180ms total, 3 oscillation cycles *(amended 2026-11-30, `design/ux/action-bar.md` ux-review — matches combat-ui.md Visual)*
+- **Amplitude**: ~~6dp~~ ±4dp horizontal displacement
 - **Trigger**: immediately on tap-down rejection (no network round-trip needed — client pre-check)
 - **Concurrent shakes**: only the tapped element shakes; other elements are unaffected
 - **Easing**: ease-in-out for natural feel

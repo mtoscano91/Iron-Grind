@@ -39,7 +39,7 @@ Accepted (2026-06-27)
 - `PickingMode.Ignore` must be set explicitly on every non-interactive leaf element (ADR-005 forbidden pattern)
 - USS event handling must use Unity 6.0 names: `HandleEventTrickleDown`, `HandleEventBubbleUp`, `StopPropagation()` — NOT deprecated `ExecuteDefaultAction`, `ExecuteDefaultActionAtTarget`, `PreventDefault()`
 - USS strict validation: invalid USS syntax blocks file import in Unity 6.3 — all USS must be valid before commit
-- Expand/collapse animation is GDD-locked: 200ms USS `transition` on `height` (CR-CUI-8) — not a new ADR decision
+- Expand/collapse animation is GDD-locked: 200ms USS `transition` on `height` (CR-CUI-8) — not a new ADR decision *(Amended 2026-11-30: CR-CUI-8 now animates `opacity` + `translate` — 160ms expand ease-out, 100ms collapse; see combat-ui.md. Still GDD-locked, no new ADR decision; the `height 200ms` mentions below are superseded.)*
 
 ### Requirements
 - Render up to 8 concurrent radial cooldown arcs at 60fps; per-frame interpolation on `Time.time` (CR-CUI-19)

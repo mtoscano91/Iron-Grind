@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean re-review 2026-11-30 — NEEDS REVISION, 4 blockers fixed same session, accepted by user) — amended 2026-11-30 by `design/ux/action-bar.md` (CR-CUI-1/2/4/11/12/15/16/18)
 > **Author**: Manuel Toscano + Claude Code (game-designer, systems-designer)
-> **Last Updated**: 2026-11-30 (lean re-review fixes: Overview, CR-CUI-1/10/16 potion rows, slot states, F-CUI-1 potion line + wrap guard, EC-CUI-1/2/8, Visual/Audio, AC-CUI-3/4/10/21/22, Character Persistence row); 2026-11-30 (`design/ux/action-bar.md`, user decisions: potions bind to bar slots, Knight Online style — CR-CUI-1, 2, 4, 11, 12, 15, 16, 18 amended; Interactions / Dependencies rows; OQ-CUI-1, OQ-CUI-4 closed; OQ-CUI-5 superseded; OQ-CUI-7 note); 2026-11-27 (CR-CUI-21 note from `design/ux/party-chat-panel.md` OQ-PCP-10); 2026-06-20
+> **Last Updated**: 2026-11-30 (action-bar.md ux-review, user decision: CR-CUI-8 expand/collapse = slide + fade 160 / 100 ms, new knob `CollapseAnimationDurationMs`, AC-CUI-2, EC-CUI-5); 2026-11-30 (lean re-review fixes: Overview, CR-CUI-1/10/16 potion rows, slot states, F-CUI-1 potion line + wrap guard, EC-CUI-1/2/8, Visual/Audio, AC-CUI-3/4/10/21/22, Character Persistence row); 2026-11-30 (`design/ux/action-bar.md`, user decisions: potions bind to bar slots, Knight Online style — CR-CUI-1, 2, 4, 11, 12, 15, 16, 18 amended; Interactions / Dependencies rows; OQ-CUI-1, OQ-CUI-4 closed; OQ-CUI-5 superseded; OQ-CUI-7 note); 2026-11-27 (CR-CUI-21 note from `design/ux/party-chat-panel.md` OQ-PCP-10); 2026-06-20
 > **Implements Pillar**: Rhythm Mastery (primary), Earned Power (secondary)
 
 ## Overview
@@ -47,7 +47,7 @@ This is not a flashy system. It is a precise one.
 
 **CR-CUI-7 — Toggle Gesture.** Tapping [+] expands the bar; tapping [-] collapses it. No swipe gesture is defined at MVP.
 
-**CR-CUI-8 — Animation.** Expand/collapse uses a 200ms `height` transition (USS `transition` property). On expand: set `display: Flex` → next scheduled callback sets `height: 52dp`. On collapse: animate `height: 0dp` → on `TransitionEndEvent` set `display: None`. Parent container must have `overflow: hidden`. Guard against `TransitionEndEvent` not firing (panel backgrounded or element destroyed mid-transition) by storing collapse-pending state explicitly.
+**CR-CUI-8 — Animation.** ~~Expand/collapse uses a 200ms `height` transition (USS `transition` property). On expand: set `display: Flex` → next scheduled callback sets `height: 52dp`. On collapse: animate `height: 0dp` → on `TransitionEndEvent` set `display: None`. Parent container must have `overflow: hidden`.~~ *(Amended 2026-11-30, user decision at the `design/ux/action-bar.md` ux-review — art bible 7.4 "fast in, faster out":)* expand/collapse animates `opacity` and `translate` (USS `transition` property; no `height` animation, so no `overflow: hidden` needed). On expand: set `display: Flex` with `opacity: 0`, `translate: 0 8dp` → next scheduled callback sets `opacity: 1`, `translate: 0 0` over `ExpandAnimationDurationMs` (160ms, ease-out). On collapse: animate to `opacity: 0`, `translate: 0 8dp` over `CollapseAnimationDurationMs` (100ms, linear) → on `TransitionEndEvent` set `display: None`. Reduce Motion: fade only (120ms in / 100ms out). The primary row never moves. Guard against `TransitionEndEvent` not firing (panel backgrounded or element destroyed mid-transition) by storing collapse-pending state explicitly.
 
 **CR-CUI-9 — State Persistence.** Bar expanded/collapsed state is persisted server-side as part of the `SkillBarLayout` record. The record includes a 1-bit `barIsExpanded` flag alongside the 8 skill bindings. On zone entry, the bar restores to its last persisted state. A character with no saved layout defaults to Collapsed on first zone entry. The flag is written on any expand/collapse gesture, subject to the same save path as binding changes (CR-CUI-15).
 
@@ -278,7 +278,7 @@ All 8 slots drive from the same `SkillInstance`. One tap casts the skill; all 8 
 All unlocked slots display as Ready until the snapshot arrives. Slots self-correct on the first rejected cast: the `OnCooldown` rejection handler (CR-CUI-18) restores cooldown state from the accompanying `SkillCooldownUpdate` (guaranteed by CR-SK-12). If no `SkillCooldownSnapshot` arrives within 5 seconds of zone entry, the client re-requests it via the Zone Session interface. If the second request also produces no snapshot within a further 5 seconds, the client accepts the all-Ready state permanently for this zone session and logs a warning. Self-correction via rejected casts remains active for the rest of the session. No slot transitions to `OnCooldown` unless a `SkillCooldownUpdate` or `SkillCooldownSnapshot` with `cooldownExpiryTick > clientCurrentTick` has been received.
 
 **EC-CUI-5 — Expand Animation Interrupted.**
-If the panel is backgrounded or destroyed mid-transition, `TransitionEndEvent` does not fire. The row remains at `height: 0` with `display: Flex` instead of `display: None` — no visible impact but a stale display state. On next zone entry, bar state loads from the persisted `SkillBarLayout` (`barIsExpanded` flag), which triggers a clean state restore and resolves the stale display.
+If the panel is backgrounded or destroyed mid-transition, `TransitionEndEvent` does not fire. The row remains at `opacity: 0` (amended 2026-11-30; was `height: 0`) with `display: Flex` instead of `display: None` — no visible impact but a stale display state. On next zone entry, bar state loads from the persisted `SkillBarLayout` (`barIsExpanded` flag), which triggers a clean state restore and resolves the stale display.
 
 **EC-CUI-6 — Context Menu Open During Zone Transition.**
 `OnZoneExit()` must call `DismissContextMenu()` to dismiss any open binding menu and its fullscreen blocker before zone unload. A persisted blocker element intercepts all touches in the new zone.
@@ -330,7 +330,8 @@ All values stored in `assets/data/CombatUIConfig.asset` (ScriptableObject). None
 |---|---|---|---|
 | `LongPressDurationMs` | 500 | [300, 1000] | Hold time before binding menu opens. Lower = more accidental activations during combat; higher = slower deliberate binding. |
 | `LongPressCancelDistanceDp` | 8 | [4, 20] | Finger movement that cancels long-press. Lower = more accidental cancels; higher = tolerates hand drift. |
-| `ExpandAnimationDurationMs` | 200 | [100, 400] | Speed of expand/collapse height transition. Shorter feels snappier; longer helps players track the state change. |
+| `ExpandAnimationDurationMs` | ~~200~~ 160 | [100, 400] | Speed of the expand slide + fade (CR-CUI-8, amended 2026-11-30). Shorter feels snappier; longer helps players track the state change. |
+| `CollapseAnimationDurationMs` | 100 | [60, 200] | Speed of the collapse fade + slide (added 2026-11-30). Keep at or below the expand duration ("faster out"). |
 | `ExpandedRowBackgroundOpacity` | 0.5 | [0.0, 0.85] | Opacity of the expanded row's dark background. Lower = party frames bleed through; higher = obscures party information. |
 | `CooldownOverlayOpacity` | 0.7 | [0.4, 0.9] | Opacity of the radial cooldown arc. Lower = harder to read; higher = may obscure the skill icon. |
 | `RejectionToastDurationMs` | 2000 | [1000, 3000] | Visibility duration for rejection toast messages (no target, out of range, server error). |
@@ -392,8 +393,8 @@ QA: Launch a zone with any character. The primary row (4 skill slots + [+] toggl
 Pass: all elements present at correct dimensions. Fail: any slot missing, overlapping, or outside Zone E boundary.
 
 **AC-CUI-2 — Expand/Collapse.**
-QA: Tap [+]. The expanded row (S5–S8) appears above the primary row within 200ms with an animation (CR-CUI-8: 200ms `height` transition). Primary row does not move. [+] becomes [-]. Tap [-]: expanded row disappears within 200ms.
-Pass: both transitions animate within 200ms; primary row stationary; toggle icon updates. Fail: snap without animation; transition exceeds 200ms; primary row shifts; icon unchanged.
+QA: Tap [+]. The expanded row (S5–S8) slides up 8dp and fades in above the primary row within 160ms (CR-CUI-8, amended 2026-11-30). Primary row does not move. [+] becomes [-]. Tap [-]: expanded row fades out within 100ms. With Reduce Motion on: fade only, no slide.
+Pass: both transitions animate within those times; primary row stationary; toggle icon updates. Fail: snap without animation; expand exceeds 160ms or collapse exceeds 100ms; primary row shifts; icon unchanged; slide still plays under Reduce Motion.
 
 **AC-CUI-3 — Auto-Assignment on Fresh Character.**
 QA: Create a new L1 character. Enter a zone for the first time.
