@@ -1,15 +1,15 @@
 # Combat UI
 
-> **Status**: In Review — amended 2026-11-30 by `design/ux/action-bar.md` (CR-CUI-1/2/4/11/12/15/16/18), lean re-review pending (systems-index had it Approved, lean re-review 2026-06-20)
+> **Status**: Approved (lean re-review 2026-11-30 — NEEDS REVISION, 4 blockers fixed same session, accepted by user) — amended 2026-11-30 by `design/ux/action-bar.md` (CR-CUI-1/2/4/11/12/15/16/18)
 > **Author**: Manuel Toscano + Claude Code (game-designer, systems-designer)
-> **Last Updated**: 2026-11-30 (`design/ux/action-bar.md`, user decisions: potions bind to bar slots, Knight Online style — CR-CUI-1, 2, 4, 11, 12, 15, 16, 18 amended; Interactions / Dependencies rows; OQ-CUI-1, OQ-CUI-4 closed; OQ-CUI-5 superseded; OQ-CUI-7 note); 2026-11-27 (CR-CUI-21 note from `design/ux/party-chat-panel.md` OQ-PCP-10); 2026-06-20
+> **Last Updated**: 2026-11-30 (lean re-review fixes: Overview, CR-CUI-1/10/16 potion rows, slot states, F-CUI-1 potion line + wrap guard, EC-CUI-1/2/8, Visual/Audio, AC-CUI-3/4/10/21/22, Character Persistence row); 2026-11-30 (`design/ux/action-bar.md`, user decisions: potions bind to bar slots, Knight Online style — CR-CUI-1, 2, 4, 11, 12, 15, 16, 18 amended; Interactions / Dependencies rows; OQ-CUI-1, OQ-CUI-4 closed; OQ-CUI-5 superseded; OQ-CUI-7 note); 2026-11-27 (CR-CUI-21 note from `design/ux/party-chat-panel.md` OQ-PCP-10); 2026-06-20
 > **Implements Pillar**: Rhythm Mastery (primary), Earned Power (secondary)
 
 ## Overview
 
 The Combat UI is the player's primary interaction surface during combat: the skill button bar, its associated cooldown feedback, and the consumable binding system. It occupies Zone E (bottom-right) of the HUD, as defined in `design/ux/hud.md`, and is implemented using UI Toolkit (UIDocument/VisualElement/UXML/USS) per ADR-005.
 
-At runtime the Combat UI reads `SkillInstance` state from the Skill System — `Locked`, `Ready`, or `OnCooldown` — and presents up to 10 class skills across a paged or toggleable bar. Skill slots can also be bound to consumable items (potions), giving players fast access to consumables without leaving the skill input area. When a player taps a button, the Combat UI submits a `SkillCastRequest` to the Skill System and renders rejection feedback (mana, cooldown, range, lock) when the cast fails validation. Cooldown state is driven by server-authoritative `SkillCooldownUpdate` messages, with a client-side `SkillCooldownSnapshot` restoring display state on zone join or reconnect.
+At runtime the Combat UI reads `SkillInstance` state from the Skill System — `Locked`, `Ready`, or `OnCooldown` — and presents an 8-slot bar (4 always visible, 4 more behind the [+] toggle). Each slot holds one of the class's 10 skills, one exact potion item, or nothing, in any mix, giving players fast access to potions without leaving the skill input area. When a player taps a skill slot, the Combat UI submits a `SkillCastRequest` to the Skill System; a potion slot submits a `UseItemRequest` under the Consumable Use System's rules. It renders rejection feedback (mana, cooldown, range, lock, stock) when the request fails validation. Cooldown state is driven by server-authoritative `SkillCooldownUpdate` messages, with a client-side `SkillCooldownSnapshot` restoring display state on zone join or reconnect.
 
 The bar is designed for one-handed right-thumb reach in landscape hold: buttons are touch-sized, the paging control is within the right-thumb zone, and the visible slot count balances information density against reachability. The system's feel is central to Rhythm Mastery — a player who can read cooldown state at a glance and land a skill between auto-attack beats is doing exactly what this UI is designed to enable.
 
@@ -29,7 +29,7 @@ This is not a flashy system. It is a precise one.
 
 **§ Bar Structure**
 
-**CR-CUI-1 — Zone and Ownership.** The Combat UI occupies Zone E (bottom-right) of the HUD as defined in `design/ux/hud.md`. Zone E's left boundary is the right safe area edge minus 292dp; its bottom boundary is the bottom safe area edge plus 8dp. The auto-attack toggle is NOT owned by Combat UI — it is owned by the HUD ~~and placed in Zone D~~. *(Amended 2026-11-30, `design/ux/action-bar.md` Layout Zones: the toggle sits in Zone E's right column, directly above the [+] toggle — on the iPhone SE x 615–659, y 263–307 — level with the expanded row, and never moves. It is outside the 292dp footprint, which is unchanged.)*
+**CR-CUI-1 — Zone and Ownership.** The Combat UI occupies Zone E (bottom-right) of the HUD as defined in `design/ux/hud.md`. Zone E's left boundary is the right safe area edge minus 292dp; its bottom boundary is the bottom safe area edge plus 8dp. The auto-attack toggle is NOT owned by Combat UI — it is owned by the HUD ~~and placed in Zone D~~. *(Amended 2026-11-30, `design/ux/action-bar.md` Layout Zones: the toggle sits in Zone E's right column, directly above the [+] toggle — on the iPhone SE x 615–659, y 263–307 — level with the expanded row, and never moves. It sits in the [+] column, so it does not widen the 292dp footprint, which is unchanged.)*
 
 **CR-CUI-2 — Slot Type.** *(Amended 2026-11-30, user decision, `design/ux/action-bar.md`: potions bind to bar slots, Knight Online style; the separate Consumable Use potbar is removed.)* Each of the 8 slots holds exactly one of: a class skill (`SkillID`), one exact potion item (`ItemID` of an item with non-null `ConsumableData`, e.g. HP Potion (Medium)), or nothing — in any mix. A potion slot follows the Consumable Use System's rules (consumable-use-system.md Rules 1–5): a tap sends `UseItemRequest`, every slot holding a potion of one effect type shares that type's cooldown, a potion at 0 stock keeps its slot. Slot visuals and states for both kinds: `design/ux/action-bar.md` States & Variants.
 
@@ -51,7 +51,7 @@ This is not a flashy system. It is a precise one.
 
 **CR-CUI-9 — State Persistence.** Bar expanded/collapsed state is persisted server-side as part of the `SkillBarLayout` record. The record includes a 1-bit `barIsExpanded` flag alongside the 8 skill bindings. On zone entry, the bar restores to its last persisted state. A character with no saved layout defaults to Collapsed on first zone entry. The flag is written on any expand/collapse gesture, subject to the same save path as binding changes (CR-CUI-15).
 
-**CR-CUI-10 — Casting from Expanded Row.** Skills in S5–S8 can only be cast while the expanded row is visible. The bar does NOT auto-collapse after a cast from the expanded row.
+**CR-CUI-10 — Casting from Expanded Row.** Skills and potions in S5–S8 can only be used while the expanded row is visible. The bar does NOT auto-collapse after a cast or potion use from the expanded row.
 
 **§ Slot Binding**
 
@@ -71,12 +71,14 @@ This is not a flashy system. It is a precise one.
 
 | Check | Condition | Visual Response |
 |---|---|---|
-| 1. Slot empty | No `SkillID` bound | ~~No-op~~ Toast "Hold to set this slot." 2s *(amended 2026-11-30, action-bar.md)* |
+| 1. Slot empty | Nothing bound (`Kind == Empty`) | ~~No-op~~ Toast "Hold to set this slot." 2s *(amended 2026-11-30, action-bar.md)* |
 | 2. Skill locked | `IsUnlocked == false` | Lock-icon pulse animation |
 | 3. Character dead | `ZoneSessionState == Dead` or `Respawning` | Slot shake animation |
 | 4. On cooldown | `cooldownExpiryTick > clientCurrentTick` | ~~Slot shake;~~ cooldown sweep continues. *(Amended 2026-11-30, user decision, action-bar.md: no shake, no sound; the tap is ignored and the local line "{name} is on cooldown." is written in the party chat — a 2s toast when solo — once per cooldown.)* |
 | 5. No target (SingleHostile) | No hostile target selected | "Select a target" toast 2s |
 | 6. No target (SingleFriendly) | No friendly target and player is not sole valid target | "Select a target" toast 2s; exception: auto-select self if `TargetConstraint == SingleFriendly` and no party exists |
+
+**Potion slots** *(added 2026-11-30, lean re-review; `design/ux/action-bar.md` Blocked taps, consumable-use-system.md Rule 3 Step 1)*: checks 1 and 3 apply unchanged; checks 2, 5 and 6 do not apply. Check 4 reads the slot's effect-type timer (`HPCooldownRemaining` / `MPCooldownRemaining` > 0) with the same response as skills (no shake, no sound, once-per-cooldown line). Two potion-only checks follow, in this order: **out of stock** (bag total of the item = 0) → shake + toast "No potions left."; **target resource full** (`CurrentHP == MaxHP` / `CurrentMP == MaxMP`) → shake + toast "Already at full HP." / "Already at full MP.". If every check passes, the client sends `UseItemRequest` and starts the predicted cooldown on every slot of that effect type (Rule 3 Step 2). Potion server rejections: action-bar.md States → Server rejections (potions).
 
 **CR-CUI-17 — Optimistic Cast.** When all pre-checks pass, the client submits `SkillCastRequest { casterEntityID, skillID, targetEntityID, clientTickNumber }` and immediately enters `OnCooldown` visual state for the slot (optimistic). For skills with `CooldownTicks == 0` (e.g., Warrior Slash), no cooldown sweep is shown.
 
@@ -113,17 +115,26 @@ This is not a flashy system. It is a precise one.
 
 | State | Condition |
 |---|---|
-| `Empty` | No `SkillID` bound |
-| `Locked` | `SkillID` bound; `IsUnlocked == false` |
-| `Ready` | `SkillID` bound; `IsUnlocked == true`; `cooldownExpiryTick ≤ clientCurrentTick` |
-| `OnCooldown` | `SkillID` bound; `IsUnlocked == true`; `cooldownExpiryTick > clientCurrentTick` |
-| `Disabled` | `ZoneSessionState == Dead` or `Respawning` — overrides all other states, entire bar |
+| `Empty` | Nothing bound (`Kind == Empty`) |
+| `Locked` | Skill bound; `IsUnlocked == false` |
+| `Ready` | Skill: `IsUnlocked == true`; `cooldownExpiryTick ≤ clientCurrentTick`. Potion: stock > 0; effect-type timer = 0 |
+| `OnCooldown` | Skill: `IsUnlocked == true`; `cooldownExpiryTick > clientCurrentTick`. Potion: stock > 0; effect-type timer > 0 (shared by every slot of that type) |
+| `OutOfStock` | Potion: stock = 0; timer = 0. Binding kept *(added 2026-11-30)* |
+| `OutOfStockOnCooldown` | Potion: stock = 0; timer > 0. On expiry → `OutOfStock` with no ready flash *(added 2026-11-30)* |
+| `Disabled` | `ZoneSessionState == Dead` or `Respawning` — overrides all other states for **taps**, entire bar. Long-press binding still works (CR-CUI-11, amended 2026-11-30) |
+
+Visuals for every state: `design/ux/action-bar.md` States & Variants.
 
 | Transition | Trigger | Owner |
 |---|---|---|
 | Any → `Empty` | Player clears slot binding | Combat UI |
-| `Empty` → `Ready` | Player binds an unlocked skill | Combat UI |
+| `Empty` → `Ready` | Player binds an unlocked skill, or a potion with stock > 0 and its timer at 0 | Combat UI |
 | `Empty` → `Locked` | Player binds a locked skill | Combat UI |
+| Potion `Ready` → `OnCooldown` | Any slot of that effect type used (predicted, Rule 3 Step 2) | Combat UI / CUS |
+| Potion `OnCooldown` → `Ready` / `OutOfStock` | Effect-type timer reaches 0 (stock > 0 / stock = 0) | CUS (client timer) |
+| Potion `OnCooldown` → `Ready` | `UseItemRejected` clears the predicted cooldown (Rule 3 Step 6b) | CUS |
+| Potion `Ready` / `OnCooldown` → `OutOfStock` / `OutOfStockOnCooldown` | `UseItemResult.newInventoryQuantity == 0`, or the item leaves the bag | CUS / Inventory |
+| Potion `OutOfStock` → `Ready`, `OutOfStockOnCooldown` → `OnCooldown` | Restock (pickup, purchase, bag move); no rebinding | Inventory |
 | `Locked` → `Ready` | `SkillUnlockNotification { skillID }` received | Skill System |
 | `Ready` → `OnCooldown` | `SkillCastRequest` sent (optimistic) or `SkillCooldownUpdate` received | Combat UI / Skill System |
 | `OnCooldown` → `Ready` | `clientCurrentTick ≥ cooldownExpiryTick` | Combat UI (client tick) |
@@ -168,8 +179,21 @@ if cooldownExpiryTick ≤ clientCurrentTick: return (cooldown already expired; o
 
 // Safe signed subtraction: cast to long before subtracting to prevent uint underflow
 remainingTicks = max( 0L, (long)cooldownExpiryTick − (long)clientCurrentTick )
+
+// Wrap / bad-data guard (EC-CUI-8): a real cooldown never has more than CooldownTicks left
+if remainingTicks > CooldownTicks × 2: treat slot as Ready; log warning; return (overlay hidden)
+
 fraction = Mathf.Clamp01( (float)remainingTicks / (float)CooldownTicks )
 ```
+
+**Potion slots** *(added 2026-11-30)*: potion cooldowns are seconds-based client timers owned by the Consumable Use System (Rule 5), not ticks. For a potion slot:
+
+```
+if EffectTypeCooldownRemaining ≤ 0: return (overlay hidden)
+fraction = Mathf.Clamp01( EffectTypeCooldownRemaining / CooldownSecondsAtUse )
+```
+
+`EffectTypeCooldownRemaining` is `HPCooldownRemaining` or `MPCooldownRemaining` (float seconds, counts down on the client). `CooldownSecondsAtUse` is the `ConsumableData.CooldownSeconds` of the potion that started the timer (20 / 30 / 45 s, never 0), stored with the timer so that every slot of that type draws the same arc, whichever tier it holds. Example: HP Medium used (30 s); 12 s later `HPCooldownRemaining = 18` → `fraction = 0.6` on every HP slot.
 
 | Variable | Type | Source | Range |
 |---|---|---|---|
@@ -242,10 +266,10 @@ Example at SE3: `651 − 292 − 293 = 66dp` → combat-collapse activated.
 ## Edge Cases
 
 **EC-CUI-1 — First Zone Entry With No Saved Layout.**
-Character has no persisted `SkillBarLayout` (fresh character or reset). Auto-assignment: slots S1–S8 are filled with the first 8 skills from `IClassRegistry.GetClassSkills(classType)` whose `IsUnlocked == true`, sorted by `UnlockLevel` ascending. If fewer than 8 skills are unlocked, remaining slots are `Empty`. Fewer than 1 unlocked skill at L1 is impossible per CR-SK-22.
+Character has no persisted `SkillBarLayout` (fresh character or reset). Auto-assignment: slots S1–S8 are filled with the first 8 skills from `IClassRegistry.GetClassSkills(classType)` whose `IsUnlocked == true`, sorted by `UnlockLevel` ascending. If fewer than 8 skills are unlocked, remaining slots are `Empty`. Fewer than 1 unlocked skill at L1 is impossible per CR-SK-22. *(Amended 2026-11-30, CR-CUI-15 first-fill:)* after the skills, each potion item in the bag goes into the next `Empty` slot, HP before MP, Small → Medium → Large, until the slots run out. This runs only when no saved layout exists; a saved layout is never refilled, even with empty slots.
 
-**EC-CUI-2 — Invalid Bound SkillID at Zone Entry.**
-On zone entry, the loaded `SkillBarLayout` is validated: any bound `SkillID` not present in `IClassRegistry.GetClassSkills(classType)` is cleared to `Empty` and the corrected layout is re-persisted. The slot renders as empty without a player-facing error.
+**EC-CUI-2 — Invalid Bound Entry at Zone Entry.**
+On zone entry, the loaded `SkillBarLayout` is validated: any bound `SkillID` not present in `IClassRegistry.GetClassSkills(classType)` is cleared to `Empty` and the corrected layout is re-persisted. The slot renders as empty without a player-facing error. *(Added 2026-11-30:)* a potion entry whose `ItemID` no longer resolves to an item with non-null `ConsumableData` is cleared the same way (consumable-use-system.md EC-10 extended to the bar). The exact load-validation step is part of the layout save design, action-bar.md OQ-AB-2. A potion at 0 stock is valid and is kept.
 
 **EC-CUI-3 — All 8 Slots Bound to the Same Skill.**
 All 8 slots drive from the same `SkillInstance`. One tap casts the skill; all 8 slots simultaneously enter `OnCooldown`; all 8 expire simultaneously. Valid player choice; no special handling required.
@@ -263,7 +287,7 @@ If the panel is backgrounded or destroyed mid-transition, `TransitionEndEvent` d
 Two touches on two different slots in the same frame are processed independently: each triggers its own pre-check and sends its own `SkillCastRequest` if valid. No multi-touch suppression on the skill bar. The server validates each request in arrival order.
 
 **EC-CUI-8 — Client Tick Approaching `uint` Overflow.**
-Guard in F-CUI-1: if `cooldownExpiryTick < clientCurrentTick` and `clientCurrentTick − cooldownExpiryTick > CooldownTicks × 2`, treat the slot as Ready. Log as a warning. This edge case occurs at ~497 days of continuous tick accumulation at 20 ticks/second.
+When `clientCurrentTick` wraps past MAX_UINT while a cooldown is running, the expiry tick looks far in the future and the arc would sit at full forever. The wrap guard in F-CUI-1 (amended 2026-11-30 — the guard is now actually in the formula): if `remainingTicks > CooldownTicks × 2`, treat the slot as Ready and log a warning. The same guard catches a corrupt `cooldownExpiryTick`. The server stays authoritative: a premature cast is rejected with `OnCooldown` and corrected by CR-CUI-18. This edge case occurs at ~6.8 years of continuous tick accumulation at 20 ticks/second (2³² ÷ 20 s).
 
 **EC-CUI-9 — Cast Submitted While Prior `SkillCastResult` Is Pending.**
 The client may have multiple outstanding `SkillCastRequest` messages simultaneously. Each `SkillCastResult` is matched by `skillID` and handled independently. No client-side cast queue or serialization.
@@ -281,7 +305,7 @@ If the server pushes a corrected `SkillBarLayout` mid-session (e.g., correcting 
 | Character Stats | `design/gdd/character-stats.md` | `ICharacterStatsProvider.GetEffectiveStat(entityID, StatID.CurrentMP)` — read-only; for MP bar visual feedback on `InsufficientMana` rejection |
 | Zone Instancing | `design/gdd/zone-instancing.md` | `ZoneSessionState` (Alive / Dead / Respawning) for slot `Disabled` state |
 | Networking Core | `design/gdd/networking-core.md` | Wire protocol delivery guarantees for `SkillCastRequest` (U-U) and `SkillCastResult` (R-U batch) |
-| Character Persistence | *(no standalone GDD at MVP)* | `SkillBarLayout` save/load; Combat UI reads on zone entry, writes on binding change |
+| Character Persistence | `design/gdd/character-persistence.md` | `SkillBarLayout` save/load; Combat UI reads on zone entry, writes on binding change. Save message / field / load validation for the 2026-11-30 layout: action-bar.md OQ-AB-2 |
 | HUD | `design/gdd/hud.md`, `design/ux/hud.md` | Zone E boundary definition; parent layout composition; auto-attack toggle ownership (HUD-owned; Zone E right column above [+] — amended 2026-11-30) |
 | CUS | `design/gdd/consumable-use-system.md` | ~~Potbar occupies Zone E adjacent to the skill bar~~ Potions bind to bar slots (amended 2026-11-30); CUS supplies use rules, cooldowns and stock for potion slots |
 | Action Bar UX spec | `design/ux/action-bar.md` | Layout, states, binding menu, feedback and copy for skill and potion slots and the auto-attack toggle (added 2026-11-30) |
@@ -320,12 +344,13 @@ All values stored in `assets/data/CombatUIConfig.asset` (ScriptableObject). None
 
 | Element | Requirement |
 |---|---|
-| Skill slot button | 52×52dp touch target; 44×44dp icon area (4dp padding all sides); dark panel background with 1dp border |
-| Slot icon | Class skill icon sprite. 50% opacity when `Locked`. Full opacity when `Ready` or `OnCooldown`. |
+| Skill slot button | 52×52dp touch target; ~~44×44dp icon area (4dp padding all sides)~~ 40dp icon on a 52dp chamfered slot *(amended 2026-11-30, action-bar.md Component Inventory)*; dark panel background with 1dp border |
+| Slot icon | Class skill or potion icon sprite. 50% opacity when `Locked`. ~~Full opacity when `Ready` or `OnCooldown`.~~ Full opacity when `Ready`; 50% + grey tint when `OnCooldown`; 30% when `OutOfStock` *(amended 2026-11-30, action-bar.md States & Variants)*. |
+| Potion marks | Tier chip "S" / "M" / "L" top-left and stock badge bottom-right, 14sp bold; badge red at 1, "0" at none *(added 2026-11-30, action-bar.md)* |
 | Lock icon overlay | Padlock sprite, center-anchored, 16×16dp. Visible only in `Locked` state. |
 | Cooldown arc | Radial sweep (implementation-defined renderer — see CR-CUI-19). Color: white at `CooldownOverlayOpacity` (default 0.7). Sweeps clockwise from 12 o'clock. Arc stroke width: 4dp. Arc updates at 60fps via `Time.time`-based interpolation. |
-| Cooldown countdown number | Centered Bold 11sp text in `#E8E6DF`, rendered atop the cooldown arc. Displays remaining ticks as a whole-second countdown: `ceil((cooldownExpiryTick − clientCurrentTick) / 20)` (at 20 ticks/sec). Hidden when `fraction == 0`. Matches skill-system.md CR-SK-10 visual spec. |
-| Slot shake animation | 4dp horizontal oscillation, 3 cycles, 150ms total. Applied on cooldown-tap and dead-state-tap. |
+| Cooldown countdown number | Centered Bold ~~11sp~~ 16sp *(amended 2026-11-30, action-bar.md Component Inventory)* text in `#E8E6DF`, rendered atop the cooldown arc. Skill: remaining ticks as a whole-second countdown: `ceil((cooldownExpiryTick − clientCurrentTick) / 20)` (at 20 ticks/sec). Potion: `ceil(EffectTypeCooldownRemaining)`. Hidden when `fraction == 0`. Matches skill-system.md CR-SK-10 visual spec. |
+| Slot shake animation | 4dp horizontal oscillation, 3 cycles, ~~150ms~~ 180ms total *(amended 2026-11-30, action-bar.md Transitions & Animations)*. Applied on ~~cooldown-tap and~~ dead-state-tap, out-of-stock tap and full-HP/MP tap. **Not** on a cooldown tap (CR-CUI-16 check 4, amended 2026-11-30). Reduce Motion: red outline 200ms instead. |
 | Red slot flash | Slot background tints red for `SlotFlashDurationMs`. Applied on `InsufficientMana` rejection only. |
 | [+] / [-] toggle button | 44×44dp; chevron or +/- icon; no skill icon content. |
 | Expanded row background | `rgba(0,0,0,0.5)` behind S5–S8; `border-radius: 8dp`. |
@@ -338,7 +363,9 @@ Combat UI does not own combat sounds (skill cast SFX, impact). Those are owned b
 | Event | Sound |
 |---|---|
 | Tap a Ready skill | Short UI tap SFX |
-| Tap an `OnCooldown` or `Locked` slot | Negative feedback SFX ("deny") |
+| Tap a `Locked` slot; potion out-of-stock or full-HP/MP tap | Negative feedback SFX ("deny") |
+| Tap an `OnCooldown` slot (skill or potion) | **None** *(amended 2026-11-30, user decision: no sound; the once-per-cooldown chat line is the only feedback)* |
+| Potion used | Tier use sound on `UseItemResult` — owned by CUS Visual/Audio (action-bar.md OQ-AB-6) |
 | Context menu open | Subtle menu-open SFX |
 | Context menu close / dismiss | Subtle dismiss SFX |
 | Bar expand | Short swoosh SFX |
@@ -370,11 +397,11 @@ Pass: both transitions animate within 200ms; primary row stationary; toggle icon
 
 **AC-CUI-3 — Auto-Assignment on Fresh Character.**
 QA: Create a new L1 character. Enter a zone for the first time.
-Pass: S1 is pre-filled with the class's L1 skill. Fail: all slots empty on first zone entry.
+Pass: S1 is pre-filled with the class's L1 skill; with 1 unlocked skill and an HP Small and an MP Small in the bag, S2 = HP Small and S3 = MP Small (first-fill, CR-CUI-15). Re-enter after clearing S2: S2 stays empty (a saved layout is never refilled). Fail: all slots empty on first zone entry; potions not placed; a saved layout refilled. *(Amended 2026-11-30; see also AC-AB-11.)*
 
 **AC-CUI-4 — Skill Binding via Long-Press.**
-QA: Long-press any slot for ≥ 500ms without moving the finger. Binding context menu opens. Tap a skill. Slot icon updates to the selected skill.
-Pass: menu opens; skill bound; icon visible. Fail: menu does not open; selection has no effect; icon unchanged.
+QA: Long-press any slot for ≥ 500ms without moving the finger. Binding context menu (icon grid) opens. Tap a skill once: its caption shows and nothing is bound. Tap the same skill again. Slot icon updates to the selected skill and the menu closes.
+Pass: menu opens; first tap only selects; second tap binds; icon visible. Fail: menu does not open; first tap binds; second tap has no effect; icon unchanged. *(Amended 2026-11-30: select, then second tap binds — CR-CUI-12; see also AC-AB-08.)*
 
 **AC-CUI-5 — Long-Press Cancel on Drag.**
 QA: Press and hold a slot, then slide finger ≥ 8dp before 500ms.
@@ -397,8 +424,8 @@ QA: Cast a 30s cooldown skill. Leave zone before it expires. Re-enter.
 Pass: slot briefly shows Ready immediately after zone entry, then updates to the correct cooldown state when `SkillCooldownSnapshot` arrives (~1-2s later). Fail: slot shows cooldown before snapshot arrives; fails to update when snapshot arrives.
 
 **AC-CUI-10 — Client Pre-Check: Cooldown.**
-QA: Tap a slot visually in cooldown.
-Pass: slot shakes; no `SkillCastRequest` sent (verify via network log). Fail: request sent; no animation.
+QA: In a party, tap a skill slot visually in cooldown, then tap it 5 more times during the same cooldown. Repeat solo. Tap an empty slot.
+Pass: no `SkillCastRequest` sent (verify via network log); no shake; no sound; exactly one local line "{name} is on cooldown." in the chat history for that cooldown (solo: one 2s toast with the same words); the empty slot shows the toast "Hold to set this slot." for 2s. Fail: request sent; slot shakes; a sound plays; more than one line or toast per cooldown; empty-slot tap gives no feedback. *(Amended 2026-11-30, CR-CUI-16 checks 1 and 4; see also AC-AB-05 / AC-AB-06.)*
 
 **AC-CUI-11 — Client Pre-Check: No Target.**
 QA: Tap a `SingleHostile` skill with no enemy selected.
@@ -441,11 +468,19 @@ Fail: cast possible from collapsed bar; or bar collapses after a successful cast
 QA: Apply a Silence debuff to the player character (test harness or debug command). Tap any skill slot.
 Pass: client pre-check 3 passes (alive), server validates and returns `Silenced (8)` rejection; slot shows purple tint flash 300ms + X overlay 500ms; "Cannot cast while silenced" toast visible for 2s. Fail: no visual distinction from other rejections; toast absent; server does not return code 8.
 
+**AC-CUI-21 — Locked → Ready on Unlock.** *(Added 2026-11-30, carried from the 2026-06-20 review.)*
+QA: Bind a skill that unlocks at the next level to S2 (and to S6). Gain that level (test harness or debug XP).
+Pass: when `SkillUnlockNotification` arrives, S2 and S6 drop the lock icon and go to full opacity in the same frame, with no rebinding; a tap then sends `SkillCastRequest`. Fail: slot stays locked until rebind or zone re-entry; only one of the two slots updates.
+
+**AC-CUI-22 — Potion Slots.** *(Added 2026-11-30.)*
+QA: Bind HP Small to S3 and HP Medium to S6; expand the bar. Lose some HP. Tap S3. Then use the last HP Small.
+Pass: one `UseItemRequest` sent; S3 and S6 start the same arc and seconds in the same frame (an MP slot is unaffected); the stock badge changes only on `UseItemResult`; at 0 stock S3 shows "0" at 30% and keeps its binding; a tap on it shakes, toasts "No potions left." and sends nothing; at full HP a tap on S6 shakes, toasts "Already at full HP." and sends nothing. Duplicate skill and potion bindings show the same state on both slots. Fail: any of the above differs. Detailed checks: AC-AB-03, AC-AB-04, AC-AB-06, AC-AB-07, AC-AB-09.
+
 ## Open Questions
 
 **OQ-CUI-1 — CUS Potbar Position in Zone E. CLOSED 2026-11-30** — no separate potbar: potions bind to bar slots (CR-CUI-2 amended, `design/ux/action-bar.md`).
 This GDD specifies that the Combat UI exposes a 292dp footprint constant and that the CUS potbar is a separate adjacent element. The exact position of the CUS potbar in Zone E (above the skill bar? left-adjacent?) is not specified here — owned by the HUD layout and CUS GDD.
-*Owner: HUD GDD + CUS GDD. Blocks HUD implementation sprint.*
+~~*Owner: HUD GDD + CUS GDD. Blocks HUD implementation sprint.*~~
 
 **OQ-CUI-2 — Cooldown Arc Visual Design.**
 Arc color is placeholder white at 0.7 opacity. Pending Art Director review. Candidates: element-colored arc, dark dimming overlay, white arc with border. The art bible does not currently define a UI cooldown overlay color.
@@ -456,7 +491,7 @@ CR-SK-12 amended in `design/gdd/skill-system.md`: `SkillCooldownUpdate { skillID
 
 **OQ-CUI-4 — Zone D Auto-Attack Toggle Specification. RESOLVED 2026-11-30** — `design/ux/action-bar.md` places the toggle in Zone E's right column above [+] (iPhone SE x 615–659, y 263–307); CR-CUI-1 amended.
 This GDD reassigns the auto-attack toggle from Zone E to Zone D (HUD-owned). The HUD GDD must formally specify Zone D contents and the toggle's exact dp coordinates before the HUD implementation sprint.
-*Owner: HUD GDD. Blocks HUD implementation.*
+~~*Owner: HUD GDD. Blocks HUD implementation.*~~
 
 **OQ-CUI-5 — OQ-UX-HUD-2 and OQ-UX-HUD-3 Resolution.**
 `design/ux/hud.md` logged OQ-UX-HUD-2 (expanded skill bar) and OQ-UX-HUD-3 (consumables on skill buttons) as open. Both resolved by this GDD:

@@ -530,7 +530,7 @@ All tuning knobs are stored in `assets/data/SkillSystemConfig.asset` unless note
 | State | Appearance |
 |-------|-----------|
 | `Ready` | Full icon opacity. Panel Dark `#1A1C1F` background. Interactive Blue `#4A9EE0` 1px chamfer highlight. No animation. |
-| `OnCooldown` | Clockwise sweep overlay (`#1A1C1F` at 60% alpha) retreating as cooldown expires. Centered Bold 11sp countdown in `#E8E6DF`. Updated from server-authoritative `CooldownTicksRemaining`; never extrapolated. |
+| `OnCooldown` | Clockwise sweep overlay (`#1A1C1F` at 60% alpha) retreating as cooldown expires. Centered Bold 11sp countdown in `#E8E6DF` *(superseded 2026-11-30: 16sp, `combat-ui.md` Visual / `design/ux/action-bar.md`)*. Updated from server-authoritative `CooldownTicksRemaining`; never extrapolated. |
 | `CooldownExpiry` | 200ms radial wipe inward revealing full icon (Art Bible 7.4). Returns to `Ready`. |
 | `Locked` | Icon at 20% alpha with desaturated overlay. Diamond lock badge `ui_icon_locked_16` at bottom-center (diamond = alert, per UI shape grammar). No sweep timer. |
 

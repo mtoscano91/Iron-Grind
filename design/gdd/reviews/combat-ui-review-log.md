@@ -2,6 +2,15 @@
 
 ---
 
+## Review — 2026-11-30 (lean re-review) — Verdict: NEEDS REVISION → fixed same session, accepted as Approved
+Scope signal: XL
+Specialists: None (lean mode)
+Blocking items: 4 | Recommended: 6 | Nice-to-Have: 1
+Summary: Re-review after the Action Bar amendment (potions bind to the 8 bar slots, toggle above [+], no shake/sound on cooldown taps). The rules carried the decisions, but sections the amendment didn't reach contradicted them: AC-CUI-10 still expected a shake; Visual/Audio kept the deny sound, 11sp countdown, 150ms shake, 44dp icon; slot states, pre-checks and F-CUI-1 covered skills only; EC-CUI-1/2, the Disabled row and AC-CUI-4 were stale. All fixed by aligning with action-bar.md and consumable-use-system.md (potion states and pre-checks, potion arc fraction from the CUS timer, F-CUI-1 wrap guard, AC-CUI-21/22). The June recommended items (EC-CUI-8 guard, persistence row, unlock AC) were closed too. User accepted the fixes as Approved without another re-review.
+Prior verdict resolved: Yes — 2026-06-20 APPROVED; its 4 recommended items are now closed.
+
+---
+
 ## Review — 2026-06-20 (lean re-review) — Verdict: APPROVED
 
 Scope signal: XL
