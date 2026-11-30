@@ -22,7 +22,8 @@ namespace IronGrind.CombatUI
     /// </remarks>
     public sealed class PotionClientCooldowns : ILocalPotionStateView
     {
-        private const int EFFECT_TYPE_COUNT = 2;   // EffectType.RestoreHP, EffectType.RestoreMP
+        /// <summary>Number of potion effect types with a timer (RestoreHP, RestoreMP); see <see cref="TryGetEffectIndex"/>.</summary>
+        internal const int EFFECT_TYPE_COUNT = 2;
         private const int PENDING_CAPACITY = 8;
         private const int STOCK_CAPACITY = 16;
 
@@ -31,7 +32,7 @@ namespace IronGrind.CombatUI
         private readonly float[] _remaining = new float[EFFECT_TYPE_COUNT];
         private readonly float[] _durationAtUse = new float[EFFECT_TYPE_COUNT];
         private readonly uint[] _latestRequestId = new uint[EFFECT_TYPE_COUNT];   // 0 = none since zone entry
-        private readonly Dictionary<uint, EffectType> _pending = new Dictionary<uint, EffectType>(PENDING_CAPACITY);
+        private readonly Dictionary<uint, PendingUse> _pending = new Dictionary<uint, PendingUse>(PENDING_CAPACITY);
         private readonly Dictionary<ItemID, int> _stock = new Dictionary<ItemID, int>(STOCK_CAPACITY);
         private uint _nextRequestId = 1u;
 
@@ -80,7 +81,7 @@ namespace IronGrind.CombatUI
             _remaining[index] = cooldown;
             _durationAtUse[index] = cooldown;
             _latestRequestId[index] = requestId;
-            _pending[requestId] = consumable.EffectType;
+            _pending[requestId] = new PendingUse(consumable.EffectType, itemId);
             _sender.SendUseItemRequest(requestId, itemId);
             return PotionUseOutcome.Sent;
         }
@@ -141,23 +142,29 @@ namespace IronGrind.CombatUI
         /// <paramref name="reason"/>. A late rejection of an older request (its timer already ran out and a newer use of the
         /// same type is running) leaves the newer prediction alone. Unknown id → ignored, one warning.
         /// </summary>
-        public void OnRejected(uint requestId, UseItemRejectedReason reason)
+        /// <param name="requestId">The rejected request.</param>
+        /// <param name="reason">The server's reason (logged on the unknown-id path only).</param>
+        /// <param name="itemId">The item the request used (Combat UI Story 006 names it in feedback); <see cref="ItemID.None"/> when unknown.</param>
+        /// <returns>True when <paramref name="requestId"/> was pending.</returns>
+        public bool OnRejected(uint requestId, UseItemRejectedReason reason, out ItemID itemId)
         {
-            if (!_pending.Remove(requestId, out EffectType effectType))
+            if (!_pending.Remove(requestId, out PendingUse use))
             {
                 UnityEngine.Debug.LogWarning(
                     $"[PotionClientCooldowns] UseItemRejected ({reason}) for unknown requestId {requestId} ignored.");
-                return;
+                itemId = ItemID.None;
+                return false;
             }
 
-            int index = IndexOf(effectType);
-            if (_latestRequestId[index] != requestId)
+            itemId = use.ItemId;
+            int index = IndexOf(use.EffectType);
+            if (_latestRequestId[index] == requestId)
             {
-                return;
+                _remaining[index] = 0f;
+                _durationAtUse[index] = 0f;
             }
 
-            _remaining[index] = 0f;
-            _durationAtUse[index] = 0f;
+            return true;
         }
 
         /// <summary>
@@ -198,6 +205,28 @@ namespace IronGrind.CombatUI
         {
             int index = IndexOf(effectType);
             return index < 0 ? 0f : _durationAtUse[index];
+        }
+
+        private readonly struct PendingUse
+        {
+            public readonly EffectType EffectType;
+            public readonly ItemID ItemId;
+
+            public PendingUse(EffectType effectType, ItemID itemId)
+            {
+                EffectType = effectType;
+                ItemId = itemId;
+            }
+        }
+
+        /// <summary>
+        /// Maps a potion effect type to its timer index (RestoreHP 0, RestoreMP 1). Shared with <see cref="ActionBarTapPipeline"/>
+        /// so both stay in step when an effect type is added.
+        /// </summary>
+        internal static bool TryGetEffectIndex(EffectType effectType, out int index)
+        {
+            index = IndexOf(effectType);
+            return index >= 0;
         }
 
         private static int IndexOf(EffectType effectType)

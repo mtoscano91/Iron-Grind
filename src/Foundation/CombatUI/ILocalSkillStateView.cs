@@ -22,5 +22,11 @@ namespace IronGrind.CombatUI
 
         /// <summary>The full cooldown length of <paramref name="skillId"/> in ticks; 0 when it has no cooldown.</summary>
         int GetCooldownTicks(SkillID skillId);
+
+        /// <summary>The character level at which <paramref name="skillId"/> unlocks ("Unlocks at Level {X}", CR-CUI-14; Story 006).</summary>
+        int GetUnlockLevel(SkillID skillId);
+
+        /// <summary>Who <paramref name="skillId"/> may target (CR-CUI-16 checks 5–6; Story 006).</summary>
+        TargetConstraint GetTargetConstraint(SkillID skillId);
     }
 }

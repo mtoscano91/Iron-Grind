@@ -198,7 +198,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
             _cooldowns.SetStock(new ItemID(HP_MEDIUM), 3);
             _cooldowns.TryUse(new ItemID(HP_MEDIUM));
 
-            _cooldowns.OnRejected(1u, UseItemRejectedReason.RejectedOnCooldown);
+            _cooldowns.OnRejected(1u, UseItemRejectedReason.RejectedOnCooldown, out _);
 
             AssertTimer(EffectType.RestoreHP, 0f, 0f);
             Assert.AreEqual(3, _cooldowns.GetStock(new ItemID(HP_MEDIUM)), "a rejection never changes stock");
@@ -212,7 +212,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
         {
             _cooldowns.TryUse(new ItemID(HP_SMALL));
 
-            _cooldowns.OnRejected(1u, reason);
+            _cooldowns.OnRejected(1u, reason, out _);
 
             AssertTimer(EffectType.RestoreHP, 0f, 0f);
         }
@@ -224,11 +224,11 @@ namespace IronGrind.Tests.EditMode.CombatUI
             _cooldowns.Tick(HP_SMALL_COOLDOWN);         // expired locally, no reply yet
             _cooldowns.TryUse(new ItemID(HP_MEDIUM));   // request 2, 30 s
 
-            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError);
+            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError, out _);
 
             AssertTimer(EffectType.RestoreHP, HP_MEDIUM_COOLDOWN, HP_MEDIUM_COOLDOWN);
             LogAssert.Expect(LogType.Warning, new Regex("unknown requestId 1"));
-            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError);   // removed from pending all the same
+            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError, out _);   // removed from pending all the same
         }
 
         [Test]
@@ -238,7 +238,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
             _cooldowns.Tick(HP_SMALL_COOLDOWN);
             _cooldowns.TryUse(new ItemID(HP_MEDIUM));   // request 2
 
-            _cooldowns.OnRejected(2u, UseItemRejectedReason.RejectedOnCooldown);
+            _cooldowns.OnRejected(2u, UseItemRejectedReason.RejectedOnCooldown, out _);
 
             AssertTimer(EffectType.RestoreHP, 0f, 0f);
             _cooldowns.OnResult(1u, new ItemID(HP_SMALL), 4);
@@ -251,7 +251,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
             _cooldowns.TryUse(new ItemID(HP_SMALL));   // request 1
             _cooldowns.TryUse(new ItemID(MP_SMALL));   // request 2
 
-            _cooldowns.OnRejected(2u, UseItemRejectedReason.RejectedInvalidTarget);
+            _cooldowns.OnRejected(2u, UseItemRejectedReason.RejectedInvalidTarget, out _);
 
             AssertTimer(EffectType.RestoreHP, HP_SMALL_COOLDOWN, HP_SMALL_COOLDOWN);
             AssertTimer(EffectType.RestoreMP, 0f, 0f);
@@ -263,7 +263,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
             _cooldowns.TryUse(new ItemID(HP_MEDIUM));
             LogAssert.Expect(LogType.Warning, new Regex("unknown requestId 99"));
 
-            _cooldowns.OnRejected(UNKNOWN_REQUEST, UseItemRejectedReason.RejectedOnCooldown);
+            _cooldowns.OnRejected(UNKNOWN_REQUEST, UseItemRejectedReason.RejectedOnCooldown, out _);
 
             AssertTimer(EffectType.RestoreHP, HP_MEDIUM_COOLDOWN, HP_MEDIUM_COOLDOWN);
             LogAssert.NoUnexpectedReceived();
@@ -273,13 +273,36 @@ namespace IronGrind.Tests.EditMode.CombatUI
         public void test_potion_cooldown_rejected_twice_second_is_unknown()
         {
             _cooldowns.TryUse(new ItemID(HP_SMALL));
-            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError);
+            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError, out _);
             _cooldowns.TryUse(new ItemID(HP_MEDIUM));   // request 2, HP timer 30
             LogAssert.Expect(LogType.Warning, new Regex("unknown requestId 1"));
 
-            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError);
+            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError, out _);
 
             AssertTimer(EffectType.RestoreHP, HP_MEDIUM_COOLDOWN, HP_MEDIUM_COOLDOWN);
+        }
+
+        [Test]
+        public void test_potion_cooldown_rejected_returns_the_requested_item()
+        {
+            _cooldowns.TryUse(new ItemID(HP_SMALL));    // request 1
+            _cooldowns.TryUse(new ItemID(MP_SMALL));    // request 2
+
+            bool known = _cooldowns.OnRejected(2u, UseItemRejectedReason.RejectedNoItem, out ItemID itemId);
+
+            Assert.IsTrue(known);
+            Assert.AreEqual(new ItemID(MP_SMALL), itemId);
+        }
+
+        [Test]
+        public void test_potion_cooldown_rejected_unknown_request_returns_false_and_no_item()
+        {
+            LogAssert.Expect(LogType.Warning, new Regex("unknown requestId 99"));
+
+            bool known = _cooldowns.OnRejected(UNKNOWN_REQUEST, UseItemRejectedReason.ServerError, out ItemID itemId);
+
+            Assert.IsFalse(known);
+            Assert.AreEqual(ItemID.None, itemId);
         }
 
         // ── AC-4 Result ──────────────────────────────────────────────────────
@@ -340,7 +363,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
             _cooldowns.OnResult(1u, new ItemID(HP_MEDIUM), 2);
             LogAssert.Expect(LogType.Warning, new Regex("unknown requestId 1"));
 
-            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError);
+            _cooldowns.OnRejected(1u, UseItemRejectedReason.ServerError, out _);
 
             AssertTimer(EffectType.RestoreHP, HP_MEDIUM_COOLDOWN, HP_MEDIUM_COOLDOWN);
         }
@@ -437,7 +460,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
         public void test_potion_cooldown_use_after_rejection_is_sent()
         {
             _cooldowns.TryUse(new ItemID(HP_SMALL));
-            _cooldowns.OnRejected(1u, UseItemRejectedReason.RejectedNoItem);
+            _cooldowns.OnRejected(1u, UseItemRejectedReason.RejectedNoItem, out _);
 
             Assert.AreEqual(PotionUseOutcome.Sent, _cooldowns.TryUse(new ItemID(HP_SMALL)));
         }

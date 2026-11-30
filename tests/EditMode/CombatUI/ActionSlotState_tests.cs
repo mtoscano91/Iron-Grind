@@ -666,6 +666,10 @@ namespace IronGrind.Tests.EditMode.CombatUI
             public uint GetCooldownExpiryTick(SkillID skillId) => Expiry.TryGetValue(skillId, out uint v) ? v : 0u;
 
             public int GetCooldownTicks(SkillID skillId) => Ticks.TryGetValue(skillId, out int v) ? v : 0;
+
+            public int GetUnlockLevel(SkillID skillId) => 1;
+
+            public TargetConstraint GetTargetConstraint(SkillID skillId) => TargetConstraint.SingleHostile;
         }
 
         private sealed class FakePotions : ILocalPotionStateView

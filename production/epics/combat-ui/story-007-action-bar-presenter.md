@@ -31,7 +31,7 @@
 - [ ] Each slot renders its story-004 state: icon, lock + 50%, 50% + grey + arc + seconds (16 sp), potion tier chip and stock badge (14 sp; red at 1; "0" + 30% icon), empty outline, Disabled 50%.
 - [ ] Arc: clockwise from 12 o'clock, 60 fps `Time.time` interpolation, hidden (`display: none`) at fraction ≤ 0; every slot of a potion type shows the same arc in the same frame.
 - [ ] Expand: slide 8 dp + fade 160 ms ease-out; collapse 100 ms linear then `display: None` on `TransitionEndEvent` with the collapse-pending guard; Reduce Motion fade only; primary row never moves (AC-CUI-2).
-- [ ] Feedback from story 006 decisions: shake (±4 dp, 3 cycles, 180 ms; Reduce Motion red outline 200 ms), lock pulse, red / purple flashes, toasts over the bar; cooldown-ended rim flash (none for Out of stock + cooldown).
+- [ ] Feedback from story 006 decisions: shake (±4 dp, 3 cycles, 180 ms; Reduce Motion red outline 200 ms), lock pulse, red / purple flashes, toasts over the bar; cooldown-ended rim flash (none for Out of stock + cooldown). *(Added at story 006 readiness 2026-11-30:)* map each `ActionBarFeedback` value + skill / item id + unlock level to its localized string (story 006 builds no strings); recognise a tap (hold < 500 ms, movement < 8 dp) before calling `ActionBarTapPipeline.OnSlotTapped`; pass `LayoutSendDebounceMs` (default 300) from config to the pipeline constructor.
 - [ ] With all 8 slots cooling down the HUD holds 60 fps on the SE (profiler capture; device run when the iOS build exists, Editor capture until then).
 - [ ] The DevHarness drives the bar with fake views (all states reachable from harness buttons).
 
