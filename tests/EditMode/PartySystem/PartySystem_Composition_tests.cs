@@ -522,7 +522,7 @@ namespace IronGrind.Tests.EditMode.PartySystem
             // Assert
             Assert.GreaterOrEqual(death, 0);
             Assert.AreEqual(death + 1, party, "party directly after Death and Respawn");
-            Assert.AreEqual(party + 5, combat, "the NPC shop listener (Story 009), the consumable listener (Consumable Use Story 006), the party chat listener (Party Chat Story 006) and the session authority (Story 010) sit between party and Combat");
+            Assert.AreEqual(party + 6, combat, "the NPC shop listener (Story 009), the consumable listener (Consumable Use Story 006), the party chat listener (Party Chat Story 006), the action bar listener (Combat UI Story 003) and the session authority (Story 010) sit between party and Combat");
             Assert.AreEqual(listeners.Count - 1, combat, "Combat stays last");
         }
 
@@ -540,9 +540,9 @@ namespace IronGrind.Tests.EditMode.PartySystem
             int combat = IndexOfSame(listeners, rig.Comp.AutoAttackCombat);
 
             // Assert
-            Assert.AreEqual(9, listeners.Count); // 9 since Party Chat Story 006
+            Assert.AreEqual(10, listeners.Count); // 10 since Combat UI Story 003
             Assert.GreaterOrEqual(party, 0);
-            Assert.AreEqual(party + 5, combat, "the NPC shop listener (Story 009), the consumable listener (Consumable Use Story 006), the party chat listener (Party Chat Story 006) and the session authority (Story 010) sit between party and Combat");
+            Assert.AreEqual(party + 6, combat, "the NPC shop listener (Story 009), the consumable listener (Consumable Use Story 006), the party chat listener (Party Chat Story 006), the action bar listener (Combat UI Story 003) and the session authority (Story 010) sit between party and Combat");
             Assert.AreEqual(listeners.Count - 1, combat, "Combat stays last");
         }
 

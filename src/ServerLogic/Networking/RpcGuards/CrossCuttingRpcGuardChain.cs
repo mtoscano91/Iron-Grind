@@ -494,6 +494,8 @@ namespace IronGrind.Networking
                 case RpcTypeTag.UseItemRequest:
                 // Party Chat Story 006: unlimited here; PartyChatThrottle owns the chat rate limit.
                 case RpcTypeTag.PartyChatRequest:
+                // Combat UI Story 003: unlimited here; ActionBarLayoutRateLimiter owns the layout rate limit.
+                case RpcTypeTag.SetActionBarLayout:
                     return 0;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(rpcTypeTag), rpcTypeTag,

@@ -449,7 +449,9 @@ namespace IronGrind.Tests.EditMode.SkillSystemTests
             Assert.IsInstanceOf<CharacterStatsAutoAttackDamageApplier>(rig.Comp.AutoAttackInnerDamageApplier);
             Assert.IsNotInstanceOf<DamageOutputApplier>(rig.Comp.AutoAttackInnerDamageApplier, "Decision B: inner applier");
             Assert.IsInstanceOf<ForwardingZoneEntryResponder>(rig.Comp.EntryResponder);
-            Assert.IsInstanceOf<SkillCooldownSnapshotResponder>(rig.Comp.EntryResponder.Target);
+            // Combat UI Story 003 wraps the cooldown snapshot responder with the action bar layout push.
+            Assert.IsInstanceOf<IronGrind.ServerLogic.ActionBar.ActionBarLayoutEntryResponder>(rig.Comp.EntryResponder.Target);
+            Assert.IsInstanceOf<SkillCooldownSnapshotResponder>(DirectField<IZoneEntryResponder>(rig.Comp.EntryResponder.Target));
 
             var damageStep = FindInstance<SkillDamageExecutionStep>(rig.Comp.SkillExecutor);
             Assert.IsNotNull(damageStep, "damage step inside the executor");

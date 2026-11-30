@@ -512,6 +512,18 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The per-character in-memory action bar layouts (Combat UI Story 002); built with persistence, read by Story 003.</summary>
         internal IronGrind.ServerLogic.ActionBar.IActionBarLayoutStore ActionBarLayouts { get; private set; }
 
+        /// <summary>The action bar layout validation rules (Combat UI Story 002), shared by load and Story 003's handler.</summary>
+        internal IronGrind.ServerLogic.ActionBar.ActionBarLayoutResolver ActionBarLayoutResolver { get; private set; }
+
+        /// <summary>The <c>SetActionBarLayout</c> handler (Combat UI Story 003), or null before S5.</summary>
+        internal IronGrind.ServerLogic.ActionBar.ActionBarLayoutRequestHandler ActionBarLayoutHandler { get; private set; }
+
+        /// <summary>The <c>SetActionBarLayout</c> rate limiter (Combat UI Story 003), or null before S5.</summary>
+        internal IronGrind.ServerLogic.ActionBar.ActionBarLayoutRateLimiter ActionBarLayoutRateLimiter { get; private set; }
+
+        /// <summary>The slot-release listener that drops the layout rate-limit window (Combat UI Story 003), or null before S5.</summary>
+        internal IronGrind.ServerLogic.ActionBar.ActionBarSessionListener ActionBarSessionListener { get; private set; }
+
         /// <summary>True once S4 created the data source (before the warm-up).</summary>
         internal bool DataSourceCreated { get; private set; }
 
@@ -2152,6 +2164,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 var layoutResolver = new IronGrind.ServerLogic.ActionBar.ActionBarLayoutResolver(
                     _owner.ClassRegistryInUse, layoutSkillSource, _owner.ItemDatabaseInUse);
                 _owner.ActionBarLayouts = layoutStore;
+                _owner.ActionBarLayoutResolver = layoutResolver;
                 _owner.PersistenceService = new CharacterPersistenceService(store, _owner.ZoneCharacterStats,
                     _owner.ZoneLeveling, _owner.ZoneInventory, _owner.ZoneCurrency, _owner.ZoneEquipment, locator, writeQueue,
                     () => DateTime.UtcNow, TimeSpan.FromSeconds(CharacterPersistenceConstants.PERSISTENCE_WRITE_TIMEOUT_SECONDS),
@@ -2316,6 +2329,29 @@ namespace IronGrind.ServerLogic.ZoneServer
                 return listener;
             }
 
+            // Combat UI Story 003: the SetActionBarLayout handler over the Story 002 store and resolver (before Seal), the
+            // ActionBarLayout push wrapped around the entry responder (after BuildSkillSystem set it, so the push follows
+            // SessionReady and the cooldown snapshot), and the slot-release listener for the rate-limit window. No tick step.
+            private IZoneSlotReleaseListener BuildActionBarLayout(InboundRequestDispatcher dispatcher, ZoneInstancingWiring wiring,
+                ClientMessageOutbox outbox)
+            {
+                // The shop clock, as the chat throttle: a test that sets NpcShopClockOverride also drives this window.
+                Func<double> clock = _owner.NpcShopClockOverride ?? _owner._clock;
+                var limiter = new IronGrind.ServerLogic.ActionBar.ActionBarLayoutRateLimiter(clock);
+                var handler = new IronGrind.ServerLogic.ActionBar.ActionBarLayoutRequestHandler(_owner.ActionBarLayouts,
+                    _owner.ActionBarLayoutResolver, new IronGrind.ServerLogic.ActionBar.LevelingActionBarClassSource(_owner.ZoneLeveling),
+                    outbox, limiter);
+                IronGrind.ServerLogic.ActionBar.ActionBarLayoutInboundRegistration.Register(dispatcher, handler);
+                _owner.EntryResponder.Target = new IronGrind.ServerLogic.ActionBar.ActionBarLayoutEntryResponder(
+                    _owner.EntryResponder.Target, _owner.ActionBarLayouts, _directory, outbox);
+
+                _owner.ActionBarLayoutRateLimiter = limiter;
+                _owner.ActionBarLayoutHandler = handler;
+                var listener = new IronGrind.ServerLogic.ActionBar.ActionBarSessionListener(limiter, wiring.Pool);
+                _owner.ActionBarSessionListener = listener;
+                return listener;
+            }
+
             private void BuildRelay()
             {
                 _allowlist = CrossZoneRelayAllowlist.CreateProduction();
@@ -2399,6 +2435,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 PartyChatSessionListener partyChatListener = BuildPartyChat(dispatcher, wiring, outbox);
                 IZoneSlotReleaseListener shopReleaseListener = BuildNpcShop(dispatcher, wiring, outbox);
                 ConsumableSessionListener consumableListener = BuildConsumableUse(dispatcher, wiring, outbox);
+                IZoneSlotReleaseListener actionBarListener = BuildActionBarLayout(dispatcher, wiring, outbox);
 
                 AddPhaseThreeSteps(navigationStep, statusEffects, movement, enemyAI, linkPump, deathAndRespawn, partyStep);
 
@@ -2417,6 +2454,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 // NPC Shop Story 010 D6: admission, reconnect and a reverted reconnect grant guard-chain ownership and SessionReady; release removes them.
                 // Consumable Use Story 006: the release composite also drops the consumable state (before the guard-chain removal; Combat stays last).
                 // Party Chat Story 006: and the chat throttle state, right after the consumable listener (same position rule).
+                // Combat UI Story 003: and the action bar layout rate-limit window, right after the chat listener.
                 var sessionAuthority = new GuardChainSessionAuthority(_owner.GuardChain, wiring.Pool);
                 // Consumable Use Story 006 AC-4: the guard chain first (SessionReady before the cooldown reset), then the consumable listener.
                 var compositeAuthority = new CompositeZoneSessionAuthority(sessionAuthority, consumableListener);
@@ -2427,10 +2465,10 @@ namespace IronGrind.ServerLogic.ZoneServer
                 IZoneSlotReleaseListener releaseListeners = deathAndRespawn == null
                     ? new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), _partyReleaseListener,
-                        shopReleaseListener, consumableListener, partyChatListener, sessionAuthority, _owner.AutoAttackCombat)
+                        shopReleaseListener, consumableListener, partyChatListener, actionBarListener, sessionAuthority, _owner.AutoAttackCombat)
                     : new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), deathAndRespawn, _partyReleaseListener,
-                        shopReleaseListener, consumableListener, partyChatListener, sessionAuthority, _owner.AutoAttackCombat);
+                        shopReleaseListener, consumableListener, partyChatListener, actionBarListener, sessionAuthority, _owner.AutoAttackCombat);
                 wiring.Pool.SetReleaseListener(releaseListeners);
                 var cycleBroadcast = new CycleTimerBroadcastStep(_owner.AutoAttackCombat, wiring.Pool, sendSeam, outbox);
                 Observe(nameof(CycleTimerBroadcastStep));

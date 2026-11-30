@@ -112,5 +112,11 @@ namespace IronGrind.Networking
         /// <c>PartyChatThrottle</c> owns the chat limit (CR-PC-4).
         /// </summary>
         PartyChatRequest = 18,
+
+        /// <summary>
+        /// <c>SetActionBarLayout</c> (Combat UI Story 003, ADR-014 Decision 1). No guard-chain rate limit (gap 0):
+        /// <c>ActionBarLayoutRateLimiter</c> owns the 4 per second limit.
+        /// </summary>
+        SetActionBarLayout = 19,
     }
 }

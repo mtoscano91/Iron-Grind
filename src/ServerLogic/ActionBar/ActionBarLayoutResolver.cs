@@ -167,6 +167,27 @@ namespace IronGrind.ServerLogic.ActionBar
                 return new ActionBarLayoutResolution(ActionBarLayout.Default, false, 1);
             }
 
+            return ValidateSlots(id, classType, in decoded, check);
+        }
+
+        /// <summary>
+        /// Validates a layout a client sent in <c>SetActionBarLayout</c> (quick spec action-bar-layout-save-2026-11-30 rule 4;
+        /// Combat UI Story 003) with the load-time rules: invalid slots become Empty, an invalid flag byte becomes collapsed.
+        /// Logs nothing: the caller logs one line with <see cref="ActionBarLayoutResolution.CorrectionCount"/>.
+        /// </summary>
+        /// <param name="classType">The character's current class type.</param>
+        /// <param name="decoded">The decoded layout.</param>
+        /// <param name="check">The structural check returned by the decode.</param>
+        /// <returns>The corrected layout (never first-filled) and the number of corrections.</returns>
+        public ActionBarLayoutResolution ValidateClientLayout(byte classType, in ActionBarLayout decoded, ActionBarStructuralCheck check)
+        {
+            return ValidateSlots(null, classType, in decoded, check);
+        }
+
+        // Shared by load (logFor set: one warning per correction) and the client message (logFor null: no per-slot log).
+        private ActionBarLayoutResolution ValidateSlots(CharacterID? logFor, byte classType, in ActionBarLayout decoded,
+            ActionBarStructuralCheck check)
+        {
             IReadOnlyList<SkillID> classSkills = _classes.GetClassSkills(classType);
             var slots = new ActionSlot[ActionBarLayout.SLOT_COUNT];
             int corrections = 0;
@@ -177,7 +198,11 @@ namespace IronGrind.ServerLogic.ActionBar
                 if (reason != null)
                 {
                     corrections++;
-                    Debug.LogWarning("[ActionBar] Saved layout of " + id + " slot " + i + " reset to Empty: " + reason + ".");
+                    if (logFor.HasValue)
+                    {
+                        Debug.LogWarning("[ActionBar] Saved layout of " + logFor.Value + " slot " + i + " reset to Empty: " + reason + ".");
+                    }
+
                     slots[i] = ActionSlot.Empty;
                 }
                 else
@@ -189,7 +214,10 @@ namespace IronGrind.ServerLogic.ActionBar
             if (check.FlagInvalid)
             {
                 corrections++;
-                Debug.LogWarning("[ActionBar] Saved layout of " + id + " has an invalid expanded flag byte; reset to collapsed.");
+                if (logFor.HasValue)
+                {
+                    Debug.LogWarning("[ActionBar] Saved layout of " + logFor.Value + " has an invalid expanded flag byte; reset to collapsed.");
+                }
             }
 
             return new ActionBarLayoutResolution(new ActionBarLayout(slots, decoded.BarIsExpanded && !check.FlagInvalid), false, corrections);
