@@ -27,7 +27,7 @@
 ## Acceptance Criteria
 
 - [ ] **Skill tap**, checks in order: Empty → toast "Hold to set this slot."; Locked → lock pulse + "Unlocks at Level {X}."; Dead → shake; OnCooldown → no shake, no sound, cooldown line; no hostile target (SingleHostile) → "Select a target"; no friendly target (SingleFriendly) → "Select a target", except self when solo; all pass → `SkillCastRequest` + optimistic cooldown (none for `CooldownTicks == 0`).
-- [ ] **Potion tap**, checks in order: Empty, Dead, OnCooldown (type timer) as above; out of stock → shake + "No potions left."; resource full → shake + "Already at full HP." / "Already at full MP."; pass → `UseItemRequest` + predict (story 005).
+- [ ] **Potion tap**, checks in order: Empty, Dead, OnCooldown (type timer) as above; out of stock → shake + "No potions left."; resource full → shake + "Already at full HP." / "Already at full MP."; pass → `PotionClientCooldowns.TryUse` (story 005: predicts, takes the requestId and sends `UseItemRequest`; its `OnCooldown` result is handled like the OnCooldown check).
 - [ ] **Cooldown line**: at most once per cooldown per skill / per potion effect type; in a party it is a local chat line "{name} is on cooldown."; solo it is a 2 s toast with the same words; a new cooldown can write it again.
 - [ ] **Skill results** map per CR-CUI-18 (OnCooldown → revert + cooldown line, not shake; Silenced → purple flash + X + toast; others as the table); **potion rejections** map per action-bar.md Server rejections (each clears the predicted cooldown on every slot of the type).
 - [ ] S5–S8 taps are ignored while the bar is collapsed (CR-CUI-10).
