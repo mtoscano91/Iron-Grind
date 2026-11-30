@@ -190,10 +190,10 @@ fraction = Mathf.Clamp01( (float)remainingTicks / (float)CooldownTicks )
 
 ```
 if EffectTypeCooldownRemaining ≤ 0: return (overlay hidden)
-fraction = Mathf.Clamp01( EffectTypeCooldownRemaining / CooldownSecondsAtUse )
+fraction = Mathf.Clamp01( EffectTypeCooldownRemaining / EffectTypeCooldownDurationAtUse )
 ```
 
-`EffectTypeCooldownRemaining` is `HPCooldownRemaining` or `MPCooldownRemaining` (float seconds, counts down on the client). `CooldownSecondsAtUse` is the `ConsumableData.CooldownSeconds` of the potion that started the timer (20 / 30 / 45 s, never 0), stored with the timer so that every slot of that type draws the same arc, whichever tier it holds. Example: HP Medium used (30 s); 12 s later `HPCooldownRemaining = 18` → `fraction = 0.6` on every HP slot.
+`EffectTypeCooldownRemaining` is `HPCooldownRemaining` or `MPCooldownRemaining` (float seconds, counts down on the client). `EffectTypeCooldownDurationAtUse` (`HPCooldownDurationAtUse` / `MPCooldownDurationAtUse`, consumable-use-system.md Rule 5) is the `ConsumableData.CooldownSeconds` of the potion that started the timer (20 / 30 / 45 s, never 0), stored with the timer so that every slot of that type draws the same arc, whichever tier it holds. Example: HP Medium used (30 s); 12 s later `HPCooldownRemaining = 18` → `fraction = 0.6` on every HP slot.
 
 | Variable | Type | Source | Range |
 |---|---|---|---|
