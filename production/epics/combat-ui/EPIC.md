@@ -55,7 +55,7 @@ This epic is complete when:
 
 ## Next Step
 
-Story 001 Complete (2026-11-30). Next: `/story-readiness production/epics/combat-ui/story-002-layout-persistence.md` (server track), or story 004 (client track).
+Stories 001–002 Complete (2026-11-30). Next: `/story-readiness production/epics/combat-ui/story-003-layout-server-messages.md` (server track), or story 004 (client track).
 
 ## Stories
 
@@ -64,7 +64,7 @@ Story 001 Complete (2026-11-30). Next: `/story-readiness production/epics/combat
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | [Layout types, codec and message ids](story-001-layout-wire-types.md) | Logic | Complete (2026-11-30) | ADR-004, ADR-014 |
-| 002 | [Layout persistence — column, load step 5b, save](story-002-layout-persistence.md) | Integration | Ready | ADR-006 |
+| 002 | [Layout persistence — column, load step 5b, save](story-002-layout-persistence.md) | Integration | Complete (2026-11-30) | ADR-006 |
 | 003 | [Server layout messages — handler and push](story-003-layout-server-messages.md) | Integration | Ready | ADR-014, ADR-004 |
 | 004 | [Action slot state model and client views](story-004-action-slot-state-model.md) | Logic | Ready | ADR-008 A1 |
 | 005 | [Client potion cooldown timers and prediction](story-005-potion-client-cooldowns.md) | Logic | Ready | ADR-008 A1 |

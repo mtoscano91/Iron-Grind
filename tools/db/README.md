@@ -9,6 +9,7 @@ tooling is out of scope until the Hosting Backend ADR defines the deployment pip
 | 2 | `migrations/002_create_pending_purchases.sql` | `pending_purchases` (foreign key to `character_records`) + `ix_pending_purchases_char_id` |
 | 3 | `migrations/003_pending_purchases_request_unique.sql` | unique index `ux_pending_purchases_char_request` on `pending_purchases (char_id, request_id)` |
 | 4 | `migrations/004_create_accounts.sql` | sequences `account_id_seq`, `character_id_seq`, `zone_id_seq`; `accounts`; foreign key `fk_character_records_account`; indexes `ix_character_records_account_id` and `ux_character_records_name_lower` |
+| 5 | `migrations/005_character_records_action_bar_layout.sql` | nullable `BYTEA` column `character_records.action_bar_layout` (41 bytes, NULL = no saved action bar layout) + check constraint `ck_character_records_action_bar_layout_len` |
 
 Run them **in that order**; `002` fails without `001`, `003` runs after `002` and fails without it, `004` fails without `001`. They are **not
 re-runnable** (plain `CREATE TABLE` / `CREATE SEQUENCE` / `CREATE UNIQUE INDEX`): run each once per database. A schema change is a new numbered script, never an edit to an applied one.
@@ -16,7 +17,7 @@ re-runnable** (plain `CREATE TABLE` / `CREATE SEQUENCE` / `CREATE UNIQUE INDEX`)
 Nothing records which scripts a database has had (no version table while migrations are manual). To check, run
 `\dt` in `psql`: `character_records` means `001` ran, `pending_purchases` means `002` ran. For `003`, run `\di ux_pending_purchases_char_request` in `psql` (or
 `SELECT indexdef FROM pg_indexes WHERE indexname = 'ux_pending_purchases_char_request'`): a row means `003` ran. For `004`, `\dt accounts` shows the table and `\ds` lists
-the three sequences (`account_id_seq`, `character_id_seq`, `zone_id_seq`).
+the three sequences (`account_id_seq`, `character_id_seq`, `zone_id_seq`). For `005`, `\d character_records` lists the `action_bar_layout` column (type `bytea`) and the check constraint `ck_character_records_action_bar_layout_len`.
 
 ## Applying them
 
@@ -29,6 +30,7 @@ $psql = "$env:LOCALAPPDATA\IronGrind\pgsql16\bin\psql.exe"
 & $psql -h 127.0.0.1 -U irongrind -d irongrind -1 -v ON_ERROR_STOP=1 -f tools/db/migrations/002_create_pending_purchases.sql
 & $psql -h 127.0.0.1 -U irongrind -d irongrind -1 -v ON_ERROR_STOP=1 -f tools/db/migrations/003_pending_purchases_request_unique.sql
 & $psql -h 127.0.0.1 -U irongrind -d irongrind -1 -v ON_ERROR_STOP=1 -f tools/db/migrations/004_create_accounts.sql
+& $psql -h 127.0.0.1 -U irongrind -d irongrind -1 -v ON_ERROR_STOP=1 -f tools/db/migrations/005_character_records_action_bar_layout.sql
 ```
 
 `ON_ERROR_STOP=1` makes `psql` stop at the first error and exit non-zero; `-1` (`--single-transaction`) runs the

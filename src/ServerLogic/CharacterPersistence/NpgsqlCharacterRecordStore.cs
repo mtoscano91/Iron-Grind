@@ -69,7 +69,8 @@ namespace IronGrind.CharacterPersistence
             + "current_hp AS CurrentHp, current_mp AS CurrentMp, gold_balance AS GoldBalance, "
             + "gold_version AS GoldVersion, last_zone_id AS LastZoneId, gear_slots::text AS GearSlotsJson, "
             + "inventory_slots::text AS InventorySlotsJson, save_version AS SaveVersion, "
-            + "created_at_utc AS CreatedAtUtc, last_saved_at_utc AS LastSavedAtUtc "
+            + "created_at_utc AS CreatedAtUtc, last_saved_at_utc AS LastSavedAtUtc, "
+            + "action_bar_layout AS ActionBarLayout "
             + "FROM character_records WHERE character_id = @CharacterId";
 
         private const string INSERT_SQL =
@@ -99,6 +100,8 @@ namespace IronGrind.CharacterPersistence
             + "movement_speed = @MovementSpeed, current_hp = @CurrentHp, current_mp = @CurrentMp, "
             + "gold_balance = @GoldBalance, gold_version = @GoldVersion, last_zone_id = @LastZoneId, "
             + "gear_slots = @GearSlotsJson::jsonb, inventory_slots = @InventorySlotsJson::jsonb, "
+            // Combat UI Story 002: a null layout keeps the stored one (a service not wired with the layout store never wipes a bar).
+            + "action_bar_layout = COALESCE(@ActionBarLayout, action_bar_layout), "
             + "save_version = save_version + 1, last_saved_at_utc = NOW() "
             + "WHERE character_id = @CharacterId AND save_version = @ExpectedVersion";
 
@@ -290,6 +293,9 @@ namespace IronGrind.CharacterPersistence
 
             /// <summary>last_saved_at_utc.</summary>
             public DateTime LastSavedAtUtc { get; set; }
+
+            /// <summary>action_bar_layout (BYTEA, nullable).</summary>
+            public byte[] ActionBarLayout { get; set; }
         }
 
         /// <summary>The parameter of the fetch statement (a named type, so <c>Assets/link.xml</c> can preserve it).</summary>
@@ -391,6 +397,9 @@ namespace IronGrind.CharacterPersistence
 
             /// <summary>inventory_slots as JSON text.</summary>
             public string InventorySlotsJson { get; set; }
+
+            /// <summary>action_bar_layout (BYTEA); null = keep the stored value (update only; the insert leaves the column NULL).</summary>
+            public byte[] ActionBarLayout { get; set; }
         }
 
         /// <summary>Creates the store over a pooled data source.</summary>
@@ -762,6 +771,11 @@ namespace IronGrind.CharacterPersistence
 
         private static RecordParameters ToParameters(CharacterRecord r, uint expectedSaveVersion)
         {
+            if (r.ActionBarLayout != null && r.ActionBarLayout.Length != IronGrind.Networking.ActionBarLayout.BODY_SIZE)
+            {
+                throw new ArgumentException("ActionBarLayout must be null or " + IronGrind.Networking.ActionBarLayout.BODY_SIZE + " bytes, was " + r.ActionBarLayout.Length + ".", nameof(r));
+            }
+
             // The JSON encoding is the copy of the slot arrays: it runs here, on the calling thread, before any await.
             return new RecordParameters
             {
@@ -795,6 +809,7 @@ namespace IronGrind.CharacterPersistence
                 ExpectedVersion = expectedSaveVersion,
                 GearSlotsJson = CharacterSlotJsonCodec.EncodeGearSlots(r.GearSlots),
                 InventorySlotsJson = CharacterSlotJsonCodec.EncodeInventorySlots(r.InventorySlots, r.InventoryItemCounts, r.InventoryEnhancementLevels),
+                ActionBarLayout = r.ActionBarLayout == null ? null : (byte[])r.ActionBarLayout.Clone(),
             };
         }
 
@@ -832,6 +847,8 @@ namespace IronGrind.CharacterPersistence
                 CreatedAtUtc = ToUtc(row.CreatedAtUtc),
                 LastSavedAtUtc = ToUtc(row.LastSavedAtUtc),
             };
+            // NULL = no saved layout. The column CHECK keeps the length at 41; the load step validates the content.
+            r.ActionBarLayout = row.ActionBarLayout;
             CharacterSlotJsonCodec.DecodeGearSlots(row.GearSlotsJson, r.GearSlots);
             CharacterSlotJsonCodec.DecodeInventorySlots(row.InventorySlotsJson, r.InventorySlots, r.InventoryItemCounts, r.InventoryEnhancementLevels);
             return r;

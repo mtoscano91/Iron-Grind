@@ -8346,3 +8346,26 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Fixes: Estimate 4–6 h; Performance section (one-time load step per login, +41 bytes on the existing UPDATE, no per-tick cost)
 - Advisory, not applied: ADR-014 / ADR-008 not cited; quick spec rule 4 still says 0xE1A0 "proposed"
 - Next: /dev-story production/epics/combat-ui/story-002-layout-persistence.md (needs portable PG 16 for the Database tests)
+
+## Session Extract — /dev-story 2026-11-30
+- Story: production/epics/combat-ui/story-002-layout-persistence.md — Layout Persistence (Record Column, Load Step 5b, Save)
+- Files changed: src/ServerLogic/ActionBar/{IActionBarLayoutStore, ActionBarLayoutStore, ActionBarLayoutResolver, ActionBarLayoutResolution, EmptySkillDefinitionSource}.cs (new); src/ServerLogic/CharacterPersistence/{CharacterRecord, CharacterPersistenceService, NpgsqlCharacterRecordStore, InMemoryCharacterRecordStore}.cs; src/ServerLogic/ZoneServer/ZoneServerComposition.cs; tools/db/migrations/005_character_records_action_bar_layout.sql (new, applied to the dev DB by the user 2026-11-30); tools/db/README.md; tests/EditMode/CharacterPersistence/CharacterPersistence_Contract_tests.cs (field 24 in the property list; ArrayPropertiesHaveNoSetter exempts the nullable layout); docs/tech-debt-register.md (TD-120)
+- Test written: tests/EditMode/CombatUI/ActionBarLayout_Persistence_tests.cs — 21 regular + 5 Explicit Database, 26/26 pass. Full EditMode (!Database): 9438/9438.
+- Design: record field byte[] (null = NULL), decoded at load with the story 001 codec; save UPDATE uses COALESCE (null keeps the stored layout); layout store removed at ReleaseSession (saves snapshot first); potion tier proxy = EffectMagnitude (no tier field in the Item Database); "dirty" is structural (every save writes the in-memory layout); composition wires store + resolver, exposes ActionBarLayouts for story 003.
+- Blockers: None. TD-120 logged: all 107 older Unity Database tests fail on fk_character_records_account (migration 004) — pre-existing; user chose fix-later.
+- Next: /code-review (the files above) then /story-done production/epics/combat-ui/story-002-layout-persistence.md
+
+## Session Extract — /code-review story 002 2026-11-30
+- Verdict: CHANGES REQUIRED → user "fix all" → all applied (not committed). unity-specialist: 1 required + 3 suggestions; qa-tester: GAPS (8).
+- Required fix: ApplyLoadedRecord removes the held action bar layout right after the session entry (a failed reload left the old layout for a character with no session).
+- Suggestions applied: FirstFill split (AppendUnlockedSkills / AppendPotions) and Validate per-slot check extracted (SlotRejectReason) — all methods < 40 lines; ReleaseSession remarks "tick thread only"; composition warns when the real S2 loader has no SkillDatabase (stand-in loader stays silent — a first version warned always and broke 3 composition tests with NoUnexpectedReceived).
+- Tests: 30 regular + 8 Database (was 21 + 5): reload / failed-load layout entry, potion slot not refilled with potions in the bag, NoUnexpectedReceived on validation / first-fill tests, level 0, missing roster skill, S < M < L potion order (asset magnitudes 80 / 220 / 500), empty 20-slot bag, non-consumable in a potion slot; DB: 40-byte layout rejected, unwired service keeps stored layout, pre-migration row first-fills (SeedStoredLayout helper: the insert never writes the layout).
+- Runs: EditMode !Database 9447/9447 (0 error CS); story fixtures incl. Database 38/38.
+- Next: /story-done production/epics/combat-ui/story-002-layout-persistence.md
+
+## Session Extract — /story-done 2026-11-30
+- Verdict: COMPLETE WITH NOTES
+- Story: production/epics/combat-ui/story-002-layout-persistence.md — Layout Persistence (Record Column, Load Step 5b, Save)
+- Tech debt logged: 1 (TD-120, Unity Database tests vs migration 004 FK — pre-existing)
+- Also written: story Complete + Completion Notes (5 advisory deviations); EPIC row 002, Next Step; index Combat UI 2/9
+- Next recommended: production/epics/combat-ui/story-003-layout-server-messages.md (/story-readiness) — server track; story 004 is the independent client track

@@ -196,6 +196,7 @@ namespace IronGrind.Tests.EditMode.CharacterPersistence
             ("CreatedAtUtc", typeof(DateTime)), ("LastSavedAtUtc", typeof(DateTime)),
             ("GearSlots", typeof(GearSlotRecord[])), ("InventorySlots", typeof(ItemID[])),
             ("InventoryItemCounts", typeof(int[])), ("InventoryEnhancementLevels", typeof(byte[])),
+            ("ActionBarLayout", typeof(byte[])),
         };
 
         [Test]
@@ -505,7 +506,9 @@ namespace IronGrind.Tests.EditMode.CharacterPersistence
         [Test]
         public void CharacterRecord_ArrayPropertiesHaveNoSetter()
         {
-            foreach ((string name, Type _) in ExpectedRecordProperties.Where(e => e.Type.IsArray))
+            // ActionBarLayout (field 24, Combat UI Story 002) is excluded: it is nullable (NULL = no saved layout), so it is
+            // replaced whole, never a fixed-capacity array edited in place.
+            foreach ((string name, Type _) in ExpectedRecordProperties.Where(e => e.Type.IsArray && e.Name != nameof(CharacterRecord.ActionBarLayout)))
             {
                 PropertyInfo p = typeof(CharacterRecord).GetProperty(name);
                 Assert.IsNull(p.GetSetMethod(true), name + " must not be replaceable (fixed-capacity array)");

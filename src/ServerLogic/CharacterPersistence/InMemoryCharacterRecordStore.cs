@@ -361,6 +361,13 @@ namespace IronGrind.CharacterPersistence
                 copy.SaveVersion = unchecked(expectedSaveVersion + 1u);
                 copy.LastSavedAtUtc = _utcNow();
                 copy.CreatedAtUtc = stored.CreatedAtUtc;
+
+                // Mirrors the SQL COALESCE(@action_bar_layout, action_bar_layout): a save with no layout keeps the stored one.
+                if (copy.ActionBarLayout == null && stored.ActionBarLayout != null)
+                {
+                    copy.ActionBarLayout = (byte[])stored.ActionBarLayout.Clone();
+                }
+
                 _rows[copy.CharacterID] = copy;
                 return 1;
             }

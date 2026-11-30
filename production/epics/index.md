@@ -33,7 +33,7 @@ Control Manifest Version: 2026-11-06
 | [NPC Shop](npc-shop/EPIC.md) | Feature | NPC Shop | design/gdd/npc-shop.md | 10 stories (written 2026-11-19), 10 Complete | Complete (2026-11-25) — server only; town hub is a zone data flag (D1); no `PendingSell` (ADR-001 note); shop UI to presentation |
 | [Consumable Use](consumable-use/EPIC.md) | Feature | Consumable Use System | design/gdd/consumable-use-system.md | 7 stories (written 2026-11-26), 7 Complete | Complete (2026-11-26) — server only; hotbar, its save/load and client predict to presentation (D1, D2); dedup cleared on zone entry instead of lastSeenUseItemRequestId (D3) |
 | [Party Chat](party-chat/EPIC.md) | Feature | Party Chat | design/gdd/party-chat.md | 7 stories (written 2026-11-26), 7 Complete | Complete (2026-11-26) — server only; chat panel and client pending/confirmed display to presentation after `/ux-design` (D1); AC-PC-3c end to end waits for TD-119 (D2) |
-| [Combat UI](combat-ui/EPIC.md) | Presentation | Combat UI (action bar) | design/gdd/combat-ui.md (+ design/ux/action-bar.md, quick spec action-bar-layout-save) | 9 stories (written 2026-11-30), 1 Complete | In Progress (2026-11-30) |
+| [Combat UI](combat-ui/EPIC.md) | Presentation | Combat UI (action bar) | design/gdd/combat-ui.md (+ design/ux/action-bar.md, quick spec action-bar-layout-save) | 9 stories (written 2026-11-30), 2 Complete | In Progress (2026-11-30) |
 
 ## Notes
 

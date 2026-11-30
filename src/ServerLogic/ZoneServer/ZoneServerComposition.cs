@@ -509,6 +509,9 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The character persistence service built at S5 (game-system stories take it from here), or null.</summary>
         internal CharacterPersistenceService PersistenceService { get; private set; }
 
+        /// <summary>The per-character in-memory action bar layouts (Combat UI Story 002); built with persistence, read by Story 003.</summary>
+        internal IronGrind.ServerLogic.ActionBar.IActionBarLayoutStore ActionBarLayouts { get; private set; }
+
         /// <summary>True once S4 created the data source (before the warm-up).</summary>
         internal bool DataSourceCreated { get; private set; }
 
@@ -2127,9 +2130,32 @@ namespace IronGrind.ServerLogic.ZoneServer
                 var locator = new ZoneServerCharacterZoneLocator(_owner._zoneId);
                 Observe(nameof(ZoneServerCharacterZoneLocator));
                 _owner.ZoneCurrency = new ZoneCurrencySystem();
+                // Combat UI Story 002: the action bar layout store and the load-step resolver. The skill roster is the override,
+                // then the S2 loader's, then one that finds nothing (no ScriptableObject is created here).
+                SkillDatabase layoutSkills = _owner.SkillDatabaseOverride;
+                if (layoutSkills == null)
+                {
+                    layoutSkills = (_owner._staticDataLoader as IZoneClassSkillData)?.LoadedSkillDatabase;
+                }
+
+                // Warned only when the real S2 loader is present but has no roster (a production misconfiguration); the
+                // stand-in loader (tests only) has no roster by design and stays silent, like BuildSkillSystem's fallback.
+                if (layoutSkills == null && _owner._staticDataLoader is IZoneClassSkillData)
+                {
+                    Debug.LogWarning("[ZoneServer] No SkillDatabase loaded; the action bar first-fill offers no skills (potions only).");
+                }
+
+                IronGrind.SkillSystem.ISkillDefinitionSource layoutSkillSource = layoutSkills != null
+                    ? (IronGrind.SkillSystem.ISkillDefinitionSource)layoutSkills
+                    : IronGrind.ServerLogic.ActionBar.EmptySkillDefinitionSource.Instance;
+                var layoutStore = new IronGrind.ServerLogic.ActionBar.ActionBarLayoutStore();
+                var layoutResolver = new IronGrind.ServerLogic.ActionBar.ActionBarLayoutResolver(
+                    _owner.ClassRegistryInUse, layoutSkillSource, _owner.ItemDatabaseInUse);
+                _owner.ActionBarLayouts = layoutStore;
                 _owner.PersistenceService = new CharacterPersistenceService(store, _owner.ZoneCharacterStats,
                     _owner.ZoneLeveling, _owner.ZoneInventory, _owner.ZoneCurrency, _owner.ZoneEquipment, locator, writeQueue,
-                    () => DateTime.UtcNow, TimeSpan.FromSeconds(CharacterPersistenceConstants.PERSISTENCE_WRITE_TIMEOUT_SECONDS));
+                    () => DateTime.UtcNow, TimeSpan.FromSeconds(CharacterPersistenceConstants.PERSISTENCE_WRITE_TIMEOUT_SECONDS),
+                    layoutStore, layoutResolver);
                 Observe(nameof(CharacterPersistenceService));
                 return true;
             }

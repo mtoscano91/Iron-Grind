@@ -1,7 +1,7 @@
 # Story 002: Layout Persistence — Record Column, Load Step 5b, Save
 
 > **Epic**: Combat UI (Action Bar)
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation (ServerLogic code)
 > **Type**: Integration
 > **Manifest Version**: 2026-11-27
@@ -27,13 +27,13 @@
 
 ## Acceptance Criteria
 
-- [ ] Migration adds nullable `action_bar_layout` (41 bytes) to the character table; `CreateStub` leaves it NULL; existing rows load unchanged.
-- [ ] **First-fill** (column NULL): after inventory restore, S1… hold the unlocked class skills in unlock order, then each distinct bag potion item (non-null `ConsumableData`, RestoreHP / RestoreMP) in the next Empty slot, HP before MP, Small → Medium → Large; `BarIsExpanded = 0`; layout marked dirty.
-- [ ] **Validation** (column set): a Skill not in `GetClassSkills(classType)` → Empty; a Potion whose item is missing, has null `ConsumableData` or another EffectType → Empty; structural failures (story 001) → Empty / flag 0; a locked skill and a 0-stock potion are kept; each failure logs a warning; layout marked dirty when anything changed.
-- [ ] The step never fails the load (worst case: all Empty).
-- [ ] `SaveSession` and `SaveIrreversibleOutcome` write the in-memory layout (read with steps 2–6); after a save, reload returns the same layout.
-- [ ] The ghost pre-disconnect snapshot (CGS-3) carries the layout and the ghost write persists it.
-- [ ] A first-filled layout is written by the next save, so a later login never refills (AC-AB-11 server half).
+- [x] Migration adds nullable `action_bar_layout` (41 bytes) to the character table; `CreateStub` leaves it NULL; existing rows load unchanged.
+- [x] **First-fill** (column NULL): after inventory restore, S1… hold the unlocked class skills in unlock order, then each distinct bag potion item (non-null `ConsumableData`, RestoreHP / RestoreMP) in the next Empty slot, HP before MP, Small → Medium → Large; `BarIsExpanded = 0`; layout marked dirty.
+- [x] **Validation** (column set): a Skill not in `GetClassSkills(classType)` → Empty; a Potion whose item is missing, has null `ConsumableData` or another EffectType → Empty; structural failures (story 001) → Empty / flag 0; a locked skill and a 0-stock potion are kept; each failure logs a warning; layout marked dirty when anything changed.
+- [x] The step never fails the load (worst case: all Empty).
+- [x] `SaveSession` and `SaveIrreversibleOutcome` write the in-memory layout (read with steps 2–6); after a save, reload returns the same layout.
+- [x] The ghost pre-disconnect snapshot (CGS-3) carries the layout and the ghost write persists it.
+- [x] A first-filled layout is written by the next save, so a later login never refills (AC-AB-11 server half).
 
 ---
 
@@ -74,7 +74,7 @@ No per-tick cost. Load step 5b runs once per login on the tick thread: one 41-by
 **Story Type**: Integration
 **Required evidence**: `tests/EditMode/CombatUI/ActionBarLayout_Persistence_tests.cs` (Database category) — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (38/38 incl. 8 Database, 2026-11-30)
 
 ---
 
@@ -82,3 +82,18 @@ No per-tick cost. Load step 5b runs once per login on the tick thread: one 41-by
 
 - Depends on: Story 001
 - Unlocks: Story 003
+
+---
+
+## Completion Notes
+**Completed**: 2026-11-30
+**Criteria**: 7/7 passing (none deferred)
+**Deviations** (advisory, accepted):
+1. Potion tier order Small → Medium → Large uses `ConsumableData.EffectMagnitude` (the Item Database has no potion tier field; asset magnitudes 80 / 220 / 500 match the tier order).
+2. The save `UPDATE` writes `COALESCE(@ActionBarLayout, action_bar_layout)`: a save carrying no layout keeps the stored one, so a service built without the layout store never wipes a bar to NULL (which would cause a refill).
+3. CGS-3 lists the layout in the pre-disconnect snapshot; the ghost write reads it from the in-memory store at save time instead (only a connected client's `SetActionBarLayout` changes it, so it cannot change during the ghost period — same as inventory / XP in `TryBuildSnapshot`).
+4. "Dirty" is structural: every save writes the whole record, layout included.
+5. QA case AC-1 "existing Character Persistence DB tests pass" is not met: 107 older Unity Database tests fail on `fk_character_records_account` (migration 004) — pre-existing, logged as TD-120 (user decision: fix later).
+**Test Evidence**: Integration — `tests/EditMode/CombatUI/ActionBarLayout_Persistence_tests.cs` (30 regular + 8 Explicit Database, all pass). Full EditMode (!Database): 9447/9447. Migration 005 applied to the dev DB 2026-11-30.
+**Code Review**: Complete — `/code-review` 2026-11-30 CHANGES REQUIRED → fixed (failed reload drops the held layout; FirstFill / Validate split under 40 lines; composition warns when the real loader has no skill roster; ReleaseSession tick-thread remark; +12 tests). LP-CODE-REVIEW / QL-TEST-COVERAGE gates skipped (lean).
+**Extra files**: `src/ServerLogic/ZoneServer/ZoneServerComposition.cs` (production wiring; exposes `ActionBarLayouts` for Story 003), `tests/EditMode/CharacterPersistence/CharacterPersistence_Contract_tests.cs` (field 24), `tools/db/README.md`, `docs/tech-debt-register.md` (TD-120).

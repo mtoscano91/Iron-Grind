@@ -8,6 +8,9 @@ using IronGrind.EquipmentSystem;
 using IronGrind.EnhancementSystem;
 using IronGrind.InventorySystem;
 using IronGrind.LevelingSystem;
+using IronGrind.ServerLogic.ActionBar;
+using ActionBarLayout = IronGrind.Networking.ActionBarLayout;
+using ActionBarLayoutBodyCodec = IronGrind.Networking.ActionBarLayoutBodyCodec;
 
 namespace IronGrind.CharacterPersistence
 {
@@ -41,6 +44,10 @@ namespace IronGrind.CharacterPersistence
         // Always injected: Character Persistence never reads the system clock (Story 002 rule).
         private readonly Func<DateTime> _utcNow;
         private readonly TimeSpan _writeTimeout = TimeSpan.FromSeconds(CharacterPersistenceConstants.PERSISTENCE_WRITE_TIMEOUT_SECONDS);
+
+        // Combat UI Story 002: both null on a service built without the layout step (the earlier constructors).
+        private readonly IActionBarLayoutStore _actionBarLayouts;
+        private readonly ActionBarLayoutResolver _actionBarResolver;
 
         // Persistence-layer session table (Story 007 readiness decision 2): lock-guarded, holds no game state.
         private readonly Dictionary<CharacterID, SessionEntry> _sessions = new Dictionary<CharacterID, SessionEntry>();
@@ -182,6 +189,44 @@ namespace IronGrind.CharacterPersistence
                 utcNow,
                 TimeSpan.FromSeconds(CharacterPersistenceConstants.PERSISTENCE_WRITE_TIMEOUT_SECONDS))
         {
+        }
+
+        /// <summary>
+        /// Creates the fully wired save service with the action bar layout step (Combat UI Story 002; quick spec
+        /// action-bar-layout-save-2026-11-30 rules 2-3): load step 5b resolves the layout into
+        /// <paramref name="actionBarLayouts"/>, every save writes it, and <see cref="ReleaseSession"/> removes it.
+        /// The earlier constructors leave the step off: such a service saves a null layout, which keeps the stored one.
+        /// </summary>
+        /// <param name="store">The record store.</param>
+        /// <param name="stats">Character Stats.</param>
+        /// <param name="leveling">The Leveling service.</param>
+        /// <param name="inventory">The Inventory service.</param>
+        /// <param name="currency">The Currency persistence seam.</param>
+        /// <param name="equipment">The Equipment System.</param>
+        /// <param name="zones">Tells the save which zone the character is in.</param>
+        /// <param name="queue">The per-character write queue.</param>
+        /// <param name="utcNow">The UTC clock used to measure write latency.</param>
+        /// <param name="writeTimeout">The store update timeout; greater than zero.</param>
+        /// <param name="actionBarLayouts">The per-character in-memory layout holder.</param>
+        /// <param name="actionBarResolver">First-fill / validation of the stored layout at load.</param>
+        /// <exception cref="ArgumentNullException">A dependency is null.</exception>
+        public CharacterPersistenceService(
+            ICharacterRecordStore store,
+            IronGrind.CharacterStats.CharacterStats stats,
+            LevelingService leveling,
+            IInventoryService inventory,
+            ICurrencyStateRestore currency,
+            IEquipmentService equipment,
+            ICharacterZoneLocator zones,
+            CharacterWriteQueue queue,
+            Func<DateTime> utcNow,
+            TimeSpan writeTimeout,
+            IActionBarLayoutStore actionBarLayouts,
+            ActionBarLayoutResolver actionBarResolver)
+            : this(store, stats, leveling, inventory, currency, equipment, zones, queue, utcNow, writeTimeout)
+        {
+            _actionBarLayouts = actionBarLayouts ?? throw new ArgumentNullException(nameof(actionBarLayouts));
+            _actionBarResolver = actionBarResolver ?? throw new ArgumentNullException(nameof(actionBarResolver));
         }
 
         /// <summary>
@@ -433,6 +478,10 @@ namespace IronGrind.CharacterPersistence
                 _sessions.Remove(record.CharacterID);
             }
 
+            // Combat UI Story 002 review: likewise the held action bar layout. A reload that fails before step 5b must not leave
+            // the previous session's layout for a character with no session (Story 003 reads and changes this store).
+            _actionBarLayouts?.Remove(record.CharacterID);
+
             // Party System Story 012: without this no production path marks the entity as a player, and
             // CharacterStats.AddExperience drops every kill award for it (it ignores non-player entities).
             _leveling.RegisterPlayerEntity(entityId);
@@ -478,6 +527,29 @@ namespace IronGrind.CharacterPersistence
                 return CharacterLoadCode.InventoryNotRestored;
             }
 
+            // Step 5b (Combat UI Story 002, CR-CP-3): the action bar layout, once the bag is restored. NULL column = first-fill,
+            // otherwise per-slot validation. Never fails the load: a throw is logged and the bar starts all Empty. "Dirty" is
+            // structural: every save writes the in-memory layout, so a first-filled layout is written by the next save and a
+            // later login never refills it (AC-AB-11, server half).
+            if (_actionBarLayouts != null)
+            {
+                ActionBarLayout resolved;
+                try
+                {
+                    resolved = _actionBarResolver.Resolve(
+                        record.CharacterID, record.ClassType, record.Level, record.ActionBarLayout,
+                        record.InventorySlots, record.InventoryItemCounts).Layout;
+                }
+                catch (Exception e)
+                {
+                    UnityEngine.Debug.LogError("[CharacterPersistence] Action bar layout step failed for " + record.CharacterID
+                        + "; the bar starts empty: " + e);
+                    resolved = ActionBarLayout.Default;
+                }
+
+                _actionBarLayouts.Set(record.CharacterID, resolved);
+            }
+
             // Step 6: gold balance and version, no OnGoldSync.
             _currency.RestoreCharacter(record.CharacterID, record.GoldBalance, record.GoldVersion);
 
@@ -512,9 +584,13 @@ namespace IronGrind.CharacterPersistence
         /// Takes the same lock as the rest of the session table. A write already queued for the character is not
         /// cancelled: it finds no entry at its turn (an irreversible write then gives
         /// <see cref="CharacterSaveResult.CharacterNotFound"/>). Calling it twice is safe; the second call returns false.
+        /// Tick thread only (ADR-011) when the service holds action bar layouts: it removes the character's entry from the
+        /// unsynchronised <c>IActionBarLayoutStore</c> (Combat UI Story 002).
         /// </remarks>
         public bool ReleaseSession(CharacterID id, out EntityID entityId)
         {
+            // The save snapshot is taken synchronously when SaveSession is called, before the coordinator releases (Combat UI Story 002).
+            _actionBarLayouts?.Remove(id);
             lock (_sessionLock)
             {
                 if (_sessions.TryGetValue(id, out SessionEntry entry))
@@ -826,6 +902,15 @@ namespace IronGrind.CharacterPersistence
             // Step 6: the current zone; Invalid keeps the loaded one.
             ZoneID zone = _zones.GetCurrentZone(id);
             record.LastZoneID = zone == ZoneID.Invalid ? entry.LastZoneId : zone;
+
+            // Step 7 (Combat UI Story 002): the in-memory action bar layout, if wired and held; otherwise null = keep the stored one.
+            if (_actionBarLayouts != null && _actionBarLayouts.TryGet(id, out ActionBarLayout layout))
+            {
+                var bytes = new byte[ActionBarLayout.BODY_SIZE];
+                ActionBarLayoutBodyCodec.Write(bytes, in layout);
+                record.ActionBarLayout = bytes;
+            }
+
             return true;
         }
 

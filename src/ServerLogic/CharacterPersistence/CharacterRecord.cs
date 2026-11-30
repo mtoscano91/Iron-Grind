@@ -126,6 +126,13 @@ namespace IronGrind.CharacterPersistence
         /// <summary>Inventory enhancement level per slot; parallel to <see cref="InventorySlots"/>.</summary>
         public byte[] InventoryEnhancementLevels { get; }
 
+        /// <summary>
+        /// The action bar layout (CR-CP-2 field 24; quick spec action-bar-layout-save-2026-11-30 rule 1): null = no saved
+        /// layout (database NULL), otherwise exactly 41 bytes (<c>ActionBarLayoutBodyCodec</c> body). On a save, null means
+        /// "keep the stored value". Not a fixed-capacity array like the others: it is replaced, not edited in place.
+        /// </summary>
+        public byte[] ActionBarLayout { get; set; }
+
         /// <summary>Returns a deep copy: every scalar copied, every array a new array with the same contents.</summary>
         public CharacterRecord Clone()
         {
@@ -160,6 +167,7 @@ namespace IronGrind.CharacterPersistence
                 SaveVersion = SaveVersion,
                 CreatedAtUtc = CreatedAtUtc,
                 LastSavedAtUtc = LastSavedAtUtc,
+                ActionBarLayout = ActionBarLayout == null ? null : (byte[])ActionBarLayout.Clone(),
             };
             Array.Copy(GearSlots, copy.GearSlots, GearSlots.Length);
             Array.Copy(InventorySlots, copy.InventorySlots, InventorySlots.Length);
