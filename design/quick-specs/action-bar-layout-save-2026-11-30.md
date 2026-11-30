@@ -34,13 +34,13 @@ This spec defines them (rules below).
 
 3. **Save**: `SaveSession` gets a read step in CR-CP-10 (the in-memory layout, alongside steps 2–6), and `SaveIrreversibleOutcome` writes it with the whole record. **There is no save just for a bar edit** — layout changes ride the existing event-driven triggers (CR-CP-4: logout, TTL expiry, zone close, level-up, enhancement, item consumption, respec). The ghost pre-disconnect snapshot (`networking-ghost-character-state.md` CGS-3) includes the layout.
 
-4. **`SetActionBarLayout`** — client → server, R-OD, MessageTypeID **0xE1A0** (proposed; confirm at story readiness, R-OD range 0xE000–0xEFFF), 41-byte body = the rule 1 layout.
+4. **`SetActionBarLayout`** — client → server, R-OD, MessageTypeID **0xE1A0** (confirmed 2026-11-30, Combat UI Story 001; R-OD range 0xE000–0xEFFF), 41-byte body = the rule 1 layout.
    - Client sends the **whole** layout **300 ms after the last change** (bind, clear, expand / collapse; debounce knob below) — a burst of edits sends one message. Not sent for a change that the server itself pushed (rule 5).
    - Server: a malformed body (length ≠ 41) is dropped and logged as malformed (CR-NET-7.4), nothing changes. Otherwise it applies the rule 2 per-slot checks; valid slots replace the in-memory layout; if any slot was corrected to Empty, the server replies with `ActionBarLayout` (rule 5, EC-CUI-10).
    - Accepted while dead, in town and in combat (CR-CUI-11). No `requestId`, no dedup: R-OD is ordered and the message is a full-state replace, so the last one wins.
    - Rate limit: more than `LAYOUT_MESSAGES_PER_SECOND_MAX` (4) in one second → the extras are dropped silently (ADR-014 inbound table row: R-OD, request, no dedup).
 
-5. **`ActionBarLayout`** — server → owning client, R-OD, MessageTypeID **0xE1A1** (proposed), 41-byte body. Sent (a) at zone entry and on every reconnect, after `InventoryFullSync`; (b) after a rule 4 correction. The client replaces its whole bar with it (EC-CUI-10) and refreshes every slot's state. In-flight casts and potion uses are not cancelled.
+5. **`ActionBarLayout`** — server → owning client, R-OD, MessageTypeID **0xE1A1** (confirmed 2026-11-30), 41-byte body. Sent (a) at zone entry and on every reconnect, after `InventoryFullSync`; (b) after a rule 4 correction. The client replaces its whole bar with it (EC-CUI-10) and refreshes every slot's state. In-flight casts and potion uses are not cancelled.
 
 6. **Save failure**: there is no save acknowledgement and the bar never shows a save error. A bar edit lives in server memory until the next record save; if that save fails (CR-CP-11) or the server crashes, the player logs in with the last saved layout — the same exposure every session-saved field has. Accepted (user, 2026-11-30): a bar is rebuilt in seconds.
 

@@ -247,7 +247,7 @@ No analytics events at MVP (same decision as the other specs).
 | Tap a ready skill | `SkillCastRequest` (exists) | `casterEntityID`, `skillID`, `targetEntityID`, `clientTickNumber` | Server spends MP and starts the cooldown |
 | Tap a ready potion | `UseItemRequest` (exists, R-OD) | `requestId`, `itemId`, `quantity = 1` | **Yes — economy:** consumes the item (Inventory `ConsumeItem`) |
 | Auto-attack toggle | `SetAutoAttack` (exists, R-OD) | on / off | No |
-| Bind, clear, expand / collapse | `SetActionBarLayout` (R-OD, 0xE1A0 proposed; whole layout, 300 ms after the last change — `design/quick-specs/action-bar-layout-save-2026-11-30.md`) | 8 × `{ kind: Skill / Potion / Empty, id }` + `barIsExpanded` | **Yes — the player's layout, server-side** *(user decision 2026-11-30)* |
+| Bind, clear, expand / collapse | `SetActionBarLayout` (R-OD, 0xE1A0 confirmed; whole layout, 300 ms after the last change — `design/quick-specs/action-bar-layout-save-2026-11-30.md`) | 8 × `{ kind: Skill / Potion / Empty, id }` + `barIsExpanded` | **Yes — the player's layout, server-side** *(user decision 2026-11-30)* |
 | Long-press, menu select, [Open bag], blocked taps, cooldown chat line / toast | None (client only) | — | No |
 
 **Client-internal event — `ActionSlotStateChanged`** `{ slotIndex (0–7), contentKind, contentId, state, cooldownRemaining, stock }`: replaces consumable-use-system.md's `HotbarStateChangedEvent` (2 fixed slots). Fires for any slot on bind / clear, use (predicted cooldown start), rejection (cooldown cleared), cooldown end, and a stock change of a bound potion item (`InventoryChangedEvent`). One potion use fires it once per slot holding a potion of that effect type.
