@@ -55,7 +55,7 @@ This epic is complete when:
 
 ## Next Step
 
-Stories 001–002 Complete (2026-11-30). Next: `/story-readiness production/epics/combat-ui/story-003-layout-server-messages.md` (server track), or story 004 (client track).
+Stories 001–004 Complete (2026-11-30); the server track (001–003) is done. Next: `/story-readiness production/epics/combat-ui/story-005-potion-client-cooldowns.md`.
 
 ## Stories
 
@@ -65,8 +65,8 @@ Stories 001–002 Complete (2026-11-30). Next: `/story-readiness production/epic
 |---|-------|------|--------|-----|
 | 001 | [Layout types, codec and message ids](story-001-layout-wire-types.md) | Logic | Complete (2026-11-30) | ADR-004, ADR-014 |
 | 002 | [Layout persistence — column, load step 5b, save](story-002-layout-persistence.md) | Integration | Complete (2026-11-30) | ADR-006 |
-| 003 | [Server layout messages — handler and push](story-003-layout-server-messages.md) | Integration | Ready | ADR-014, ADR-004 |
-| 004 | [Action slot state model and client views](story-004-action-slot-state-model.md) | Logic | Ready | ADR-008 A1 |
+| 003 | [Server layout messages — handler and push](story-003-layout-server-messages.md) | Integration | Complete (2026-11-30) | ADR-014, ADR-004 |
+| 004 | [Action slot state model and client views](story-004-action-slot-state-model.md) | Logic | Complete (2026-11-30) | ADR-008 A1 |
 | 005 | [Client potion cooldown timers and prediction](story-005-potion-client-cooldowns.md) | Logic | Ready | ADR-008 A1 |
 | 006 | [Tap pipeline and layout send debounce](story-006-tap-pipeline.md) | Logic | Ready | ADR-008 A1 |
 | 007 | [Action bar presenter and layout](story-007-action-bar-presenter.md) | UI | Ready | ADR-008, ADR-005 |

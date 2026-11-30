@@ -1,7 +1,7 @@
 # Story 004: Action Slot State Model, Cooldown Fraction and Client Views
 
 > **Epic**: Combat UI (Action Bar)
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation (Foundation code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
@@ -28,13 +28,13 @@
 
 ## Acceptance Criteria
 
-- [ ] A pure function derives each slot's state — Empty, Locked, Ready, OnCooldown, OutOfStock, OutOfStockOnCooldown, Disabled — from the layout and view inputs (skill unlocked + `cooldownExpiryTick` + `clientCurrentTick` + snapshot-received flag; potion stock + effect-type timer; dead flag), matching combat-ui.md States table; Disabled overrides all for taps.
-- [ ] Skill fraction implements F-CUI-1 exactly: `CooldownTicks == 0` → no overlay; expired → hidden; signed subtraction; `remainingTicks > CooldownTicks × 2` → Ready + warning; clamp01.
-- [ ] Potion fraction = `EffectTypeCooldownRemaining / EffectTypeCooldownDurationAtUse` (clamp01; ≤ 0 → hidden); every slot of one effect type gets the same fraction.
-- [ ] Countdown seconds: skill `ceil(remainingTicks / 20)`, potion `ceil(remaining)`; hidden at fraction 0.
-- [ ] Duplicate skill / potion bindings produce identical state (EC-CUI-3, CR-CUI-4).
-- [ ] Before `SkillCooldownSnapshot` arrives every unlocked skill slot is Ready (CR-CUI-20).
-- [ ] Foundation interfaces exist: a local action bar view (layout + change event), skill state view (incl. `HasCooldownSnapshot`, false until the first `SkillCooldownSnapshot` of the zone session), potion state view (timers, durations, stock), dead-state view, `ISkillCastRequestSender`, `IUseItemRequestSender`, `IActionBarLayoutSender`; plus fakes in tests.
+- [x] A pure function derives each slot's state — Empty, Locked, Ready, OnCooldown, OutOfStock, OutOfStockOnCooldown, Disabled — from the layout and view inputs (skill unlocked + `cooldownExpiryTick` + `clientCurrentTick` + per-skill cooldown-data flag; potion stock + effect-type timer; dead flag), matching combat-ui.md States table; Disabled overrides all for taps.
+- [x] Skill fraction implements F-CUI-1 exactly: `CooldownTicks == 0` → no overlay; expired → hidden; signed subtraction; `remainingTicks > CooldownTicks × 2` → Ready + warning; clamp01.
+- [x] Potion fraction = `EffectTypeCooldownRemaining / EffectTypeCooldownDurationAtUse` (clamp01; ≤ 0 → hidden); every slot of one effect type gets the same fraction.
+- [x] Countdown seconds: skill `ceil(remainingTicks / 20)`, potion `ceil(remaining)`; hidden at fraction 0.
+- [x] Duplicate skill / potion bindings produce identical state (EC-CUI-3, CR-CUI-4).
+- [x] Before `SkillCooldownSnapshot` arrives every unlocked skill slot is Ready (CR-CUI-20).
+- [x] Foundation interfaces exist: a local action bar view (layout + change event), skill state view (incl. per-skill `HasCooldownData(SkillID)`, false until this zone session's `SkillCooldownSnapshot` or a `SkillCooldownUpdate` / optimistic cooldown for that skill is recorded — changed from a single `HasCooldownSnapshot` flag at /story-done 2026-11-30, see Completion Notes), potion state view (timers, durations, stock), dead-state view, `ISkillCastRequestSender`, `IUseItemRequestSender`, `IActionBarLayoutSender`; plus fakes in tests.
 
 ---
 
@@ -73,7 +73,7 @@ Pure struct math, zero heap allocation per call (no LINQ, no boxing, no closures
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/CombatUI/ActionSlotState_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (50 tests; suite !Database 9524/9525 on 2026-11-30, the one failure is the unrelated flaky TickLoop_CommitBeforeBroadcast test, 14/14 when re-run alone)
 
 ---
 
@@ -81,3 +81,13 @@ Pure struct math, zero heap allocation per call (no LINQ, no boxing, no closures
 
 - Depends on: Story 001 (layout types)
 - Unlocks: Story 005, Story 006, Story 007
+
+---
+
+## Completion Notes
+**Completed**: 2026-11-30
+**Criteria**: 7/7 passing (all automated; none deferred)
+**Deviations**: ADVISORY — AC-7 originally named one global `HasCooldownSnapshot` flag; implemented as per-skill `ILocalSkillStateView.HasCooldownData(SkillID)`, because a single flag would ignore a `SkillCooldownUpdate` or Story 006 optimistic cooldown that arrives before the snapshot (EC-CUI-4). CR-CUI-20 cold-start behaviour unchanged. AC-1 and AC-7 reworded to match.
+**Test Evidence**: Logic — `tests/EditMode/CombatUI/ActionSlotState_tests.cs` (50 tests)
+**Code Review**: Complete (`/code-review` 2026-11-30, all fixes applied); lean mode, QL-TEST-COVERAGE and LP-CODE-REVIEW gates skipped
+**Scope note**: `tests/EditMode/Architecture/AssemblyBoundaryLists.cs` gains 11 SharedAllowList entries for the new Foundation types.
