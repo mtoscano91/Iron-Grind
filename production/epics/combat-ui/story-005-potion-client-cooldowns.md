@@ -1,7 +1,7 @@
 # Story 005: Client Potion Cooldown Timers and Prediction
 
 > **Epic**: Combat UI (Action Bar)
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Presentation (Foundation / Client code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
@@ -27,13 +27,13 @@
 
 ## Acceptance Criteria
 
-- [ ] **Use (predict + send)**: `TryUse(ItemID)` returns `Sent`, `OnCooldown` or `InvalidItem`. On `Sent`: the next `requestId` is taken, the effect type's timer = that item's `CooldownSeconds` and `DurationAtUse` = the same value, the request is recorded as pending (`requestId` → effect type), and `IUseItemRequestSender.SendUseItemRequest(requestId, itemId)` is called once; the other type is untouched; stock is not changed. Unknown item, item without `ConsumableData`, or `CooldownSeconds` ≤ 0 / NaN / infinite → `InvalidItem`, nothing sent, no timer, no id consumed.
-- [ ] **Tick**: `Tick(float deltaSeconds)` counts both timers down; `<= 0` → 0 (guard, not `== 0`); when a timer reaches 0 its `DurationAtUse` is also 0. A negative, NaN or infinite delta is ignored (no change).
-- [ ] **Rejected**: `OnRejected(requestId, reason)` for a pending request clears that type's timer and `DurationAtUse` to 0 (any reason) and removes the pending entry. An unknown `requestId` → ignored (no timer change), one warning logged.
-- [ ] **Result**: `OnResult(requestId, itemId, newInventoryQuantity)` for a pending request keeps the timer, sets the item's stock to `newInventoryQuantity` (also when the stock is already 0 — EC-15), and removes the pending entry. `newResourceValue` is not handled here (HP / MP bars belong to the Client State Mirror). An unknown `requestId` → ignored (no stock change), one warning logged.
-- [ ] **Zone entry**: `OnZoneEntry()` (incl. same-zone reconnect) resets both timers and both `DurationAtUse` to 0, clears all pending requests, and resets the counter so the next `requestId` is 1 (CUS epic D3). Stock is kept. A result or rejection carrying a pre-entry `requestId` is then unknown and ignored.
-- [ ] **Double use**: a second `TryUse` of the same effect type while its timer > 0 returns `OnCooldown` without sending (EC-1); a use of the other type is still `Sent`.
-- [ ] **Stock and view**: the class implements the whole `ILocalPotionStateView`. `GetStock` returns the last value from `OnResult` or `SetStock(ItemID, int)` (the input the Client State Mirror will call for bag totals, TD-118); an item never set reads 0. `GetCooldownRemaining` / `GetCooldownDurationAtUse` return the timers above.
+- [x] **Use (predict + send)**: `TryUse(ItemID)` returns `Sent`, `OnCooldown` or `InvalidItem`. On `Sent`: the next `requestId` is taken, the effect type's timer = that item's `CooldownSeconds` and `DurationAtUse` = the same value, the request is recorded as pending (`requestId` → effect type), and `IUseItemRequestSender.SendUseItemRequest(requestId, itemId)` is called once; the other type is untouched; stock is not changed. Unknown item, item without `ConsumableData`, or `CooldownSeconds` ≤ 0 / NaN / infinite → `InvalidItem`, nothing sent, no timer, no id consumed.
+- [x] **Tick**: `Tick(float deltaSeconds)` counts both timers down; `<= 0` → 0 (guard, not `== 0`); when a timer reaches 0 its `DurationAtUse` is also 0. A negative, NaN or infinite delta is ignored (no change).
+- [x] **Rejected**: `OnRejected(requestId, reason)` for a pending request removes the pending entry and, when it is the newest request of its effect type, clears that type's timer and `DurationAtUse` to 0 (any reason); a late rejection of an older request leaves a newer prediction running (changed at `/code-review` 2026-11-30, see Completion Notes). An unknown `requestId` → ignored (no timer change), one warning logged.
+- [x] **Result**: `OnResult(requestId, itemId, newInventoryQuantity)` for a pending request keeps the timer, sets the item's stock to `newInventoryQuantity` (also when the stock is already 0 — EC-15), and removes the pending entry. `newResourceValue` is not handled here (HP / MP bars belong to the Client State Mirror). An unknown `requestId` → ignored (no stock change), one warning logged.
+- [x] **Zone entry**: `OnZoneEntry()` (incl. same-zone reconnect) resets both timers and both `DurationAtUse` to 0, clears all pending requests, and resets the counter so the next `requestId` is 1 (CUS epic D3). Stock is kept. A result or rejection carrying a pre-entry `requestId` is then unknown and ignored.
+- [x] **Double use**: a second `TryUse` of the same effect type while its timer > 0 returns `OnCooldown` without sending (EC-1); a use of the other type is still `Sent`.
+- [x] **Stock and view**: the class implements the whole `ILocalPotionStateView`. `GetStock` returns the last value from `OnResult` or `SetStock(ItemID, int)` (the input the Client State Mirror will call for bag totals, TD-118); an item never set reads 0. `GetCooldownRemaining` / `GetCooldownDurationAtUse` return the timers above.
 
 ---
 
@@ -76,7 +76,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/CombatUI/PotionClientCooldown_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (52 tests; suite !Database 9577/9577 on 2026-11-30)
 
 ---
 
@@ -84,3 +84,13 @@
 
 - Depends on: Story 004 (Complete)
 - Unlocks: Story 006
+
+---
+
+## Completion Notes
+**Completed**: 2026-11-30
+**Criteria**: 7/7 passing (all automated; none deferred)
+**Deviations**: ADVISORY — AC-3: a rejection clears the timer only when it is for the newest request of that effect type (`_latestRequestId` per type), so a late rejection of an older, locally expired request cannot wipe a newer prediction (`/code-review` fix); AC-3 reworded. ADVISORY — story 004's `IUseItemRequestSender.SendUseItemRequest` now takes `(uint requestId, ItemID itemId)` (planned at readiness; no implementers yet).
+**Test Evidence**: Logic — `tests/EditMode/CombatUI/PotionClientCooldown_tests.cs` (52 tests; zero allocation checked with Unity `Is.Not.AllocatingGCMemory()` plus a guard test)
+**Code Review**: Complete (`/code-review` 2026-11-30, all fixes applied); lean mode, QL-TEST-COVERAGE and LP-CODE-REVIEW gates skipped
+**Scope note**: `tests/EditMode/Architecture/AssemblyBoundaryLists.cs` gains 2 SharedAllowList entries. Tech debt logged: TD-121 (two Consumable Use zero-allocation asserts use `GC.GetAllocatedBytesForCurrentThread`, which reports nothing on Unity Mono).

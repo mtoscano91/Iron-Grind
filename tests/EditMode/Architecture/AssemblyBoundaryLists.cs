@@ -208,6 +208,8 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.CombatUI.ILocalDeathStateView",              // consumer (planned): action bar presenter (Combat UI Story 007) (view interface; Combat UI Story 004)
             "IronGrind.CombatUI.ISkillCastRequestSender",           // consumer (planned): action bar tap pipeline (Combat UI Story 006) (sender interface; Combat UI Story 004)
             "IronGrind.CombatUI.IUseItemRequestSender",             // consumer (planned): action bar tap pipeline (Combat UI Story 006) (sender interface; Combat UI Story 004)
+            "IronGrind.CombatUI.PotionClientCooldowns",             // consumer (planned): Client State Mirror message wiring, tap pipeline (Combat UI Story 006) (client potion timers + prediction; Combat UI Story 005)
+            "IronGrind.CombatUI.PotionUseOutcome",                  // consumer (planned): action bar tap pipeline (Combat UI Story 006) (TryUse result; Combat UI Story 005)
             "IronGrind.CombatUI.IActionBarLayoutSender",            // consumer (planned): action bar layout editing (Combat UI Story 007) (sender interface; Combat UI Story 004)
             // Networking: codecs
             "IronGrind.Networking.MessageEnvelopeCodec",        // consumer (planned): client message read and write path (codec)
