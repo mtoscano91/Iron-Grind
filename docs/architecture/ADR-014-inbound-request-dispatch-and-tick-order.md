@@ -95,6 +95,7 @@ ADR-011 Decision 4 relies on "the session's inbound request dispatcher — the s
 | `AllocateFreePointRequest` | R-OD | request | no | `AllocateFreePoint` | no wire schema yet |
 | `SetTarget` | R-OD | request | no | — | 4 |
 | `SetAutoAttack` | R-OD | request | no | — | 1 |
+| `SetActionBarLayout` (`design/quick-specs/action-bar-layout-save-2026-11-30.md`) | R-OD | request | no | — | 41 | <!-- MessageTypeID 0xE1A0 proposed 2026-11-30; full-state replace, > 4/s dropped -->
 | `LootBidRequest` | R-OD | request | no | — | 8 |
 | `PartyInviteRequest` | R-OD | request | no | — | 4 |
 | `PartyInviteResponse` | R-OD | request | no | — | 5 |

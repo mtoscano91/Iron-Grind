@@ -247,12 +247,12 @@ No analytics events at MVP (same decision as the other specs).
 | Tap a ready skill | `SkillCastRequest` (exists) | `casterEntityID`, `skillID`, `targetEntityID`, `clientTickNumber` | Server spends MP and starts the cooldown |
 | Tap a ready potion | `UseItemRequest` (exists, R-OD) | `requestId`, `itemId`, `quantity = 1` | **Yes — economy:** consumes the item (Inventory `ConsumeItem`) |
 | Auto-attack toggle | `SetAutoAttack` (exists, R-OD) | on / off | No |
-| Bind, clear, expand / collapse | **Layout save — not designed yet (OQ-AB-2)** | 8 × `{ kind: Skill / Potion / Empty, id }` + `barIsExpanded` | **Yes — the player's layout, server-side** *(user decision 2026-11-30)* |
+| Bind, clear, expand / collapse | `SetActionBarLayout` (R-OD, 0xE1A0 proposed; whole layout, 300 ms after the last change — `design/quick-specs/action-bar-layout-save-2026-11-30.md`) | 8 × `{ kind: Skill / Potion / Empty, id }` + `barIsExpanded` | **Yes — the player's layout, server-side** *(user decision 2026-11-30)* |
 | Long-press, menu select, [Open bag], blocked taps, cooldown chat line / toast | None (client only) | — | No |
 
 **Client-internal event — `ActionSlotStateChanged`** `{ slotIndex (0–7), contentKind, contentId, state, cooldownRemaining, stock }`: replaces consumable-use-system.md's `HotbarStateChangedEvent` (2 fixed slots). Fires for any slot on bind / clear, use (predicted cooldown start), rejection (cooldown cleared), cooldown end, and a stock change of a bound potion item (`InventoryChangedEvent`). One potion use fires it once per slot holding a potion of that effect type.
 
-**Persistence gap (OQ-AB-2):** combat-ui.md CR-CUI-9 / CR-CUI-15 say `SkillBarLayout` is saved server-side, but no wire message, save field or code exists; Consumable Use had deferred its own potbar save (epic D2) and `inventory-screen.md` made potion assignment device-only at MVP. *User decision 2026-11-30:* the whole layout (skills **and** potions) is saved server-side in the character record, designed by a `/quick-design` (client → server layout message + save field + load validation, consumable-use-system.md EC-10 extended to skills) before the bar's presentation epic.
+**Persistence gap (OQ-AB-2) — RESOLVED 2026-11-30 by `design/quick-specs/action-bar-layout-save-2026-11-30.md`.** History: combat-ui.md CR-CUI-9 / CR-CUI-15 say `SkillBarLayout` is saved server-side, but no wire message, save field or code exists; Consumable Use had deferred its own potbar save (epic D2) and `inventory-screen.md` made potion assignment device-only at MVP. *User decision 2026-11-30:* the whole layout (skills **and** potions) is saved server-side in the character record, designed by a `/quick-design` (client → server layout message + save field + load validation, consumable-use-system.md EC-10 extended to skills) before the bar's presentation epic.
 
 ---
 
@@ -288,7 +288,7 @@ Nothing here flashes more than once a second: nothing to add to the photosensiti
 
 | Data | Source | R / W | Notes / gaps |
 |---|---|---|---|
-| Bar layout (8 × skill / potion / empty + `barIsExpanded`) | Character save, server | Read at zone entry; write on change | **OQ-AB-2:** no message, save field or code yet; `/quick-design` first |
+| Bar layout (8 × skill / potion / empty + `barIsExpanded`) | Character save, server | Read at zone entry; write on change | Saved per `design/quick-specs/action-bar-layout-save-2026-11-30.md` (OQ-AB-2 resolved); not built yet |
 | Class skills, icons, unlock levels | Class / Skill System (`IClassRegistry.GetClassSkills`) | Read | — |
 | Skill unlocked | Skill System (`SkillUnlockNotification`) | Read | — |
 | Skill cooldowns | `SkillCooldownSnapshot` / `SkillCooldownUpdate` | Read | Client side not built (Combat UI is presentation) |
@@ -371,7 +371,7 @@ Server answers are injected through the test harness where noted. "SE" = iPhone 
 | ID | Question | Owner | Blocks implementation? |
 |---|---|---|---|
 | **OQ-AB-1** | **GDD propagation** of this spec's decisions: `combat-ui.md` CR-CUI-1 (toggle "Zone D"), 2, 4, 11, 12, 15, 16 checks 1 + 4, 18 code 3, OQ-CUI-1 closed; `consumable-use-system.md` Rules 1–2 (2-slot bar → bar slots), UI Requirements, `HotbarStateChangedEvent` → `ActionSlotStateChanged`, AC-CUS-01–05 / 24 / 28–31, slot-count knob; `auto-attack-combat.md` (toggle placement, haptic); `design/gdd/hud.md` CR-HUD-9 (frames = other members); `design/registry/entities.yaml` `SkillBarLayout` | game-designer + this session | **RESOLVED 2026-11-30** — applied; both GDDs re-reviewed (lean) and Approved the same day |
-| **OQ-AB-2** | Layout save: client → server layout message, save field and load validation (consumable-use-system.md EC-10 + combat-ui.md EC-CUI-2). Also decide what the bar does if a save is rejected or lost (keep the local layout? retry? tell the player?). `/quick-design` | network-programmer | **Yes** (AC-AB-17) |
+| **OQ-AB-2** | **RESOLVED 2026-11-30** — `design/quick-specs/action-bar-layout-save-2026-11-30.md` (record field, `SetActionBarLayout` / `ActionBarLayout`, server first-fill, no save error shown — edits ride the normal saves). Was: Layout save: client → server layout message, save field and load validation (consumable-use-system.md EC-10 + combat-ui.md EC-CUI-2). Also decide what the bar does if a save is rejected or lost (keep the local layout? retry? tell the player?). `/quick-design` | network-programmer | No longer (spec written; AC-AB-17 testable once built) |
 | **OQ-AB-3** | Inventory screen: "Edit bar" button placement, the bar editor, "Put on bar" replacing "Assign to HP / MP slot" (`design/ux/inventory-screen.md`) | ux-designer | Yes, for the no-hold path |
 | **OQ-AB-4** | Client gates not built: potion timers + prediction (Consumable Use epic D1), dead flag (OQ-DO-3), party state (OQ-PP-4), chat state + the new "cooldown" local line (OQ-PCP-1), stock from pickups and buys (TD-118) | lead-programmer | Yes |
 | **OQ-AB-5** | Icons: HP vs MP potion shapes, filled / outline sword, empty-slot outline | art-director | No (placeholders) |

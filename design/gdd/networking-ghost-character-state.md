@@ -98,6 +98,7 @@ containing all of the following fields as of the transition tick:
 | `Inventory` | Full inventory slot contents and item states |
 | `XP` | Pre-disconnect XP pool (see CR-GH-9 for forfeit policy) |
 | `Level` | Current level |
+| `ActionBarLayout` | In-memory action bar layout (41 bytes; `design/quick-specs/action-bar-layout-save-2026-11-30.md`) — added 2026-11-30 |
 | `heldFreePoints` | Unallocated stat points |
 | `allocatedStats` | Per-stat allocation map (Character Stats GDD) |
 | `equipmentAppearanceFlags` | Equipped cosmetic/appearance state |
