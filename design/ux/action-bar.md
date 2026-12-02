@@ -273,7 +273,7 @@ Art bible 7.4 ("fast in, faster out"). Durations are UI tuning values, not gamep
 | ~~Shake~~ Red outline (blocked tap) *(amended 2026-12-02, user decision: a red outline replaces the slot shake)* | 2 dp outline in `--color-danger-alert` for 200 ms; ~~±4 dp horizontal, 3 cycles, 180 ms~~ | Same (no motion to replace) |
 | Long-press ring | Ring fills from 200 ms to 500 ms | Ring fills (information) |
 | Binding menu open | Fade + scale 0.96 → 1.0, 120 ms ease-out, growing upward from the slot | Fade 100 ms |
-| Binding menu close | Fade 80 ms | Same |
+| Binding menu close | Fade 100 ms *(amended 2026-12-02, story 008 readiness: was 80 ms; matches the Interaction Map "Menu closes (100 ms)")* | Same |
 | Slot bound | Pop 1.0 → 1.1 → 1.0, 160 ms | Brightness pulse |
 | Stock badge turns red at 1 | Colour change, no motion | Same |
 | Auto-attack toggle | Scale punch 1.0 → 1.15 → 1.0, 80 ms; combat pulse 1.0 → 1.05 → 1.0 per beat (auto-attack-combat.md) | No punch, **no beat pulse** — the gold border only |
