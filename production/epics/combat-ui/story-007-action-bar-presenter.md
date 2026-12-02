@@ -1,7 +1,7 @@
 # Story 007: Action Bar Presenter and Layout — Slots, Arcs, Badges, Expand / Collapse
 
 > **Epic**: Combat UI (Action Bar)
-> **Status**: Ready
+> **Status**: Complete (2026-12-02)
 > **Layer**: Presentation
 > **Type**: UI
 > **Manifest Version**: 2026-11-27
@@ -73,7 +73,7 @@
 **Story Type**: UI
 **Required evidence**: `production/qa/evidence/combat-ui-action-bar-presenter-evidence.md` (screenshots + Editor profiler capture; device capture when available) — sign-off required. Optional EditMode test for `CombatUIConfig` clamping in `tests/EditMode/CombatUI/`.
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and signed off 2026-12-02
 
 ---
 
@@ -81,3 +81,13 @@
 
 - Depends on: Story 004, Story 006 (both Complete)
 - Unlocks: Story 007b, Story 009 (Story 008 via 007b)
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-02
+**Criteria**: 7/8 passing; AC-7 partial (Editor marker avg 0.021 ms over 600 frames, budget 0.3 ms; Profiler GC Alloc 0 B check and the iPhone SE 3 run open → TD-122)
+**Deviations**: (1) AC-7 open items → TD-122. (2) AC-6: the Dead dim (150 ms), icon brightness (120 ms) and rim flash (60 ms) transitions stay fixed in `USS_CombatUI_Animations.uss`; only the expand / collapse durations are config-driven (set in code). (3) Fixed during the manual pass: `ExpandRowAnimator.FinishCollapse` started a hidden translate transition after each collapse; the harness got a one-press "Arcs: start + log" button.
+**Test Evidence**: UI: `production/qa/evidence/combat-ui-action-bar-presenter-evidence.md` (signed off); EditMode `tests/EditMode/CombatUI/` LocalActionBarLayout (11), CombatUIConfig (8), ActionBarRenderRules (22), ActionSlotView (28)
+**Code Review**: Complete (`/code-review` 2026-12-02, all 7 required + 9 suggestions applied); QL-TEST-COVERAGE and LP-CODE-REVIEW skipped (lean)
+**Extra**: Painter2D arc + inline transition notes added to `docs/engine-reference/unity/modules/ui.md`; harness scene `Assets/Scenes/DevHarness/ActionBarHarness.unity`.

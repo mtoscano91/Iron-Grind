@@ -1,0 +1,32 @@
+/*
+ * USS_CombatUI_Animations.uss -- action bar transitions (Combat UI Story 007).
+ * design/ux/action-bar.md Transitions & Animations; art bible 7.4 "fast in, faster out".
+ *
+ * The expand / collapse transition of #ExpandedRow (opacity + translate, CombatUIConfig durations) is set
+ * in code by ExpandRowAnimator, not here, so the durations stay data-driven.
+ */
+
+/* Disabled on death / re-enabled on respawn: 150 ms fade; Reduce Motion: instant. */
+.action-bar {
+    transition-property: opacity;
+    transition-duration: 150ms;
+    transition-timing-function: linear;
+}
+
+.action-bar--no-motion {
+    transition-duration: 0s;
+}
+
+/* Cooldown ends -> Ready: brightness 50% -> 100% over 120 ms (kept under Reduce Motion: brightness, not motion). */
+.action-slot__icon {
+    transition-property: opacity;
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+}
+
+/* One white rim flash, 120 ms (ActionSlotView.FlashReady removes the class). */
+.action-slot__flash {
+    transition-property: opacity;
+    transition-duration: 60ms;
+    transition-timing-function: ease-out;
+}

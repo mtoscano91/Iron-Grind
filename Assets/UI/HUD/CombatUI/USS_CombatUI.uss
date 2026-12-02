@@ -1,0 +1,222 @@
+/*
+ * USS_CombatUI.uss -- action bar layout and slot states (Combat UI Story 007).
+ * Sources: design/ux/action-bar.md Layout Zones, Component Inventory, States & Variants;
+ * design/gdd/combat-ui.md CR-CUI-5, Visual/Audio. Theme variables come from ../USS_HUD_Theme.uss.
+ *
+ * SE geometry (667 x 375, safe area = screen, 8 dp interior margin on CombatUI_Root):
+ *   S1-S4 x 375-607, y 315-367; [+] x 615-659, y 319-363; S5-S8 y 255-307.
+ * Bar = 4 x 52 + 3 x 8 + 8 + 44 = 284 dp wide, anchored bottom-right of CombatUI_Root.
+ * Animations (transitions) live in USS_CombatUI_Animations.uss.
+ */
+
+.combat-ui-root {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.action-bar {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 284px;
+    height: 52px;
+}
+
+.action-bar--disabled {
+    opacity: 0.5;
+}
+
+.action-bar__row {
+    position: absolute;
+    left: 0;
+    flex-direction: row;
+    align-items: center;
+    height: 52px;
+}
+
+.action-bar__row--primary {
+    bottom: 0;
+}
+
+/* Sits 8 dp above the primary row (y 255-307 on the SE); absolute, so the primary row never moves (AC-CUI-2). */
+.action-bar__row--expanded {
+    bottom: 60px;
+    display: none;
+    opacity: 0;
+}
+
+.action-bar__toggle {
+    width: 44px;
+    height: 44px;
+    margin: 0 0 0 8px;
+    padding: 0;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    background-color: var(--color-panel-dark);
+    color: var(--color-primary-text);
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+/* ---------------------------------------------------------------------------
+ * Action slot: 52 dp slot, 40 dp icon (action-bar.md Component Inventory).
+ * Every child is PickingMode.Ignore (set in code by ActionSlotView).
+ * ------------------------------------------------------------------------- */
+.action-slot {
+    width: 52px;
+    height: 52px;
+    margin-right: 8px;
+    align-items: center;
+    justify-content: center;
+    border-width: 1px;
+    border-radius: 6px;
+    border-color: var(--color-panel-border);
+    background-color: var(--color-panel-dark);
+}
+
+/* S4 / S8: no gap after the last slot of the expanded row; S4 is followed by the toggle's own margin. */
+#Slot3, #Slot7 {
+    margin-right: 0;
+}
+
+.action-slot__icon {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    /* absolute children sit inside the 1 px border: (50 - 40) / 2 = 5 */
+    width: 40px;
+    height: 40px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.action-slot__icon--placeholder {
+    background-color: rgb(74, 78, 87);   /* Ash Mid #4A4E57 -- placeholder until icon loading exists */
+    border-radius: 4px;
+}
+
+.action-slot__arc {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.action-slot__countdown {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    font-size: 16px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: var(--color-primary-text);
+    display: none;
+}
+
+.action-slot__lock {
+    position: absolute;
+    left: 17px;
+    top: 15px;
+    width: 16px;
+    height: 20px;
+    display: none;
+}
+
+.action-slot__tier {
+    position: absolute;
+    left: 2px;
+    top: 0;
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--color-primary-text);
+    display: none;
+}
+
+.action-slot__stock {
+    position: absolute;
+    right: 3px;
+    bottom: 0;
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: lower-right;
+    color: var(--color-primary-text);
+    display: none;
+}
+
+.action-slot__stock--low {
+    color: var(--color-danger-alert);
+}
+
+.action-slot__flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-width: 2px;
+    border-radius: 6px;
+    border-color: rgb(255, 255, 255);
+    opacity: 0;
+}
+
+.action-slot__flash--on {
+    opacity: 1;
+}
+
+/* ---------------------------------------------------------------------------
+ * Slot states (action-bar.md States & Variants). Disabled is bar-wide (.action-bar--disabled).
+ * ------------------------------------------------------------------------- */
+.action-slot--empty {
+    background-color: rgba(26, 28, 31, 0.25);
+    border-color: rgba(154, 157, 166, 0.45);   /* faint outline only */
+}
+
+.action-slot--empty .action-slot__icon {
+    display: none;
+}
+
+.action-slot--locked .action-slot__icon {
+    opacity: 0.5;
+}
+
+.action-slot--cooldown .action-slot__icon {
+    opacity: 0.5;
+    -unity-background-image-tint-color: rgb(150, 150, 150);   /* grey tint */
+}
+
+.action-slot--out-of-stock .action-slot__icon,
+.action-slot--out-of-stock-cooldown .action-slot__icon {
+    opacity: 0.3;
+}
+
+/* Default runtime-theme Label margin / padding would shift the chip, badge and countdown 1-2 px off their corners. */
+.action-slot__countdown,
+.action-slot__tier,
+.action-slot__stock {
+    margin: 0;
+    padding: 0;
+}
+
+/* Placeholder icons are a background colour, so the cooldown tint cannot reach them: darken instead. */
+.action-slot--cooldown .action-slot__icon--placeholder {
+    background-color: rgb(46, 49, 55);
+}
+
+/* Keep the toggle's own look: the default theme's .unity-button pseudo-states would flash grey on tap. */
+.action-bar__toggle:hover,
+.action-bar__toggle:focus {
+    background-color: var(--color-panel-dark);
+    border-color: var(--color-panel-border);
+}
+
+.action-bar__toggle:active {
+    background-color: var(--color-panel-border);   /* pressed */
+    border-color: var(--color-panel-border);
+}

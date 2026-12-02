@@ -1,0 +1,42 @@
+namespace IronGrind.UI.CombatUI
+{
+    /// <summary>
+    /// Fixed action bar layout values (ADR-008 Key Interfaces; combat-ui.md CR-CUI-5 / CR-CUI-21; action-bar.md Layout
+    /// Zones). Layout geometry, not tuning: tuning values live in <see cref="CombatUIConfig"/>.
+    /// </summary>
+    public static class SkillBarConstants
+    {
+        /// <summary>Zone E footprint, read by the HUD for the chat corridor width (CR-CUI-21).</summary>
+        public const float ZONE_E_WIDTH_DP = 292f;
+
+        /// <summary>Cooldown arc stroke width (combat-ui.md Visual/Audio).</summary>
+        public const float ARC_STROKE_WIDTH = 4f;
+
+        /// <summary>Slot size (52 dp chamfered slot).</summary>
+        public const float SLOT_SIZE_DP = 52f;
+
+        /// <summary>Icon size inside a slot.</summary>
+        public const float ICON_SIZE_DP = 40f;
+
+        /// <summary>Gap between slots and between the rows.</summary>
+        public const float SLOT_GAP_DP = 8f;
+
+        /// <summary>Expand toggle size.</summary>
+        public const float TOGGLE_SIZE_DP = 44f;
+
+        /// <summary>Distance the expanded row slides on expand / collapse (CR-CUI-8).</summary>
+        public const float EXPAND_SLIDE_DP = 8f;
+
+        /// <summary>Number of slots per row.</summary>
+        public const int SLOTS_PER_ROW = 4;
+
+        /// <summary>Reduce Motion fade-in duration (CR-CUI-8: 120 ms in / 100 ms out).</summary>
+        public const int REDUCE_MOTION_FADE_IN_MS = 120;
+
+        /// <summary>Cooldown-ended rim flash (action-bar.md Transitions &amp; Animations).</summary>
+        public const int READY_FLASH_MS = 120;
+
+        /// <summary>Extra wait after a collapse before the collapse-pending guard hides the row itself (EC-CUI-5).</summary>
+        public const int COLLAPSE_GUARD_SLACK_MS = 50;
+    }
+}

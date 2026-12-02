@@ -1,0 +1,28 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <!--
+      Combat UI action bar (Story 007; ADR-008, design/ux/action-bar.md Layout Zones).
+      Own UIDocument on SkillBar_PanelSettings (sortingOrder 1, above the HUD at 0).
+      CombatUI_Root gets the safe area + 8 dp interior margin from HudSafeAreaApplier.
+      Slot children (icon, arc, countdown, lock, tier chip, stock badge, flash) are built by ActionSlotView.
+    -->
+    <Style src="../USS_HUD_Theme.uss" />
+    <Style src="USS_CombatUI.uss" />
+    <Style src="USS_CombatUI_Animations.uss" />
+    <ui:VisualElement name="CombatUI_Root" class="combat-ui-root" picking-mode="Ignore">
+        <ui:VisualElement name="ActionBar" class="action-bar" picking-mode="Ignore">
+            <ui:VisualElement name="ExpandedRow" class="action-bar__row action-bar__row--expanded" picking-mode="Ignore">
+                <ui:VisualElement name="Slot4" />
+                <ui:VisualElement name="Slot5" />
+                <ui:VisualElement name="Slot6" />
+                <ui:VisualElement name="Slot7" />
+            </ui:VisualElement>
+            <ui:VisualElement name="PrimaryRow" class="action-bar__row action-bar__row--primary" picking-mode="Ignore">
+                <ui:VisualElement name="Slot0" />
+                <ui:VisualElement name="Slot1" />
+                <ui:VisualElement name="Slot2" />
+                <ui:VisualElement name="Slot3" />
+                <ui:Button name="ExpandToggle" text="+" class="action-bar__toggle" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

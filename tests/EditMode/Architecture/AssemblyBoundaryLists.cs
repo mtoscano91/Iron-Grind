@@ -219,6 +219,11 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.CombatUI.ILocalResourceView",                // consumer (planned): Client State Mirror, tap pipeline (view interface; Combat UI Story 006)
             "IronGrind.CombatUI.ISkillCooldownPrediction",          // consumer (planned): Client State Mirror implements it, tap pipeline (optimistic skill cooldown; Combat UI Story 006)
             "IronGrind.CombatUI.IActionBarLayoutSender",            // consumer (planned): action bar layout editing (Combat UI Story 007) (sender interface; Combat UI Story 004)
+            "IronGrind.CombatUI.IClientTickClock",                  // consumer: SkillBarPresenter (skill arc tick); Client State Mirror implements it (Combat UI Story 007)
+            "IronGrind.CombatUI.IReduceMotionSource",               // consumer: SkillBarPresenter (Reduce Motion); settings screen implements it later (Combat UI Story 007)
+            "IronGrind.CombatUI.IActionSlotPresentationSource",     // consumer: SkillBarPresenter (icons, names, tier chip) (Combat UI Story 007)
+            "IronGrind.CombatUI.LocalActionBarLayout",              // consumer: SkillBarPresenter (local layout copy the tap pipeline reads) (Combat UI Story 007)
+            "IronGrind.CombatUI.ActionBarLayoutChangeSource",       // consumer: SkillBarPresenter (local vs server layout change) (Combat UI Story 007)
             // Networking: codecs
             "IronGrind.Networking.MessageEnvelopeCodec",        // consumer (planned): client message read and write path (codec)
             "IronGrind.Networking.BatchHeaderCodec",            // consumer (planned): client message read and write path (codec)

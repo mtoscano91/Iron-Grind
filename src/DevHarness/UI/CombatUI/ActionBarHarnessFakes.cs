@@ -1,0 +1,195 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using IronGrind.CharacterStats;
+using IronGrind.CombatUI;
+using IronGrind.Networking;
+using IronGrind.SkillSystem;
+
+namespace IronGrind.UI.CombatUI
+{
+    // Fake views for the action bar manual test harness (Combat UI Story 007, AC-8). Editor-only (DevHarness asmdef).
+
+    /// <summary>Server layout view the harness sets directly.</summary>
+    internal sealed class HarnessServerBar : ILocalActionBarView
+    {
+        public ActionBarLayout Layout { get; private set; }
+
+        public event Action LayoutChanged;
+
+        /// <summary>Simulates a server <c>ActionBarLayout</c> push.</summary>
+        public void Push(in ActionBarLayout layout)
+        {
+            Layout = layout;
+            LayoutChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Skill state the harness sets per skill id.</summary>
+    internal sealed class HarnessSkills : ILocalSkillStateView
+    {
+        private sealed class Entry
+        {
+            public bool Unlocked = true;
+            public bool HasCooldown;
+            public uint ExpiryTick;
+            public int CooldownTicks;
+            public int UnlockLevel = 1;
+            public TargetConstraint Constraint = TargetConstraint.Self;
+        }
+
+        private readonly Dictionary<SkillID, Entry> _entries = new Dictionary<SkillID, Entry>();
+
+        /// <summary>Back to all unlocked, no cooldowns (preset reset).</summary>
+        public void Clear() => _entries.Clear();
+
+        public void SetUnlocked(SkillID id, bool unlocked, int unlockLevel)
+        {
+            Entry e = Get(id);
+            e.Unlocked = unlocked;
+            e.UnlockLevel = unlockLevel;
+        }
+
+        public void StartCooldown(SkillID id, uint nowTick, int cooldownTicks)
+        {
+            Entry e = Get(id);
+            e.HasCooldown = true;
+            e.CooldownTicks = cooldownTicks;
+            e.ExpiryTick = nowTick + (uint)cooldownTicks;
+        }
+
+        public bool IsUnlocked(SkillID skillId) => !_entries.TryGetValue(skillId, out Entry e) || e.Unlocked;
+        public bool HasCooldownData(SkillID skillId) => _entries.TryGetValue(skillId, out Entry e) && e.HasCooldown;
+        public uint GetCooldownExpiryTick(SkillID skillId) => _entries.TryGetValue(skillId, out Entry e) ? e.ExpiryTick : 0u;
+        public int GetCooldownTicks(SkillID skillId) => _entries.TryGetValue(skillId, out Entry e) ? e.CooldownTicks : 0;
+        public int GetUnlockLevel(SkillID skillId) => _entries.TryGetValue(skillId, out Entry e) ? e.UnlockLevel : 1;
+        public TargetConstraint GetTargetConstraint(SkillID skillId) =>
+            _entries.TryGetValue(skillId, out Entry e) ? e.Constraint : TargetConstraint.Self;
+
+        private Entry Get(SkillID id)
+        {
+            if (!_entries.TryGetValue(id, out Entry e))
+            {
+                e = new Entry();
+                _entries[id] = e;
+            }
+
+            return e;
+        }
+    }
+
+    /// <summary>Dead flag toggled by a harness button.</summary>
+    internal sealed class HarnessDeath : ILocalDeathStateView
+    {
+        public bool IsDeadOrRespawning { get; private set; }
+
+        public event Action DeathStateChanged;
+
+        public void Set(bool dead)
+        {
+            IsDeadOrRespawning = dead;
+            DeathStateChanged?.Invoke();
+        }
+    }
+
+    /// <summary>Server tick advancing at <see cref="NgoSharedSettings.TICK_RATE"/> from <c>Time.time</c>.</summary>
+    internal sealed class HarnessClock : IClientTickClock
+    {
+        private const uint START_TICK = 1000u;
+
+        public uint CurrentTick => START_TICK + (uint)(Time.time * NgoSharedSettings.TICK_RATE);
+    }
+
+    /// <summary>Reduce Motion toggle.</summary>
+    internal sealed class HarnessReduceMotion : IReduceMotionSource
+    {
+        public bool IsReduceMotionOn { get; set; }
+    }
+
+    /// <summary>Placeholder icons: one flat-colour sprite per id; names "Skill {id}" / the item's display name.</summary>
+    internal sealed class HarnessPresentation : IActionSlotPresentationSource, IDisposable
+    {
+        private const int ICON_PIXELS = 40;
+        private readonly Dictionary<uint, Sprite> _skillIcons = new Dictionary<uint, Sprite>();
+        private readonly Dictionary<uint, Sprite> _itemIcons = new Dictionary<uint, Sprite>();
+        private readonly Dictionary<uint, string> _tiers = new Dictionary<uint, string>();
+        private readonly List<UnityEngine.Object> _created = new List<UnityEngine.Object>();
+
+        public void AddSkill(uint id, Color color) => _skillIcons[id] = MakeSprite(color);
+
+        public void AddPotion(uint itemId, Color color, string tier)
+        {
+            _itemIcons[itemId] = MakeSprite(color);
+            _tiers[itemId] = tier;
+        }
+
+        public Sprite GetSkillIcon(SkillID skillId) => _skillIcons.TryGetValue(skillId.Value, out Sprite s) ? s : null;
+        public string GetSkillName(SkillID skillId) => _skillIcons.ContainsKey(skillId.Value) ? "Skill " + skillId.Value : null;
+        public Sprite GetItemIcon(ItemID itemId) => _itemIcons.TryGetValue(itemId.RawValue, out Sprite s) ? s : null;
+        public string GetPotionTierLabel(ItemID itemId) => _tiers.TryGetValue(itemId.RawValue, out string t) ? t : null;
+
+        public void Dispose()
+        {
+            foreach (UnityEngine.Object o in _created)
+            {
+                UnityEngine.Object.Destroy(o);
+            }
+
+            _created.Clear();
+        }
+
+        private Sprite MakeSprite(Color color)
+        {
+            var tex = new Texture2D(ICON_PIXELS, ICON_PIXELS, TextureFormat.RGBA32, false);
+            var pixels = new Color32[ICON_PIXELS * ICON_PIXELS];
+            Color32 c = color;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                pixels[i] = c;
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            Sprite sprite = Sprite.Create(tex, new Rect(0, 0, ICON_PIXELS, ICON_PIXELS), new Vector2(0.5f, 0.5f));
+            _created.Add(tex);
+            _created.Add(sprite);
+            return sprite;
+        }
+    }
+
+    /// <summary>No target, solo, full resources (the pipeline is not tapped in Story 007).</summary>
+    internal sealed class HarnessWorld : ILocalTargetView, ILocalPartyView, ILocalResourceView
+    {
+        public uint HostileTargetId => 0u;
+        public uint FriendlyTargetId => 0u;
+        public uint LocalPlayerEntityId => 1u;
+        public bool IsInParty => false;
+        public int CurrentHP => 50;
+        public int MaxHP => 100;
+        public int CurrentMP => 50;
+        public int MaxMP => 100;
+    }
+
+    /// <summary>Logs every outgoing request (layout sends are the AC-4 debounce evidence).</summary>
+    internal sealed class HarnessSenders : ISkillCastRequestSender, ISkillCooldownPrediction, IActionBarLayoutSender,
+        IUseItemRequestSender
+    {
+        public int LayoutSendCount { get; private set; }
+
+        public void SendSkillCastRequest(SkillID skillId, uint targetEntityId) =>
+            Debug.Log($"[ActionBarHarness] SkillCastRequest skill {skillId.Value} target {targetEntityId}");
+
+        public void Predict(SkillID skillId, uint expiryTick) { }
+
+        public void Revert(SkillID skillId) { }
+
+        public void SendLayout(in ActionBarLayout layout)
+        {
+            LayoutSendCount++;
+            Debug.Log($"[ActionBarHarness] SetActionBarLayout #{LayoutSendCount} sent: expanded={layout.BarIsExpanded} at t={Time.time:F3}");
+        }
+
+        public void SendUseItemRequest(uint requestId, ItemID itemId) =>
+            Debug.Log($"[ActionBarHarness] UseItemRequest #{requestId} item {itemId.RawValue}");
+    }
+}

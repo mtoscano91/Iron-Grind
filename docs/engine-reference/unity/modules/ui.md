@@ -357,6 +357,18 @@ IEnumerator FadeIn(VisualElement element, float duration) {
 }
 ```
 
+### Custom Drawing and Transitions (verified on 6000.3.10f1, Combat UI Story 007, 2026-12-02)
+- Painter2D arc: `painter.Arc(Vector2 center, float radius, Angle.Degrees(start), Angle.Degrees(end), ArcDirection.Clockwise)`
+  inside `generateVisualContent` (`MeshGenerationContext.painter2D`); call `MarkDirtyRepaint()` to redraw. 0° is 3 o'clock,
+  so a 12 o'clock start is -90°. See `src/Client/UI/CombatUI/CooldownArcElement.cs`.
+- Inline transitions: set `style.transitionProperty` (`new StylePropertyName("opacity")`, `"translate"`),
+  `style.transitionDuration` (`TimeValue`, `TimeUnit.Millisecond`) and `style.transitionTimingFunction` (`EasingFunction`).
+  A start pose and its target must be set on different frames, or no transition runs.
+- `TransitionEndEvent` / `TransitionRunEvent` bubble: filter on `evt.target`. A property change while the transition settings
+  are still active starts a new transition even on a `display: None` element, so set the duration to 0 first.
+- Positional animation: `style.translate = new Translate(Length, Length)`; the `VisualElement.transform` setter is deprecated (6.2).
+- iOS Metal behaviour of these transitions is not verified yet (no iOS build).
+
 ---
 
 ## Debugging
