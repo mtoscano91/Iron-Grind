@@ -71,5 +71,5 @@
 
 ## Dependencies
 
-- Depends on: Story 006, Story 007
+- Depends on: Story 006, Story 007, Story 007b (tap recognizer the long-press extends)
 - Unlocks: None

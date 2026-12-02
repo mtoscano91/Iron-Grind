@@ -22,7 +22,7 @@ namespace IronGrind.CombatUI
 
     /// <summary>
     /// The outcome of <see cref="ActionBarTapPipeline"/> for one tap or one server result: what was sent, or which feedback
-    /// the presenter renders. Carries no strings; Story 007 localizes from <see cref="Feedback"/> + ids.
+    /// the presenter renders. Carries no strings; Story 007b localizes from <see cref="Feedback"/> + ids.
     /// </summary>
     public readonly struct ActionBarTapDecision : IEquatable<ActionBarTapDecision>
     {

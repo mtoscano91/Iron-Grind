@@ -2,7 +2,7 @@ namespace IronGrind.CombatUI
 {
     /// <summary>
     /// What the action bar presenter shows for a tap or a server result (Combat UI Story 006; combat-ui.md CR-CUI-16 / 18,
-    /// action-bar.md States). The presenter (Story 007) maps each value to its animation and localized text.
+    /// action-bar.md States). The presenter (Story 007b) maps each value to its animation and localized text.
     /// </summary>
     public enum ActionBarFeedback : byte
     {
