@@ -21,7 +21,8 @@
     --color-primary-text: rgb(232, 230, 223);  /* #E8E6DF */
     --color-secondary-text: rgb(154, 157, 166);/* #9A9DA6 -- used for muted/non-editable respec floor values */
     --color-xp-fill: rgb(196, 145, 42);        /* #C4912A -- Muted Amber-Gold, resolves OQ-HUD-5 */
-    --color-danger-alert: rgb(232, 64, 64);    /* #E84040 -- reserved for future HP critical state, not used by this story */
+    --color-danger-alert: rgb(232, 64, 64);    /* #E84040 -- danger red: action bar low-stock badge, red flash and outline (Combat UI 007 / 007b); future HP critical state */
+    --color-silenced-flash: rgb(150, 80, 220); /* #9650DC -- action bar Silenced tint flash (Combat UI Story 007b) */
 
     --spacing-xs: 4px;
     --spacing-sm: 8px;

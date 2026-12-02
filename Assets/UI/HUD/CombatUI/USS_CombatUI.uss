@@ -220,3 +220,74 @@
     background-color: var(--color-panel-border);   /* pressed */
     border-color: var(--color-panel-border);
 }
+
+/* ---------------------------------------------------------------------------
+ * Tap feedback (Story 007b; action-bar.md Transitions & Animations, combat-ui.md CR-CUI-18).
+ * SlotFeedbackAnimator toggles the classes; motion (shake, press, lock pulse) is style.translate / style.scale in code.
+ * ------------------------------------------------------------------------- */
+.action-slot__tint {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 6px;
+    opacity: 0;
+}
+
+/* InsufficientMana: slot red flash 300 ms. */
+.action-slot__tint--red {
+    background-color: var(--color-danger-alert);
+    opacity: 0.55;
+}
+
+/* Silenced: slot purple tint flash 300 ms. */
+.action-slot__tint--purple {
+    background-color: var(--color-silenced-flash);
+    opacity: 0.7;   /* purple is darker than red: 0.7 keeps it visible on the dark slot (review 2026-12-02) */
+}
+
+/* Reduce Motion replacement for the shake: red outline 200 ms. */
+.action-slot__outline {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-width: 2px;
+    border-radius: 6px;
+    border-color: var(--color-danger-alert);
+    opacity: 0;
+}
+
+.action-slot__outline--on {
+    opacity: 1;
+}
+
+/* Silenced: X overlay 500 ms, centred over the 40 dp icon (display set in code). */
+.action-slot__silenced-x {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    width: 40px;
+    height: 40px;
+}
+
+/* One replacing toast over the bar: above the expanded row (top at 112 dp), wraps, never truncates, 14 sp. */
+.action-bar__toast {
+    position: absolute;
+    right: 0;
+    bottom: 120px;
+    max-width: 284px;
+    margin: 0;
+    padding: 6px 10px;
+    border-width: 1px;
+    border-radius: 4px;
+    border-color: var(--color-panel-border);
+    background-color: rgba(26, 28, 31, 0.92);
+    color: var(--color-primary-text);
+    font-size: 14px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    display: none;
+}

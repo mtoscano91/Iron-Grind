@@ -36,6 +36,33 @@ namespace IronGrind.UI.CombatUI
         /// <summary>Cooldown-ended rim flash (action-bar.md Transitions &amp; Animations).</summary>
         public const int READY_FLASH_MS = 120;
 
+        /// <summary>Slot press: scale while held (action-bar.md Transitions &amp; Animations; Story 007b).</summary>
+        public const float PRESS_SCALE = 0.95f;
+
+        /// <summary>Slot press: return to scale 1.0 after the release.</summary>
+        public const int PRESS_RETURN_MS = 80;
+
+        /// <summary>Blocked tap: red outline duration, for everyone (replaced the slot shake, user decision 2026-12-02).</summary>
+        public const int RED_OUTLINE_MS = 200;
+
+        /// <summary>Locked tap: lock-icon pulse peak scale (CR-CUI-16).</summary>
+        public const float LOCK_PULSE_PEAK_SCALE = 1.2f;
+
+        /// <summary>Locked tap: lock-icon pulse duration; also the Reduce Motion lock tint flash.</summary>
+        public const int LOCK_PULSE_MS = 200;
+
+        /// <summary><c>InsufficientMana</c>: slot red flash (CR-CUI-18).</summary>
+        public const int RED_FLASH_MS = 300;
+
+        /// <summary><c>InsufficientMana</c>: HUD MP bar flash (CR-CUI-18).</summary>
+        public const int MP_BAR_FLASH_MS = 500;
+
+        /// <summary><c>Silenced</c>: slot purple tint flash (CR-CUI-18).</summary>
+        public const int SILENCED_FLASH_MS = 300;
+
+        /// <summary><c>Silenced</c>: X overlay (CR-CUI-18).</summary>
+        public const int SILENCED_X_MS = 500;
+
         /// <summary>Extra wait after a collapse before the collapse-pending guard hides the row itself (EC-CUI-5).</summary>
         public const int COLLAPSE_GUARD_SLACK_MS = 50;
     }

@@ -356,7 +356,7 @@ not need to interact with it. Multiple toasts stack vertically; oldest dismiss f
 ### Shake Feedback
 
 **Category**: Feedback
-**Used In**: Combat UI (skill slot — blocked tap feedback)
+**Used In**: ~~Combat UI (skill slot — blocked tap feedback)~~ Death overlay (bag button, auto-attack toggle). *(Amended 2026-12-02, user decision: action bar slots no longer shake; they use a 200 ms red outline in `--color-danger-alert` for everyone — the Reduce Motion variant below, made the default for slots. `design/ux/action-bar.md` Transitions & Animations.)*
 **Status**: Draft
 
 **Description**: A brief horizontal oscillation applied to a UI element to signal that

@@ -3,7 +3,9 @@
       Combat UI action bar (Story 007; ADR-008, design/ux/action-bar.md Layout Zones).
       Own UIDocument on SkillBar_PanelSettings (sortingOrder 1, above the HUD at 0).
       CombatUI_Root gets the safe area + 8 dp interior margin from HudSafeAreaApplier.
-      Slot children (icon, arc, countdown, lock, tier chip, stock badge, flash) are built by ActionSlotView.
+      Slot children (icon, tint, arc, countdown, lock, tier chip, stock badge, flash, outline, SlotSilencedX) are built
+      by ActionSlotView. ActionBarToast: the single replacing feedback toast (Story 007b), outside ActionBar so the
+      Dead dimming does not dim it.
     -->
     <Style src="../USS_HUD_Theme.uss" />
     <Style src="USS_CombatUI.uss" />
@@ -24,5 +26,6 @@
                 <ui:Button name="ExpandToggle" text="+" class="action-bar__toggle" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label name="ActionBarToast" class="action-bar__toast" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

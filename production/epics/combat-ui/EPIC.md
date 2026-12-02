@@ -55,7 +55,7 @@ This epic is complete when:
 
 ## Next Step
 
-Stories 001–007 Complete (007 on 2026-12-02, COMPLETE WITH NOTES: device perf check → TD-122); the server track (001–003) is done. Next: `/story-readiness production/epics/combat-ui/story-007b-action-bar-feedback.md`.
+Stories 001–007b Complete (007 on 2026-12-02, COMPLETE WITH NOTES: device perf check → TD-122); the server track (001–003) is done. Story 007b Complete (2026-12-02, COMPLETE WITH NOTES: slot shake replaced by a red outline, user decision; unrun manual rows → TD-123). Next: `/story-readiness production/epics/combat-ui/story-008-binding-menu.md`.
 
 ## Stories
 
@@ -70,7 +70,7 @@ Stories 001–007 Complete (007 on 2026-12-02, COMPLETE WITH NOTES: device perf 
 | 005 | [Client potion cooldown timers and prediction](story-005-potion-client-cooldowns.md) | Logic | Complete (2026-11-30) | ADR-008 A1 |
 | 006 | [Tap pipeline and layout send debounce](story-006-tap-pipeline.md) | Logic | Complete (2026-11-30) | ADR-008 A1 |
 | 007 | [Action bar presenter and layout](story-007-action-bar-presenter.md) | UI | Complete (2026-12-02) | ADR-008, ADR-005 |
-| 007b | [Action bar taps and feedback](story-007b-action-bar-feedback.md) | UI | Ready | ADR-008, ADR-005 |
+| 007b | [Action bar taps and feedback](story-007b-action-bar-feedback.md) | UI | Complete (2026-12-02) | ADR-008, ADR-005 |
 | 008 | [Long-press and icon-grid binding menu](story-008-binding-menu.md) | UI | Ready | ADR-008, ADR-005 |
 | 009 | [Auto-attack toggle](story-009-auto-attack-toggle.md) | UI | Ready | ADR-005 |
 

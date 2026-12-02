@@ -15,7 +15,10 @@ namespace IronGrind.CombatUI
         /// <summary>Lock-icon pulse + toast "Unlocks at Level {X}." (uses <see cref="ActionBarTapDecision.UnlockLevel"/>).</summary>
         LockedPulse = 2,
 
-        /// <summary>Slot shake (dead, <c>CasterNotAlive</c>, <c>CharacterDead</c>).</summary>
+        /// <summary>
+        /// Blocked-tap mark on the slot (dead, <c>CasterNotAlive</c>, <c>CharacterDead</c>): a 200 ms red outline. The name is
+        /// historical: the slot shake was replaced by the outline (user decision 2026-12-02, action-bar.md).
+        /// </summary>
         Shake = 3,
 
         /// <summary>Local chat line "{name} is on cooldown." (in a party; once per cooldown).</summary>
@@ -27,13 +30,13 @@ namespace IronGrind.CombatUI
         /// <summary>Toast "Select a target".</summary>
         SelectTarget = 6,
 
-        /// <summary>Shake + toast "No potions left." (out-of-stock tap).</summary>
+        /// <summary>Red outline + toast "No potions left." (out-of-stock tap).</summary>
         NoPotionsLeft = 7,
 
-        /// <summary>Shake + toast "Already at full HP.".</summary>
+        /// <summary>Red outline + toast "Already at full HP.".</summary>
         FullHp = 8,
 
-        /// <summary>Shake + toast "Already at full MP.".</summary>
+        /// <summary>Red outline + toast "Already at full MP.".</summary>
         FullMp = 9,
 
         /// <summary>Toast "You have no MP to restore." (<c>RejectedInvalidTarget</c>).</summary>
@@ -60,7 +63,7 @@ namespace IronGrind.CombatUI
         /// <summary>No visible feedback (accepted result, cooldown line already written, rate limited, unknown id).</summary>
         Silent = 17,
 
-        /// <summary>Toast "No potions left." without a shake (server <c>RejectedNoItem</c>, action-bar.md Server rejections).</summary>
+        /// <summary>Toast "No potions left." without the red outline (server <c>RejectedNoItem</c>, action-bar.md Server rejections).</summary>
         NoPotionsLeftToast = 18,
     }
 }

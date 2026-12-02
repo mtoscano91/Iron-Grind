@@ -26,7 +26,12 @@ namespace IronGrind.UI.CombatUI
     /// <para>Lifecycle: <see cref="Initialize"/> keeps its arguments; after the GameObject is disabled and enabled again
     /// the presenter re-wires itself on its next <see cref="Update"/> (the UIDocument rebuilds its tree on enable). The
     /// safe area is re-applied whenever <see cref="Screen.safeArea"/> or the screen size changes (rotation, late inset).</para>
-    /// <para>Taps on S1–S8 are Story 007b; this story wires only the [+] / [−] toggle.</para>
+    /// <para>Taps and feedback (Story 007b): each slot has a <see cref="SlotPressInput"/>; a tap is queued and sent through
+    /// <see cref="ActionBarTapPipeline.OnSlotTapped"/> in <see cref="Update"/>. Server results
+    /// (<see cref="OnSkillCastResult"/>, <see cref="OnUseItemRejected"/>) update the pipeline at once and queue the
+    /// decision. Every decision is rendered in <see cref="Update"/> by <see cref="ActionBarFeedbackRules"/>: slot effects on
+    /// the tapped slot, or for a server result on every slot bound to that skill / potion; one toast or chat line per
+    /// decision. Strings are formatted once per decision, never per frame.</para>
     /// </remarks>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SkillBarPresenter : MonoBehaviour
@@ -38,6 +43,8 @@ namespace IronGrind.UI.CombatUI
         private const string BAR_NAME = "ActionBar";
         private const string EXPANDED_ROW_NAME = "ExpandedRow";
         private const string TOGGLE_NAME = "ExpandToggle";
+        private const string TOAST_NAME = "ActionBarToast";
+        private const int INPUT_QUEUE_CAPACITY = 16;
         private const string SLOT_NAME_PREFIX = "Slot";
         private const string CLASS_BAR_DISABLED = "action-bar--disabled";
         private const string CLASS_BAR_NO_MOTION = "action-bar--no-motion";
@@ -56,11 +63,25 @@ namespace IronGrind.UI.CombatUI
         private readonly bool[] _hasRendered = new bool[ActionBarLayout.SLOT_COUNT];
         private readonly ActionSlotView[] _slots = new ActionSlotView[ActionBarLayout.SLOT_COUNT];
         private readonly HashSet<ulong> _warnedUnknown = new HashSet<ulong>();
+        private readonly SlotPressInput[] _inputs = new SlotPressInput[ActionBarLayout.SLOT_COUNT];
+        private readonly SlotFeedbackAnimator[] _animators = new SlotFeedbackAnimator[ActionBarLayout.SLOT_COUNT];
+        private readonly int[] _tapQueue = new int[INPUT_QUEUE_CAPACITY];
+        private readonly ToastState _toastState = new ToastState();
+        private ActionBarTapDecision[] _decisionQueue = new ActionBarTapDecision[INPUT_QUEUE_CAPACITY];
+        private int[] _decisionSlots = new int[INPUT_QUEUE_CAPACITY];
+        private ActionBarTapDecision[] _drainingDecisions = new ActionBarTapDecision[INPUT_QUEUE_CAPACITY];
+        private int[] _drainingSlots = new int[INPUT_QUEUE_CAPACITY];
+        private readonly HashSet<byte> _warnedFeedback = new HashSet<byte>();
+        private Action<int> _onSlotTap;                  // cached once (Wire), so a re-wire allocates no new delegates
+        private Action<int, bool> _onSlotPressChanged;
 
         private Wiring _wiring;
         private VisualElement _root;
         private VisualElement _bar;
         private Button _toggle;
+        private Label _toast;
+        private int _tapCount;
+        private int _decisionCount;
         private ExpandRowAnimator _expandAnimator;
         private LocalActionBarLayout _layout;
         private ActionBarTapPipeline _pipeline;
@@ -95,6 +116,12 @@ namespace IronGrind.UI.CombatUI
         /// <summary>Slot view <paramref name="index"/> (0–7; harness measurements).</summary>
         public ActionSlotView GetSlotView(int index) => _slots[index];
 
+        /// <summary>The toast label (harness checks).</summary>
+        public Label Toast => _toast;
+
+        /// <summary>Raised in <see cref="Update"/> for each recognized tap with the pipeline's decision (DevHarness log).</summary>
+        public event Action<int, ActionBarTapDecision> TapProcessed;
+
         /// <summary>
         /// Wires the presenter. Safe to call again: a previous wiring is torn down first. The bar takes the server view's
         /// expanded flag with no animation.
@@ -113,16 +140,60 @@ namespace IronGrind.UI.CombatUI
         /// <param name="clock">The client's current server tick.</param>
         /// <param name="reduceMotion">Motion reduction setting.</param>
         /// <param name="presentation">Icons, names and tier chips.</param>
+        /// <param name="chatLines">Local chat lines (party cooldown line, Story 007b).</param>
+        /// <param name="mpBarFlash">HUD MP bar flash (<c>InsufficientMana</c>, Story 007b).</param>
         /// <exception cref="ArgumentNullException">Any dependency is null.</exception>
         public void Initialize(ILocalActionBarView serverBar, ILocalSkillStateView skills, PotionClientCooldowns potions,
             ILocalDeathStateView death, ILocalTargetView targets, ILocalPartyView party, ILocalResourceView resources,
             IItemDatabase items, ISkillCastRequestSender skillSender, ISkillCooldownPrediction skillPrediction,
             IActionBarLayoutSender layoutSender, IClientTickClock clock, IReduceMotionSource reduceMotion,
-            IActionSlotPresentationSource presentation)
+            IActionSlotPresentationSource presentation, ILocalChatLineSink chatLines, IMpBarFlashSink mpBarFlash)
         {
             var wiring = new Wiring(serverBar, skills, potions, death, targets, party, resources, items, skillSender,
-                skillPrediction, layoutSender, clock, reduceMotion, presentation);
+                skillPrediction, layoutSender, clock, reduceMotion, presentation, chatLines, mpBarFlash);
             Wire(wiring);
+        }
+
+        /// <summary>
+        /// A <c>SkillCastResult</c> (CR-CUI-18): updates the pipeline now (optimistic cooldown revert) and queues the
+        /// decision; its feedback is rendered in the next <see cref="Update"/> on every slot bound to the skill. Ignored
+        /// before <see cref="Initialize"/> and between <c>OnDisable</c> and the re-wire on the next <see cref="Update"/>:
+        /// the re-wire builds a new pipeline, so a result for a request sent before the disable has no prediction left to
+        /// revert (accepted; the next server cooldown snapshot corrects the arc).
+        /// </summary>
+        public void OnSkillCastResult(SkillID skillId, bool accepted, SkillCastRejectionCode code)
+        {
+            if (_initialized)
+            {
+                EnqueueDecision(_pipeline.OnSkillCastResult(skillId, accepted, code), -1);
+            }
+        }
+
+        /// <summary>
+        /// A <c>UseItemRejected</c> (action-bar.md Server rejections): updates the pipeline now (potion prediction cleared)
+        /// and queues the decision; its feedback is rendered in the next <see cref="Update"/> on every slot bound to the
+        /// potion. Ignored before <see cref="Initialize"/> and between <c>OnDisable</c> and the re-wire (see
+        /// <see cref="OnSkillCastResult"/>).
+        /// </summary>
+        public void OnUseItemRejected(uint requestId, UseItemRejectedReason reason)
+        {
+            if (_initialized)
+            {
+                EnqueueDecision(_pipeline.OnUseItemRejected(requestId, reason), -1);
+            }
+        }
+
+        /// <summary>
+        /// Queues <paramref name="decision"/> for rendering in the next <see cref="Update"/> (DevHarness, AC-7).
+        /// <paramref name="slotIndex"/> 0–7 animates that slot; −1 uses the server-result rule (every slot bound to the
+        /// decision's skill / potion).
+        /// </summary>
+        public void ShowFeedback(in ActionBarTapDecision decision, int slotIndex)
+        {
+            if (_initialized)
+            {
+                EnqueueDecision(decision, slotIndex);
+            }
         }
 
         /// <summary>
@@ -163,18 +234,27 @@ namespace IronGrind.UI.CombatUI
 
             using (UpdateMarker.Auto())
             {
+                double nowMs = NowMs();
+                bool reduceMotion = _wiring.ReduceMotion.IsReduceMotionOn;
                 RefreshSafeArea();
                 DrainInputs();
+                DrainTaps(nowMs, reduceMotion);
+                DrainDecisions(nowMs, reduceMotion);
                 _pipeline.Tick(Time.unscaledDeltaTime);
                 RenderSlots();
+                TickFeedback(nowMs, reduceMotion);
             }
         }
+
+        private static double NowMs() => Time.unscaledTimeAsDouble * 1000.0;
 
         private void Wire(Wiring wiring)
         {
             Shutdown();   // unsubscribes the previous wiring's views and tears down its tree hooks first
 
             _wiring = wiring;
+            _onSlotTap ??= EnqueueTap;
+            _onSlotPressChanged ??= OnSlotPressChanged;
             _settings = _config != null ? _config.Resolve() : CombatUISettings.Defaults;
             if (_config == null)
             {
@@ -206,14 +286,18 @@ namespace IronGrind.UI.CombatUI
             _bar = docRoot.Q<VisualElement>(BAR_NAME);
             VisualElement expandedRow = docRoot.Q<VisualElement>(EXPANDED_ROW_NAME);
             _toggle = docRoot.Q<Button>(TOGGLE_NAME);
-            if (_root == null || _bar == null || expandedRow == null || _toggle == null)
+            _toast = docRoot.Q<Label>(TOAST_NAME);
+            if (_root == null || _bar == null || expandedRow == null || _toggle == null || _toast == null)
             {
                 throw new InvalidOperationException(
-                    "[SkillBarPresenter] The UIDocument is missing CombatUI_Root, ActionBar, ExpandedRow or ExpandToggle " +
-                    "(expected UI_ActionBar.uxml).");
+                    "[SkillBarPresenter] The UIDocument is missing CombatUI_Root, ActionBar, ExpandedRow, ExpandToggle or " +
+                    "ActionBarToast (expected UI_ActionBar.uxml).");
             }
 
             _root.pickingMode = PickingMode.Ignore;
+            _toast.pickingMode = PickingMode.Ignore;
+            _toast.style.display = DisplayStyle.None;
+            _toastState.Hide();
             _toggle.clicked += ToggleExpanded;
             _expandAnimator = new ExpandRowAnimator(expandedRow);
         }
@@ -233,6 +317,9 @@ namespace IronGrind.UI.CombatUI
                 _slots[i]?.Dispose();
                 slotRoot.Clear();
                 _slots[i] = new ActionSlotView(slotRoot, arcColor);
+                _animators[i] = new SlotFeedbackAnimator(_slots[i]);
+                _inputs[i] ??= new SlotPressInput(i, _onSlotTap, _onSlotPressChanged);   // reused across re-wires
+                _inputs[i].Attach(slotRoot);
             }
         }
 
@@ -438,6 +525,148 @@ namespace IronGrind.UI.CombatUI
             }
         }
 
+        // ---- Taps and feedback (Story 007b) ---------------------------------------------------------------------
+
+        private void EnqueueTap(int slotIndex)
+        {
+            if (_tapCount == INPUT_QUEUE_CAPACITY)
+            {
+                Debug.LogWarning($"[SkillBarPresenter] Tap queue full; dropped a tap on S{slotIndex + 1}.");
+                return;
+            }
+
+            _tapQueue[_tapCount++] = slotIndex;
+        }
+
+        private void OnSlotPressChanged(int slotIndex, bool pressed) =>
+            _animators[slotIndex]?.SetPressed(pressed, NowMs());   // records a time only; written in Update
+
+        private void EnqueueDecision(in ActionBarTapDecision decision, int slotIndex)
+        {
+            if (decision.Kind != ActionBarTapDecisionKind.Feedback)
+            {
+                return;   // sent or ignored: nothing to render (the press scale already played)
+            }
+
+            if (_decisionCount == INPUT_QUEUE_CAPACITY)
+            {
+                Debug.LogWarning($"[SkillBarPresenter] Feedback queue full; dropped {decision.Feedback}.");
+                return;
+            }
+
+            _decisionQueue[_decisionCount] = decision;
+            _decisionSlots[_decisionCount] = slotIndex;
+            _decisionCount++;
+        }
+
+        private void DrainTaps(double nowMs, bool reduceMotion)
+        {
+            // Take the count first: if a sender, sink or subscriber throws, the next frame must not replay sent taps.
+            int count = _tapCount;
+            _tapCount = 0;
+            uint tick = _wiring.Clock.CurrentTick;
+            for (int i = 0; i < count; i++)
+            {
+                int slotIndex = _tapQueue[i];
+                ActionBarTapDecision decision = _pipeline.OnSlotTapped(slotIndex, tick);
+                if (decision.Kind == ActionBarTapDecisionKind.Feedback)
+                {
+                    RenderDecision(in decision, slotIndex, nowMs, reduceMotion);
+                }
+
+                TapProcessed?.Invoke(slotIndex, decision);
+            }
+        }
+
+        private void DrainDecisions(double nowMs, bool reduceMotion)
+        {
+            // Swap buffers first: a sink that queues feedback while this drains writes the other buffer (rendered next
+            // frame), and an exception never replays what was already rendered.
+            int count = _decisionCount;
+            _decisionCount = 0;
+            (_decisionQueue, _drainingDecisions) = (_drainingDecisions, _decisionQueue);
+            (_decisionSlots, _drainingSlots) = (_drainingSlots, _decisionSlots);
+            for (int i = 0; i < count; i++)
+            {
+                RenderDecision(in _drainingDecisions[i], _drainingSlots[i], nowMs, reduceMotion);
+            }
+        }
+
+        private void RenderDecision(in ActionBarTapDecision decision, int slotIndex, double nowMs, bool reduceMotion)
+        {
+            ActionBarFeedbackResponse response = ActionBarFeedbackRules.Resolve(decision.Feedback);
+            if (!response.Known)
+            {
+                if (_warnedFeedback.Add((byte)decision.Feedback))
+                {
+                    Debug.LogWarning($"[SkillBarPresenter] No response for ActionBarFeedback value {(byte)decision.Feedback}.");
+                }
+
+                return;
+            }
+
+            if (response.Effects != SlotFeedbackEffects.None)
+            {
+                PlayEffects(response.Effects, in decision, slotIndex, nowMs, reduceMotion);
+            }
+
+            if (response.FlashMpBar)
+            {
+                _wiring.MpBarFlash.FlashMpBar(SkillBarConstants.MP_BAR_FLASH_MS);
+            }
+
+            if (response.TextTarget == FeedbackTextTarget.None)
+            {
+                return;
+            }
+
+            string text = ActionBarFeedbackText.Build(in response, in decision, _wiring.Presentation, _wiring.Items);
+            if (response.TextTarget == FeedbackTextTarget.Toast)
+            {
+                _toastState.Show(text, nowMs, _settings.ToastDurationMs);   // replaces the showing toast (no queue)
+                _toast.text = _toastState.Text;
+                _toast.style.display = DisplayStyle.Flex;
+            }
+            else
+            {
+                _wiring.ChatLines.AddLocalLine(text);
+            }
+        }
+
+        private void PlayEffects(SlotFeedbackEffects effects, in ActionBarTapDecision decision, int slotIndex, double nowMs,
+            bool reduceMotion)
+        {
+            if (slotIndex >= 0 && slotIndex < ActionBarLayout.SLOT_COUNT)
+            {
+                _animators[slotIndex].Play(effects, nowMs, reduceMotion);
+                return;
+            }
+
+            // Server result: every slot bound to that skill / potion (a collapsed S5–S8 slot animates out of sight).
+            ActionBarLayout layout = _layout.Layout;
+            for (int i = 0; i < ActionBarLayout.SLOT_COUNT; i++)
+            {
+                ActionSlot slot = layout[i];
+                if (ActionBarFeedbackRules.IsServerResultTarget(in slot, in decision))
+                {
+                    _animators[i].Play(effects, nowMs, reduceMotion);
+                }
+            }
+        }
+
+        private void TickFeedback(double nowMs, bool reduceMotion)
+        {
+            for (int i = 0; i < ActionBarLayout.SLOT_COUNT; i++)
+            {
+                _animators[i].Tick(nowMs, reduceMotion);
+            }
+
+            if (_toastState.Tick(nowMs))
+            {
+                _toast.style.display = DisplayStyle.None;
+            }
+        }
+
         private void WarnUnknownOnce(ActionSlot slot, string what)
         {
             ulong key = ((ulong)slot.Kind << 32) | slot.Id;
@@ -467,6 +696,22 @@ namespace IronGrind.UI.CombatUI
                 _toggle = null;
             }
 
+            for (int i = 0; i < ActionBarLayout.SLOT_COUNT; i++)
+            {
+                _inputs[i]?.Detach();     // unregisters, releases any live pointer capture, drops presses in flight
+                _animators[i]?.Reset();   // snaps the old tree's slot back to rest (harmless if that tree is detached)
+                _animators[i] = null;
+            }
+
+            _toastState.Hide();
+            if (_toast != null)
+            {
+                _toast.style.display = DisplayStyle.None;
+                _toast = null;
+            }
+
+            _tapCount = 0;
+            _decisionCount = 0;
             _expandAnimator?.Dispose();
             _expandAnimator = null;
             _pipeline = null;
@@ -493,13 +738,17 @@ namespace IronGrind.UI.CombatUI
             public readonly IClientTickClock Clock;
             public readonly IReduceMotionSource ReduceMotion;
             public readonly IActionSlotPresentationSource Presentation;
+            public readonly ILocalChatLineSink ChatLines;
+            public readonly IMpBarFlashSink MpBarFlash;
 
             public Wiring(ILocalActionBarView serverBar, ILocalSkillStateView skills, PotionClientCooldowns potions,
                 ILocalDeathStateView death, ILocalTargetView targets, ILocalPartyView party, ILocalResourceView resources,
                 IItemDatabase items, ISkillCastRequestSender skillSender, ISkillCooldownPrediction skillPrediction,
                 IActionBarLayoutSender layoutSender, IClientTickClock clock, IReduceMotionSource reduceMotion,
-                IActionSlotPresentationSource presentation)
+                IActionSlotPresentationSource presentation, ILocalChatLineSink chatLines, IMpBarFlashSink mpBarFlash)
             {
+                ChatLines = chatLines ?? throw new ArgumentNullException(nameof(chatLines));
+                MpBarFlash = mpBarFlash ?? throw new ArgumentNullException(nameof(mpBarFlash));
                 ServerBar = serverBar ?? throw new ArgumentNullException(nameof(serverBar));
                 Skills = skills ?? throw new ArgumentNullException(nameof(skills));
                 Potions = potions ?? throw new ArgumentNullException(nameof(potions));

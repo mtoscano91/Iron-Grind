@@ -9,7 +9,8 @@ namespace IronGrind.UI.CombatUI
     /// whole-second countdown, lock, potion tier chip, stock badge and the ready rim flash. Writes only on change.
     /// </summary>
     /// <remarks>
-    /// Built into the slot element from the UXML (<c>Slot0</c>–<c>Slot7</c>). Every child is
+    /// Built into the slot element from the UXML (<c>Slot0</c>–<c>Slot7</c>). Story 007b adds the feedback overlays (red /
+    /// purple tint, red outline, <see cref="SilencedXElement"/>), driven by <see cref="SlotFeedbackAnimator"/>. Every child is
     /// <see cref="PickingMode.Ignore"/>; the slot element itself stays pickable for the taps of Story 007b. State looks are
     /// USS classes (<c>action-slot--empty</c>, <c>--locked</c>, <c>--ready</c>, <c>--cooldown</c>, <c>--out-of-stock</c>,
     /// <c>--out-of-stock-cooldown</c>) in <c>USS_CombatUI.uss</c>.
@@ -26,6 +27,9 @@ namespace IronGrind.UI.CombatUI
         internal const string CLASS_STOCK_LOW = "action-slot__stock--low";
         internal const string CLASS_ICON_PLACEHOLDER = "action-slot__icon--placeholder";
         internal const string CLASS_FLASH_ON = "action-slot__flash--on";
+        internal const string CLASS_TINT_RED = "action-slot__tint--red";
+        internal const string CLASS_TINT_PURPLE = "action-slot__tint--purple";
+        internal const string CLASS_OUTLINE_ON = "action-slot__outline--on";
 
         private const int CACHED_NUMBER_COUNT = 1000;   // countdowns and stock up to 999 never allocate
         private static readonly string[] NumberStrings = BuildNumberStrings();
@@ -38,6 +42,9 @@ namespace IronGrind.UI.CombatUI
         private readonly Label _tierChip;
         private readonly Label _stockBadge;
         private readonly VisualElement _flash;
+        private readonly VisualElement _tint;
+        private readonly VisualElement _outline;
+        private readonly SilencedXElement _silencedX;
         private readonly IVisualElementScheduledItem _flashOffItem;
 
         private ActionSlotVisualState _renderedBase = (ActionSlotVisualState)255;
@@ -61,14 +68,21 @@ namespace IronGrind.UI.CombatUI
             _tierChip = Leaf(new Label(), "action-slot__tier");
             _stockBadge = Leaf(new Label(), "action-slot__stock");
             _flash = Leaf(new VisualElement(), "action-slot__flash");
+            _tint = Leaf(new VisualElement(), "action-slot__tint");
+            _outline = Leaf(new VisualElement(), "action-slot__outline");
+            _silencedX = new SilencedXElement();
+            _silencedX.AddToClassList("action-slot__silenced-x");
 
             _root.Add(_icon);
+            _root.Add(_tint);
             _root.Add(_arc);
             _root.Add(_countdown);
             _root.Add(_lock);
             _root.Add(_tierChip);
             _root.Add(_stockBadge);
             _root.Add(_flash);
+            _root.Add(_outline);
+            _root.Add(_silencedX);
 
             _flashOffItem = _root.schedule.Execute(() => _flash.RemoveFromClassList(CLASS_FLASH_ON));
             _flashOffItem.Pause();
@@ -85,9 +99,18 @@ namespace IronGrind.UI.CombatUI
         internal Label Countdown => _countdown;
         internal Label TierChip => _tierChip;
         internal Label StockBadge => _stockBadge;
-        internal VisualElement LockGlyph => _lock;
+        internal LockGlyphElement LockGlyph => _lock;
         internal VisualElement Icon => _icon;
         internal VisualElement Flash => _flash;
+
+        /// <summary>Red / purple fill flash overlay (Story 007b).</summary>
+        internal VisualElement Tint => _tint;
+
+        /// <summary>Red outline overlay (blocked tap, Story 007b).</summary>
+        internal VisualElement Outline => _outline;
+
+        /// <summary>The <c>Silenced</c> X overlay (Story 007b).</summary>
+        internal SilencedXElement SilencedX => _silencedX;
 
         /// <summary>The arc element (tests and harness measurements).</summary>
         public CooldownArcElement Arc => _arc;

@@ -73,12 +73,12 @@ This is not a flashy system. It is a precise one.
 |---|---|---|
 | 1. Slot empty | Nothing bound (`Kind == Empty`) | ~~No-op~~ Toast "Hold to set this slot." 2s *(amended 2026-11-30, action-bar.md)* |
 | 2. Skill locked | `IsUnlocked == false` | Lock-icon pulse animation |
-| 3. Character dead | `ZoneSessionState == Dead` or `Respawning` | Slot shake animation |
+| 3. Character dead | `ZoneSessionState == Dead` or `Respawning` | ~~Slot shake animation~~ Red outline 200ms *(amended 2026-12-02, user decision: a red outline replaces the slot shake, action-bar.md)* |
 | 4. On cooldown | `cooldownExpiryTick > clientCurrentTick` | ~~Slot shake;~~ cooldown sweep continues. *(Amended 2026-11-30, user decision, action-bar.md: no shake, no sound; the tap is ignored and the local line "{name} is on cooldown." is written in the party chat — a 2s toast when solo — once per cooldown.)* |
 | 5. No target (SingleHostile) | No hostile target selected | "Select a target" toast 2s |
 | 6. No target (SingleFriendly) | No friendly target and player is not sole valid target | "Select a target" toast 2s; exception: auto-select self if `TargetConstraint == SingleFriendly` and no party exists |
 
-**Potion slots** *(added 2026-11-30, lean re-review; `design/ux/action-bar.md` Blocked taps, consumable-use-system.md Rule 3 Step 1)*: checks 1 and 3 apply unchanged; checks 2, 5 and 6 do not apply. Check 4 reads the slot's effect-type timer (`HPCooldownRemaining` / `MPCooldownRemaining` > 0) with the same response as skills (no shake, no sound, once-per-cooldown line). Two potion-only checks follow, in this order: **out of stock** (bag total of the item = 0) → shake + toast "No potions left."; **target resource full** (`CurrentHP == MaxHP` / `CurrentMP == MaxMP`) → shake + toast "Already at full HP." / "Already at full MP.". If every check passes, the client sends `UseItemRequest` and starts the predicted cooldown on every slot of that effect type (Rule 3 Step 2). Potion server rejections: action-bar.md States → Server rejections (potions).
+**Potion slots** *(added 2026-11-30, lean re-review; `design/ux/action-bar.md` Blocked taps, consumable-use-system.md Rule 3 Step 1)*: checks 1 and 3 apply unchanged; checks 2, 5 and 6 do not apply. Check 4 reads the slot's effect-type timer (`HPCooldownRemaining` / `MPCooldownRemaining` > 0) with the same response as skills (no shake, no sound, once-per-cooldown line). Two potion-only checks follow, in this order: **out of stock** (bag total of the item = 0) → red outline + toast "No potions left."; **target resource full** (`CurrentHP == MaxHP` / `CurrentMP == MaxMP`) → red outline *(amended 2026-12-02, replaces the shake)* + toast "Already at full HP." / "Already at full MP.". If every check passes, the client sends `UseItemRequest` and starts the predicted cooldown on every slot of that effect type (Rule 3 Step 2). Potion server rejections: action-bar.md States → Server rejections (potions).
 
 **CR-CUI-17 — Optimistic Cast.** When all pre-checks pass, the client submits `SkillCastRequest { casterEntityID, skillID, targetEntityID, clientTickNumber }` and immediately enters `OnCooldown` visual state for the slot (optimistic). For skills with `CooldownTicks == 0` (e.g., Warrior Slash), no cooldown sweep is shown.
 
@@ -95,7 +95,7 @@ This is not a flashy system. It is a precise one.
 | `InsufficientMana` (6) | Revert; MP bar red flash 500ms; slot red flash 300ms |
 | `ServerError` (7) | Revert to pre-cast state; "Server error" toast 2s |
 | `Silenced` (8) | Revert; purple tint flash on slot 300ms + X overlay 500ms; "Cannot cast while silenced" toast 2s |
-| `CasterNotAlive` (9) | Revert; slot shake (pre-check 3 should have prevented send; dead-state sync lag) |
+| `CasterNotAlive` (9) | Revert; ~~slot shake~~ red outline 200ms *(amended 2026-12-02, user decision: a red outline replaces the slot shake, action-bar.md)* (pre-check 3 should have prevented send; dead-state sync lag) |
 
 **§ Cooldown Display**
 
@@ -351,7 +351,7 @@ All values stored in `assets/data/CombatUIConfig.asset` (ScriptableObject). None
 | Lock icon overlay | Padlock sprite, center-anchored, 16×16dp. Visible only in `Locked` state. |
 | Cooldown arc | Radial sweep (implementation-defined renderer — see CR-CUI-19). Color: white at `CooldownOverlayOpacity` (default 0.7). Sweeps clockwise from 12 o'clock. Arc stroke width: 4dp. Arc updates at 60fps via `Time.time`-based interpolation. |
 | Cooldown countdown number | Centered Bold ~~11sp~~ 16sp *(amended 2026-11-30, action-bar.md Component Inventory)* text in `#E8E6DF`, rendered atop the cooldown arc. Skill: remaining ticks as a whole-second countdown: `ceil((cooldownExpiryTick − clientCurrentTick) / 20)` (at 20 ticks/sec). Potion: `ceil(EffectTypeCooldownRemaining)`. Hidden when `fraction == 0`. Matches skill-system.md CR-SK-10 visual spec. |
-| Slot shake animation | 4dp horizontal oscillation, 3 cycles, ~~150ms~~ 180ms total *(amended 2026-11-30, action-bar.md Transitions & Animations)*. Applied on ~~cooldown-tap and~~ dead-state-tap, out-of-stock tap and full-HP/MP tap. **Not** on a cooldown tap (CR-CUI-16 check 4, amended 2026-11-30). Reduce Motion: red outline 200ms instead. |
+| ~~Slot shake animation~~ Blocked-tap red outline *(amended 2026-12-02, user decision: a red outline replaces the slot shake, action-bar.md)* | 2dp outline in `--color-danger-alert` for 200ms, no motion (same with Reduce Motion). ~~4dp horizontal oscillation, 3 cycles, 180ms.~~ Applied on dead-state tap, out-of-stock tap, full-HP/MP tap and `CasterNotAlive`. **Not** on a cooldown tap (CR-CUI-16 check 4, amended 2026-11-30). |
 | Red slot flash | Slot background tints red for `SlotFlashDurationMs`. Applied on `InsufficientMana` rejection only. |
 | [+] / [-] toggle button | 44×44dp; chevron or +/- icon; no skill icon content. |
 | Expanded row background | `rgba(0,0,0,0.5)` behind S5–S8; `border-radius: 8dp`. |
@@ -426,7 +426,7 @@ Pass: slot briefly shows Ready immediately after zone entry, then updates to the
 
 **AC-CUI-10 — Client Pre-Check: Cooldown.**
 QA: In a party, tap a skill slot visually in cooldown, then tap it 5 more times during the same cooldown. Repeat solo. Tap an empty slot.
-Pass: no `SkillCastRequest` sent (verify via network log); no shake; no sound; exactly one local line "{name} is on cooldown." in the chat history for that cooldown (solo: one 2s toast with the same words); the empty slot shows the toast "Hold to set this slot." for 2s. Fail: request sent; slot shakes; a sound plays; more than one line or toast per cooldown; empty-slot tap gives no feedback. *(Amended 2026-11-30, CR-CUI-16 checks 1 and 4; see also AC-AB-05 / AC-AB-06.)*
+Pass: no `SkillCastRequest` sent (verify via network log); no outline; no sound; exactly one local line "{name} is on cooldown." in the chat history for that cooldown (solo: one 2s toast with the same words); the empty slot shows the toast "Hold to set this slot." for 2s. Fail: request sent; slot shakes; a sound plays; more than one line or toast per cooldown; empty-slot tap gives no feedback. *(Amended 2026-11-30, CR-CUI-16 checks 1 and 4; see also AC-AB-05 / AC-AB-06.)*
 
 **AC-CUI-11 — Client Pre-Check: No Target.**
 QA: Tap a `SingleHostile` skill with no enemy selected.
@@ -442,7 +442,7 @@ Pass: "Target out of range" toast 2s; slot returns to Ready. Fail: no toast; slo
 
 **AC-CUI-14 — Disabled State on Death.**
 QA: Die in combat. Tap all 8 skill slots.
-Pass: all slots shake; no `SkillCastRequest` sent for any slot. Fail: any slot sends a request while dead.
+Pass: each tapped slot shows the red outline *(amended 2026-12-02, user decision: a red outline replaces the slot shake, action-bar.md)*; no `SkillCastRequest` sent for any slot. Fail: any slot sends a request while dead.
 
 **AC-CUI-15 — Locked Skill Slot.**
 QA: Bind a skill above the character's current level. Tap the slot.
@@ -475,7 +475,7 @@ Pass: when `SkillUnlockNotification` arrives, S2 and S6 drop the lock icon and g
 
 **AC-CUI-22 — Potion Slots.** *(Added 2026-11-30.)*
 QA: Bind HP Small to S3 and HP Medium to S6; expand the bar. Lose some HP. Tap S3. Then use the last HP Small.
-Pass: one `UseItemRequest` sent; S3 and S6 start the same arc and seconds in the same frame (an MP slot is unaffected); the stock badge changes only on `UseItemResult`; at 0 stock S3 shows "0" at 30% and keeps its binding; a tap on it shakes, toasts "No potions left." and sends nothing; at full HP a tap on S6 shakes, toasts "Already at full HP." and sends nothing. Duplicate skill and potion bindings show the same state on both slots. Fail: any of the above differs. Detailed checks: AC-AB-03, AC-AB-04, AC-AB-06, AC-AB-07, AC-AB-09.
+Pass: one `UseItemRequest` sent; S3 and S6 start the same arc and seconds in the same frame (an MP slot is unaffected); the stock badge changes only on `UseItemResult`; at 0 stock S3 shows "0" at 30% and keeps its binding; a tap on it shows the red outline *(amended 2026-12-02)*, toasts "No potions left." and sends nothing; at full HP a tap on S6 shows the red outline, toasts "Already at full HP." and sends nothing. Duplicate skill and potion bindings show the same state on both slots. Fail: any of the above differs. Detailed checks: AC-AB-03, AC-AB-04, AC-AB-06, AC-AB-07, AC-AB-09.
 
 ## Open Questions
 

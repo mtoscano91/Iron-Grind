@@ -16,6 +16,10 @@ namespace IronGrind.UI.CombatUI
     /// views and adds debug buttons (top-left) that reach every slot state, the arcs, expand / collapse (incl. a lost
     /// <see cref="TransitionEndEvent"/>), Reduce Motion, server layout pushes, the unknown-id placeholder, logs for rects
     /// (AC-1), arc fractions (AC-3), transition timings (AC-4) and a 600-frame profiler sample (AC-7).
+    /// Story 007b (AC-7): mouse clicks / drags on the slots go through the real tap recognizer and pipeline; buttons fire
+    /// each <see cref="ActionBarFeedback"/> value on a chosen slot, toggle solo / party, send a server
+    /// <c>InsufficientMana</c> to a skill on two slots, and exercise the toast; an on-screen log (bottom-left) shows
+    /// taps, requests, chat lines and MP bar flashes.
     /// </summary>
     /// <remarks>
     /// Potions are the real item assets (<c>Assets/data/items/consumables</c>, ids 29–34) loaded with the
@@ -41,6 +45,14 @@ namespace IronGrind.UI.CombatUI
         private static readonly uint[] PotionIds = { HP_SMALL, HP_MEDIUM, HP_LARGE, MP_SMALL, MP_MEDIUM, MP_LARGE };
         private static readonly int[] StockCycle = { FULL_STOCK, 1, 0 };
         private static readonly int[] ArcLogSlots = { 0, 2, 5, 6 };   // S1, S3, S6, S7 (QA AC-3)
+        private const int FEEDBACK_UNLOCK_LEVEL = 12;
+        private const int FIRE_ALL_SPACING_MS = 2500;   // toast 2 s + a gap
+        private const int TWO_TOASTS_GAP_MS = 500;
+        private const int NAME_RESTORE_DELAY_MS = 1000;
+        private const ActionBarFeedback UNKNOWN_FEEDBACK = (ActionBarFeedback)200;
+        private const string LONG_SKILL_NAME = "Thunderous Whirlwind of the Ninefold Iron Grinder Ascendant";
+
+        private static readonly ActionBarFeedback[] FeedbackValues = BuildFeedbackValues();
 
         private SkillBarPresenter _presenter;
         private VisualElement _docRoot;
@@ -53,6 +65,12 @@ namespace IronGrind.UI.CombatUI
         private HarnessSenders _senders;
         private IronGrind.ItemDatabase.ItemDatabase _items;
         private PotionClientCooldowns _potions;
+        private HarnessWorld _world;
+        private HarnessFeedbackLog _log;
+        private Button _feedbackSlotButton;
+        private Button _feedbackValueButton;
+        private int _feedbackSlot = 1;   // S2 (QA AC-3)
+        private int _feedbackIndex;
         private int _stockCycleIndex;
         private bool _swallowTransitionEnd;
         private int _arcLogFramesLeft;
@@ -72,10 +90,13 @@ namespace IronGrind.UI.CombatUI
             _docRoot = GetComponent<UIDocument>().rootVisualElement;
             CreateFakes();
             RegisterPlaceholderArt();
+            CreateFeedbackLog();
 
-            var world = new HarnessWorld();
-            _presenter.Initialize(_serverBar, _skills, _potions, _death, world, world, world, _items, _senders, _senders,
-                _senders, _clock, _reduceMotion, _presentation);
+            _world = new HarnessWorld();
+            _presenter.Initialize(_serverBar, _skills, _potions, _death, _world, _world, _world, _items, _senders, _senders,
+                _senders, _clock, _reduceMotion, _presentation, _log, _log);
+            _presenter.TapProcessed += (slot, decision) =>
+                _log.Append($"Tap S{slot + 1} -> {decision.Kind} {decision.Feedback}");
 
             HookExpandedRowTransitions();
             PresetMixed();
@@ -213,10 +234,33 @@ namespace IronGrind.UI.CombatUI
 
         // ---- Buttons -------------------------------------------------------------------------------------------
 
+        /// <summary>
+        /// Two button pages (Story 007 / Story 007b), switched by the "Page" button at the top of each, so every column
+        /// fits a 667 × 375 Game view at Scale 1x. The 007b page repeats the shared buttons its evidence rows use.
+        /// </summary>
         private void BuildButtons()
         {
+            VisualElement page007 = MakeButtonColumn();
+            VisualElement page007b = MakeButtonColumn();
+            page007b.style.display = DisplayStyle.None;
+            page007.Add(MakeButton("Page: Story 007 → 007b", () => ShowPage(page007b, page007)));
+            page007b.Add(MakeButton("Page: Story 007b → 007", () => ShowPage(page007, page007b)));
+
+            AddStory007Buttons(page007);
+            AddStory007bButtons(page007b);
+            _docRoot.Add(page007);
+            _docRoot.Add(page007b);
+        }
+
+        private static void ShowPage(VisualElement show, VisualElement hide)
+        {
+            show.style.display = DisplayStyle.Flex;
+            hide.style.display = DisplayStyle.None;
+        }
+
+        private static VisualElement MakeButtonColumn() =>
             // Wraps into columns that end above y 248, clear of the bar (y 255-367 on the SE, Game view memory note).
-            var column = new VisualElement
+            new VisualElement
             {
                 style =
                 {
@@ -226,6 +270,8 @@ namespace IronGrind.UI.CombatUI
                 pickingMode = PickingMode.Ignore,
             };
 
+        private void AddStory007Buttons(VisualElement column)
+        {
             column.Add(MakeButton("Preset: mixed bar (AC-2)", PresetMixed));
             column.Add(MakeButton("Preset: arcs S1/S3+S6/S7 (AC-3)", PresetArcs));
             column.Add(MakeButton("Preset: 8 cooling down (AC-7)", PresetAllCooling));
@@ -248,8 +294,146 @@ namespace IronGrind.UI.CombatUI
             column.Add(MakeButton("Log rects (AC-1)", LogRects));
             column.Add(MakeButton($"Arcs: start + log {ARC_LOG_FRAMES} frames (AC-3)", StartArcsAndLog));
             column.Add(MakeButton($"Profile {PROFILE_FRAMES} frames (AC-7)", StartProfile));
+        }
 
-            _docRoot.Add(column);
+        /// <summary>Story 007b: feedback, solo / party, server results, toasts, plus the shared buttons its rows use.</summary>
+        private void AddStory007bButtons(VisualElement column)
+        {
+            column.Add(MakeButton("Preset: mixed bar (AC-2)", PresetMixed));
+            column.Add(MakeButton("Dead on / off", () => _death.Set(!_death.IsDeadOrRespawning)));
+            column.Add(MakeButton("Reduce Motion on / off", ToggleReduceMotion));
+            column.Add(MakeButton($"Profile {PROFILE_FRAMES} frames (AC-7)", StartProfile));
+            _feedbackSlotButton = MakeButton(FeedbackSlotLabel(), CycleFeedbackSlot);
+            _feedbackValueButton = MakeButton(FeedbackValueLabel(), CycleFeedbackValue);
+            column.Add(_feedbackSlotButton);
+            column.Add(_feedbackValueButton);
+            column.Add(MakeButton("007b Fire feedback", () => Fire(FeedbackValues[_feedbackIndex], _feedbackSlot)));
+            column.Add(MakeButton($"007b Fire all ({FIRE_ALL_SPACING_MS / 1000f:F1} s apart)", FireAll));
+            column.Add(MakeButton("007b Solo / party", ToggleParty));
+            column.Add(MakeButton("007b Server InsufficientMana (S1+S3)", ServerInsufficientManaOnTwoSlots));
+            column.Add(MakeButton("007b Server potion reject (S3+S6)", ServerPotionRejectOnTwoSlots));
+            column.Add(MakeButton($"007b Two toasts {TWO_TOASTS_GAP_MS} ms apart", TwoToasts));
+            column.Add(MakeButton("007b Long-name cooldown toast (S1)", () => CooldownToastWithName(LONG_SKILL_NAME)));
+            column.Add(MakeButton("007b No-name cooldown toast (S1)", () => CooldownToastWithName(string.Empty)));
+        }
+
+        // ---- Story 007b ----------------------------------------------------------------------------------------
+
+        private void CreateFeedbackLog()
+        {
+            var label = new Label
+            {
+                pickingMode = PickingMode.Ignore,
+                style =
+                {
+                    position = Position.Absolute, left = 8, bottom = 8, width = 340, fontSize = 11,
+                    whiteSpace = WhiteSpace.Normal, color = new Color(0.9f, 0.9f, 0.85f),
+                    backgroundColor = new Color(0f, 0f, 0f, 0.55f),
+                },
+            };
+            _docRoot.Add(label);
+            _log = new HarnessFeedbackLog(label);
+            _senders.Log = _log;
+        }
+
+        private string FeedbackSlotLabel() => $"007b Feedback slot: S{_feedbackSlot + 1}";
+
+        private string FeedbackValueLabel()
+        {
+            ActionBarFeedback value = FeedbackValues[_feedbackIndex];
+            string name = value == UNKNOWN_FEEDBACK ? "unknown (200)" : value.ToString();
+            return $"007b Feedback: {name}";
+        }
+
+        private void CycleFeedbackSlot()
+        {
+            _feedbackSlot = (_feedbackSlot + 1) % ActionBarLayout.SLOT_COUNT;
+            _feedbackSlotButton.text = FeedbackSlotLabel();
+        }
+
+        private void CycleFeedbackValue()
+        {
+            _feedbackIndex = (_feedbackIndex + 1) % FeedbackValues.Length;
+            _feedbackValueButton.text = FeedbackValueLabel();
+        }
+
+        /// <summary>Renders <paramref name="feedback"/> on <paramref name="slotIndex"/>, with that slot's skill / potion id.</summary>
+        private void Fire(ActionBarFeedback feedback, int slotIndex)
+        {
+            ActionSlot slot = _presenter.Layout.Layout[slotIndex];
+            SkillID skill = slot.Kind == ActionSlotKind.Skill ? new SkillID(slot.Id) : SkillID.Invalid;
+            ItemID item = slot.Kind == ActionSlotKind.Potion ? new ItemID(slot.Id) : ItemID.None;
+            _log.Append($"Fire {feedback} on S{slotIndex + 1} (reduce motion {_reduceMotion.IsReduceMotionOn}, party {_world.IsInParty})");
+            _presenter.ShowFeedback(
+                new ActionBarTapDecision(ActionBarTapDecisionKind.Feedback, feedback, skill, item, FEEDBACK_UNLOCK_LEVEL),
+                slotIndex);
+        }
+
+        private void FireAll()
+        {
+            for (int i = 0; i < FeedbackValues.Length; i++)
+            {
+                ActionBarFeedback value = FeedbackValues[i];
+                int slot = _feedbackSlot;
+                _docRoot.schedule.Execute(() => Fire(value, slot)).ExecuteLater(i * FIRE_ALL_SPACING_MS);
+            }
+        }
+
+        private void ToggleParty()
+        {
+            _world.IsInParty = !_world.IsInParty;
+            _log.Append($"In party = {_world.IsInParty} (cooldown taps: {(_world.IsInParty ? "chat line" : "toast")})");
+        }
+
+        /// <summary>QA AC-2: skill 1 on S1 and S3; a server InsufficientMana flashes both slots, one MP bar flash.</summary>
+        private void ServerInsufficientManaOnTwoSlots()
+        {
+            ActionBarLayout l = _presenter.Layout.Layout;
+            Push(Skill(1), l[1], Skill(1), l[3], l[4], l[5], l[6], l[7], l.BarIsExpanded);
+            _log.Append("Server SkillCastResult skill 1 InsufficientMana");
+            _presenter.OnSkillCastResult(new SkillID(1), false, SkillCastRejectionCode.InsufficientMana);
+        }
+
+        /// <summary>
+        /// QA AC-2 potion: HP Small on S3 and S6, a real <c>TryUse</c> (request sent), then a server
+        /// <c>UseItemRejected</c> / <c>CharacterDead</c> for that request → both S3 and S6 show the red outline, the shared HP timer clears.
+        /// </summary>
+        private void ServerPotionRejectOnTwoSlots()
+        {
+            ActionBarLayout l = _presenter.Layout.Layout;
+            Push(l[0], l[1], Potion(HP_SMALL), l[3], l[4], Potion(HP_SMALL), l[6], l[7], true);
+            _potions.OnZoneEntry();   // request ids restart at 1 and no timer is running
+            _potions.SetStock(new ItemID(HP_SMALL), FULL_STOCK);
+            PotionUseOutcome outcome = _potions.TryUse(new ItemID(HP_SMALL));
+            const uint FIRST_REQUEST_ID = 1u;
+            _log.Append($"TryUse HP Small -> {outcome}; server UseItemRejected #{FIRST_REQUEST_ID} CharacterDead");
+            _presenter.OnUseItemRejected(FIRST_REQUEST_ID, UseItemRejectedReason.CharacterDead);
+        }
+
+        /// <summary>QA AC-5: the second toast replaces the first and lasts the full duration.</summary>
+        private void TwoToasts()
+        {
+            Fire(ActionBarFeedback.SelectTarget, _feedbackSlot);
+            _docRoot.schedule.Execute(() => Fire(ActionBarFeedback.ServerErrorToast, _feedbackSlot))
+                .ExecuteLater(TWO_TOASTS_GAP_MS);
+        }
+
+        /// <summary>QA AC-4 / AC-5: skill 1 on S1 with <paramref name="name"/> (long → wraps; empty → fallback string).</summary>
+        private void CooldownToastWithName(string name)
+        {
+            ActionBarLayout l = _presenter.Layout.Layout;
+            Push(Skill(1), l[1], l[2], l[3], l[4], l[5], l[6], l[7], l.BarIsExpanded);
+            _presentation.SetSkillName(1, name);
+            Fire(ActionBarFeedback.CooldownToast, 0);
+            // The name is read when the decision renders (next Update); restore it well after that, even on a slow frame.
+            _docRoot.schedule.Execute(() => _presentation.SetSkillName(1, null)).ExecuteLater(NAME_RESTORE_DELAY_MS);
+        }
+
+        private static ActionBarFeedback[] BuildFeedbackValues()
+        {
+            var values = new List<ActionBarFeedback>((ActionBarFeedback[])Enum.GetValues(typeof(ActionBarFeedback)));
+            values.Add(UNKNOWN_FEEDBACK);
+            return values.ToArray();
         }
 
         private void CycleStock()

@@ -59,8 +59,8 @@ The **Ghost-death card** is a separate one-time card over the HUD in town. It us
 | HUD element | While dead | Source |
 |---|---|---|
 | Joystick (Zone F), auto-run toggle | No movement; touches do nothing | death-and-respawn.md States table "Can Move: No" |
-| Skill bar, auto-attack toggle (Zone E) | Disabled; a tap shakes the slot | combat-ui.md AC-CUI-14 |
-| Potion bar *(2026-11-30: potions are action bar slots — `design/ux/action-bar.md`; covered by the skill bar row)* | Disabled; a tap shakes it; long-press binding still works | consumable-use-system.md EC-8 |
+| Skill bar, auto-attack toggle (Zone E) | Disabled; a tap on a slot shows the red outline *(amended 2026-12-02, user decision: action bar slots show a 200 ms red outline instead of shaking — `design/ux/action-bar.md`)*; a tap on the auto-attack toggle shakes | combat-ui.md AC-CUI-14 |
+| Potion bar *(2026-11-30: potions are action bar slots — `design/ux/action-bar.md`; covered by the skill bar row)* | Disabled; a tap shows the red outline (as above); long-press binding still works | consumable-use-system.md EC-8 |
 | Charge bar | Hidden | hud.md CR-HUD-19 |
 | Target frame | Cleared | hud.md CR-HUD-19 |
 | Target selection (taps on enemies or party frames) | Selects nothing, so the target frame can't return to Zone B on top of the death panel | This spec; combat is prohibited anyway (CR-DR-3) |
@@ -156,7 +156,7 @@ Safe area 667 × 375 (SE, no insets)
 │  (joystick: inert)       │ Bren: hang on         │  [SK1][SK2] [ATK] │
 │                          │ Cass: pulling back    │  [SK3][SK4] [RUN] │
 │ [RUN]                    │ [Type…]          [✎]  │   all dimmed      │
-│                          └───────────────────────┘   tap → shake     │
+│                          └───────────────────────┘   tap → outline   │
 └──────────────────────────────────────────────────────────────────────┘
   Panel: 280 × 104 dp, x 193.5–473.5, y 8–112 · absorbs taps, no action
 ```
@@ -231,8 +231,8 @@ Touch only, landscape, no gamepad (`technical-preferences.md`).
 | World, enemies, party frames | Tap | None | No target is selected (Navigation table) |
 | Joystick area (Zone F) | Touch / drag | None. The joystick doesn't spawn | No movement |
 | Auto-run toggle | Tap | None (shown dimmed) | No change. **Auto-run is switched off at death**, so the character doesn't start running when it wakes in town *(user-confirmed 2026-11-27)* |
-| Skill slots, auto-attack toggle | Tap | Slot shake (Shake Feedback, combat-ui.md) | No request sent |
-| Potion bar *(2026-11-30: action bar potion slots)* | Tap | Slot shake | No `UseItemRequest` sent |
+| Skill slots, auto-attack toggle | Tap | Slots: red outline 200 ms *(amended 2026-12-02, user decision: action bar slots show a 200 ms red outline instead of shaking — `design/ux/action-bar.md`)*; toggle: shake (Shake Feedback) | No request sent |
+| Potion bar *(2026-11-30: action bar potion slots)* | Tap | Red outline (as above) | No `UseItemRequest` sent |
 | Bag button (Zone C) | Tap | Shake (Shake Feedback) | The Inventory doesn't open |
 | Party chat (Zone D) | All normal chat gestures | As in the chat spec | Works as when alive |
 | Ghost-death card: OK | Tap | Button press state | The card closes and the device record is deleted. HUD input comes back |
@@ -371,7 +371,7 @@ Standard tier (`design/accessibility-requirements.md`).
 - [ ] **AC-DO-04 (early confirm)**: Send `RespawnConfirmed` while "Respawning in 3 s" is showing. The exit runs at once, without counting down.
 - [ ] **AC-DO-05 (navigation: what's blocked)**: While dead:
   - Joystick drags don't move the character, and the joystick doesn't appear.
-  - Skill, auto-attack and potion taps shake and send nothing (check the network log).
+  - Skill and potion slot taps show the red outline, auto-attack toggle taps shake; none sends anything (check the network log).
   - The bag button is dimmed, shakes, and doesn't open the Inventory.
   - Tapping an enemy or a party frame shows no target frame.
   - Taps on the panel itself do nothing.

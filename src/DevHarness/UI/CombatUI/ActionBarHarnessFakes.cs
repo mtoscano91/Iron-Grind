@@ -106,10 +106,11 @@ namespace IronGrind.UI.CombatUI
         public bool IsReduceMotionOn { get; set; }
     }
 
-    /// <summary>Placeholder icons: one flat-colour sprite per id; names "Skill {id}" / the item's display name.</summary>
+    /// <summary>Placeholder icons: one flat-colour sprite per id; names "Skill {id}" (or an override) / the item's display name.</summary>
     internal sealed class HarnessPresentation : IActionSlotPresentationSource, IDisposable
     {
         private const int ICON_PIXELS = 40;
+        private readonly Dictionary<uint, string> _skillNameOverrides = new Dictionary<uint, string>();
         private readonly Dictionary<uint, Sprite> _skillIcons = new Dictionary<uint, Sprite>();
         private readonly Dictionary<uint, Sprite> _itemIcons = new Dictionary<uint, Sprite>();
         private readonly Dictionary<uint, string> _tiers = new Dictionary<uint, string>();
@@ -124,7 +125,18 @@ namespace IronGrind.UI.CombatUI
         }
 
         public Sprite GetSkillIcon(SkillID skillId) => _skillIcons.TryGetValue(skillId.Value, out Sprite s) ? s : null;
-        public string GetSkillName(SkillID skillId) => _skillIcons.ContainsKey(skillId.Value) ? "Skill " + skillId.Value : null;
+        /// <summary>Overrides a skill's name; null restores "Skill {id}"; empty tests the fallback string (Story 007b).</summary>
+        public void SetSkillName(uint id, string name)
+        {
+            if (name == null) _skillNameOverrides.Remove(id);
+            else _skillNameOverrides[id] = name;
+        }
+
+        public string GetSkillName(SkillID skillId)
+        {
+            if (_skillNameOverrides.TryGetValue(skillId.Value, out string name)) return name;
+            return _skillIcons.ContainsKey(skillId.Value) ? "Skill " + skillId.Value : null;
+        }
         public Sprite GetItemIcon(ItemID itemId) => _itemIcons.TryGetValue(itemId.RawValue, out Sprite s) ? s : null;
         public string GetPotionTierLabel(ItemID itemId) => _tiers.TryGetValue(itemId.RawValue, out string t) ? t : null;
 
@@ -157,17 +169,45 @@ namespace IronGrind.UI.CombatUI
         }
     }
 
-    /// <summary>No target, solo, full resources (the pipeline is not tapped in Story 007).</summary>
+    /// <summary>No target, solo by default (party toggled by a harness button, Story 007b), HP / MP at half.</summary>
     internal sealed class HarnessWorld : ILocalTargetView, ILocalPartyView, ILocalResourceView
     {
         public uint HostileTargetId => 0u;
         public uint FriendlyTargetId => 0u;
         public uint LocalPlayerEntityId => 1u;
-        public bool IsInParty => false;
+        public bool IsInParty { get; set; }
         public int CurrentHP => 50;
         public int MaxHP => 100;
         public int CurrentMP => 50;
         public int MaxMP => 100;
+    }
+
+    /// <summary>
+    /// Chat line and MP bar flash sinks (Story 007b AC-6): each call goes to the Console and to an on-screen log of the
+    /// last <see cref="MAX_LINES"/> lines.
+    /// </summary>
+    internal sealed class HarnessFeedbackLog : ILocalChatLineSink, IMpBarFlashSink
+    {
+        private const int MAX_LINES = 6;
+        private readonly Queue<string> _lines = new Queue<string>();
+
+        public HarnessFeedbackLog(UnityEngine.UIElements.Label label) => Label = label;
+
+        public UnityEngine.UIElements.Label Label { get; }
+
+        public void AddLocalLine(string text) => Append($"[chat] {text}");
+
+        public void FlashMpBar(int durationMs) => Append($"[MP bar flash] {durationMs} ms");
+
+        /// <summary>Adds a harness line (taps, server results).</summary>
+        public void Append(string line)
+        {
+            string stamped = $"{Time.time:F2}s {line}";
+            Debug.Log($"[ActionBarHarness] {stamped}");
+            _lines.Enqueue(stamped);
+            while (_lines.Count > MAX_LINES) _lines.Dequeue();
+            Label.text = string.Join("\n", _lines);
+        }
     }
 
     /// <summary>Logs every outgoing request (layout sends are the AC-4 debounce evidence).</summary>
@@ -176,8 +216,14 @@ namespace IronGrind.UI.CombatUI
     {
         public int LayoutSendCount { get; private set; }
 
-        public void SendSkillCastRequest(SkillID skillId, uint targetEntityId) =>
+        /// <summary>Also receives each request (on-screen log, Story 007b AC-1 tap evidence).</summary>
+        public HarnessFeedbackLog Log { get; set; }
+
+        public void SendSkillCastRequest(SkillID skillId, uint targetEntityId)
+        {
             Debug.Log($"[ActionBarHarness] SkillCastRequest skill {skillId.Value} target {targetEntityId}");
+            Log?.Append($"SkillCastRequest skill {skillId.Value}");
+        }
 
         public void Predict(SkillID skillId, uint expiryTick) { }
 
@@ -189,7 +235,10 @@ namespace IronGrind.UI.CombatUI
             Debug.Log($"[ActionBarHarness] SetActionBarLayout #{LayoutSendCount} sent: expanded={layout.BarIsExpanded} at t={Time.time:F3}");
         }
 
-        public void SendUseItemRequest(uint requestId, ItemID itemId) =>
+        public void SendUseItemRequest(uint requestId, ItemID itemId)
+        {
             Debug.Log($"[ActionBarHarness] UseItemRequest #{requestId} item {itemId.RawValue}");
+            Log?.Append($"UseItemRequest #{requestId} item {itemId.RawValue}");
+        }
     }
 }

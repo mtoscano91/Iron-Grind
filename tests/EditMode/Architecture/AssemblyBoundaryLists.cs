@@ -224,6 +224,9 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.CombatUI.IActionSlotPresentationSource",     // consumer: SkillBarPresenter (icons, names, tier chip) (Combat UI Story 007)
             "IronGrind.CombatUI.LocalActionBarLayout",              // consumer: SkillBarPresenter (local layout copy the tap pipeline reads) (Combat UI Story 007)
             "IronGrind.CombatUI.ActionBarLayoutChangeSource",       // consumer: SkillBarPresenter (local vs server layout change) (Combat UI Story 007)
+            "IronGrind.CombatUI.SlotPressRecognizer",               // consumer: SlotPressInput (tap recognition; Story 008 long-press) (Combat UI Story 007b)
+            "IronGrind.CombatUI.ILocalChatLineSink",                // consumer: SkillBarPresenter (party cooldown line); chat panel implements it later (Combat UI Story 007b)
+            "IronGrind.CombatUI.IMpBarFlashSink",                   // consumer: SkillBarPresenter (InsufficientMana); HUD implements it later (Combat UI Story 007b)
             // Networking: codecs
             "IronGrind.Networking.MessageEnvelopeCodec",        // consumer (planned): client message read and write path (codec)
             "IronGrind.Networking.BatchHeaderCodec",            // consumer (planned): client message read and write path (codec)
