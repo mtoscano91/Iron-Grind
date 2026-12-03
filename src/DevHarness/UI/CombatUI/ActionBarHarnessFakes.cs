@@ -210,6 +210,24 @@ namespace IronGrind.UI.CombatUI
         }
     }
 
+    /// <summary>Binding menu catalog (Story 008): skills 1 to <c>skillCount</c> and the six real potion items in display order.</summary>
+    internal sealed class HarnessBindingMenuCatalog : IBindingMenuCatalog
+    {
+        public HarnessBindingMenuCatalog(uint skillCount, uint[] potionIds)
+        {
+            var skills = new SkillID[skillCount];
+            for (uint i = 0; i < skillCount; i++) skills[i] = new SkillID(i + 1);
+            var potions = new ItemID[potionIds.Length];
+            for (int i = 0; i < potionIds.Length; i++) potions[i] = new ItemID(potionIds[i]);
+            ClassSkills = skills;
+            PotionItems = potions;
+        }
+
+        public IReadOnlyList<SkillID> ClassSkills { get; }
+
+        public IReadOnlyList<ItemID> PotionItems { get; }
+    }
+
     /// <summary>Logs every outgoing request (layout sends are the AC-4 debounce evidence).</summary>
     internal sealed class HarnessSenders : ISkillCastRequestSender, ISkillCooldownPrediction, IActionBarLayoutSender,
         IUseItemRequestSender
@@ -233,6 +251,7 @@ namespace IronGrind.UI.CombatUI
         {
             LayoutSendCount++;
             Debug.Log($"[ActionBarHarness] SetActionBarLayout #{LayoutSendCount} sent: expanded={layout.BarIsExpanded} at t={Time.time:F3}");
+            Log?.Append($"SetActionBarLayout #{LayoutSendCount} sent");   // Story 008 AC-5 evidence
         }
 
         public void SendUseItemRequest(uint requestId, ItemID itemId)

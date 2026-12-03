@@ -36,7 +36,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
                 Assert.AreEqual(PickingMode.Ignore, child.pickingMode, string.Join(",", child.GetClasses()));
             }
 
-            Assert.AreEqual(10, _slotRoot.childCount);   // + tint, outline, SilencedX (Story 007b)
+            Assert.AreEqual(11, _slotRoot.childCount);   // + tint, outline, SilencedX (Story 007b), long-press ring (Story 008)
         }
 
         [TestCase(ActionSlotVisualState.Empty, ActionSlotView.CLASS_EMPTY)]

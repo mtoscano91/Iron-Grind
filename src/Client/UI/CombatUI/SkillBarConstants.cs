@@ -65,5 +65,34 @@ namespace IronGrind.UI.CombatUI
 
         /// <summary>Extra wait after a collapse before the collapse-pending guard hides the row itself (EC-CUI-5).</summary>
         public const int COLLAPSE_GUARD_SLACK_MS = 50;
+
+        // ---- Binding menu (Story 008; action-bar.md Component Inventory, Transitions & Animations) ----
+
+        /// <summary>Long-press progress ring stroke (story 008 AC-1).</summary>
+        public const float LONG_PRESS_RING_STROKE_DP = 3f;
+
+        /// <summary>Slot bound: pop peak scale (1.0 → 1.1 → 1.0).</summary>
+        public const float BIND_POP_PEAK_SCALE = 1.1f;
+
+        /// <summary>Slot bound: pop duration; also the Reduce Motion brightness pulse.</summary>
+        public const int BIND_POP_MS = 160;
+
+        /// <summary>Menu open: fade + scale duration (ease-out).</summary>
+        public const int MENU_OPEN_MS = 120;
+
+        /// <summary>Menu open: start scale (→ 1.0).</summary>
+        public const float MENU_OPEN_START_SCALE = 0.96f;
+
+        /// <summary>Menu open with Reduce Motion: fade only.</summary>
+        public const int MENU_OPEN_REDUCE_MOTION_FADE_MS = 100;
+
+        /// <summary>Menu close: fade (same with Reduce Motion; amended 2026-12-02 from 80 ms).</summary>
+        public const int MENU_CLOSE_MS = 100;
+
+        /// <summary>Menu distance from the safe area edges (CR-CUI-13: safeArea + 8 dp).</summary>
+        public const float MENU_EDGE_MARGIN_DP = 8f;
+
+        /// <summary>Gap between the pressed slot's top and the menu's bottom edge.</summary>
+        public const float MENU_SLOT_GAP_DP = 8f;
     }
 }

@@ -32,6 +32,12 @@ namespace IronGrind.UI.CombatUI
     /// decision. Every decision is rendered in <see cref="Update"/> by <see cref="ActionBarFeedbackRules"/>: slot effects on
     /// the tapped slot, or for a server result on every slot bound to that skill / potion; one toast or chat line per
     /// decision. Strings are formatted once per decision, never per frame.</para>
+    /// <para>Binding menu (Story 008, CR-CUI-11 to 13): each frame <see cref="SlotPressInput.Tick"/> completes presses held
+    /// 500 ms and the slot rings follow <see cref="SlotPressRecognizer.RingProgress"/>; a long-press on any slot (also while
+    /// Dead) opens the <see cref="BindingMenuView"/> built with the tree. Menu taps are queued and resolved by
+    /// <see cref="BindingMenuModel"/> in <see cref="Update"/>; a bind goes through
+    /// <see cref="LocalActionBarLayout.SetSlot"/> and the story 006 debounced layout send. A server layout refreshes an open
+    /// menu; <see cref="OnZoneExit"/> dismisses it at once (EC-CUI-6).</para>
     /// </remarks>
     [RequireComponent(typeof(UIDocument))]
     public sealed class SkillBarPresenter : MonoBehaviour
@@ -45,6 +51,7 @@ namespace IronGrind.UI.CombatUI
         private const string TOGGLE_NAME = "ExpandToggle";
         private const string TOAST_NAME = "ActionBarToast";
         private const int INPUT_QUEUE_CAPACITY = 16;
+        private const int MENU_TAP_QUEUE_CAPACITY = 4;
         private const string SLOT_NAME_PREFIX = "Slot";
         private const string CLASS_BAR_DISABLED = "action-bar--disabled";
         private const string CLASS_BAR_NO_MOTION = "action-bar--no-motion";
@@ -74,6 +81,17 @@ namespace IronGrind.UI.CombatUI
         private readonly HashSet<byte> _warnedFeedback = new HashSet<byte>();
         private Action<int> _onSlotTap;                  // cached once (Wire), so a re-wire allocates no new delegates
         private Action<int, bool> _onSlotPressChanged;
+        private Action<int> _onSlotLongPress;
+        private Action<int> _onMenuTap;
+        private readonly BindingMenuModel _menuModel = new BindingMenuModel();
+        private readonly int[] _menuTapQueue = new int[MENU_TAP_QUEUE_CAPACITY];
+        private readonly string[] _menuTitles = BuildMenuTitles();
+        private BindingMenuView _menuView;
+        private int _menuTapCount;
+        private int _menuSlot = -1;
+        private int _pendingLongPressSlot = -1;
+        private bool _menuRefreshPending;
+        private Rect _safeRectPanel;
 
         private Wiring _wiring;
         private VisualElement _root;
@@ -122,6 +140,61 @@ namespace IronGrind.UI.CombatUI
         /// <summary>Raised in <see cref="Update"/> for each recognized tap with the pipeline's decision (DevHarness log).</summary>
         public event Action<int, ActionBarTapDecision> TapProcessed;
 
+        /// <summary>The binding menu view (Story 008; harness measurements). Null before <see cref="Initialize"/>.</summary>
+        public BindingMenuView BindingMenu => _menuView;
+
+        /// <summary>The binding menu content and selection (Story 008; harness checks).</summary>
+        public BindingMenuModel BindingMenuModel => _menuModel;
+
+        /// <summary>Raised in <see cref="Update"/> when the binding menu opens, with the slot index (DevHarness log).</summary>
+        public event Action<int> BindingMenuOpened;
+
+        /// <summary>
+        /// Raised in <see cref="Update"/> when the binding menu changed a slot, with the slot index and its new binding
+        /// (after the layout send was scheduled; DevHarness log).
+        /// </summary>
+        public event Action<int, ActionSlot> SlotBound;
+
+        /// <summary>
+        /// [Open bag] was tapped (action-bar.md Interaction Map): the menu closed; the owner opens the Inventory screen
+        /// (Inventory UI epic). Raised in <see cref="Update"/>.
+        /// </summary>
+        public event Action OpenInventoryRequested;
+
+        /// <summary>
+        /// Opens the binding menu for slot <paramref name="slotIndex"/> in the next <see cref="Update"/>, as a long-press
+        /// would (DevHarness: Device Simulator clamp checks without a mouse hold). Ignored while the menu is showing.
+        /// </summary>
+        public void OpenBindingMenu(int slotIndex)
+        {
+            if (_initialized && slotIndex >= 0 && slotIndex < ActionBarLayout.SLOT_COUNT)
+            {
+                OnSlotLongPress(slotIndex);
+            }
+        }
+
+        /// <summary>
+        /// Zone exit (EC-CUI-6): dismisses the binding menu and its fullscreen blocker at once, before the zone unloads,
+        /// drops any pending long-press, and cancels the presses in flight so a finger still held cannot open the menu in
+        /// the next zone. A direct VisualElement write outside <see cref="Update"/> on purpose (the one exception to the
+        /// control manifest's "writes in Update" rule, recorded in Story 008): the zone may unload before the next frame,
+        /// and a blocker left behind would take every touch in the new zone.
+        /// </summary>
+        public void OnZoneExit()
+        {
+            if (!_initialized)
+            {
+                return;
+            }
+
+            for (int i = 0; i < ActionBarLayout.SLOT_COUNT; i++)
+            {
+                _inputs[i].CancelAllPresses();
+            }
+
+            DismissContextMenu();
+        }
+
         /// <summary>
         /// Wires the presenter. Safe to call again: a previous wiring is torn down first. The bar takes the server view's
         /// expanded flag with no animation.
@@ -142,15 +215,17 @@ namespace IronGrind.UI.CombatUI
         /// <param name="presentation">Icons, names and tier chips.</param>
         /// <param name="chatLines">Local chat lines (party cooldown line, Story 007b).</param>
         /// <param name="mpBarFlash">HUD MP bar flash (<c>InsufficientMana</c>, Story 007b).</param>
+        /// <param name="bindingMenu">Class skills and potion items for the binding menu (Story 008).</param>
         /// <exception cref="ArgumentNullException">Any dependency is null.</exception>
         public void Initialize(ILocalActionBarView serverBar, ILocalSkillStateView skills, PotionClientCooldowns potions,
             ILocalDeathStateView death, ILocalTargetView targets, ILocalPartyView party, ILocalResourceView resources,
             IItemDatabase items, ISkillCastRequestSender skillSender, ISkillCooldownPrediction skillPrediction,
             IActionBarLayoutSender layoutSender, IClientTickClock clock, IReduceMotionSource reduceMotion,
-            IActionSlotPresentationSource presentation, ILocalChatLineSink chatLines, IMpBarFlashSink mpBarFlash)
+            IActionSlotPresentationSource presentation, ILocalChatLineSink chatLines, IMpBarFlashSink mpBarFlash,
+            IBindingMenuCatalog bindingMenu)
         {
             var wiring = new Wiring(serverBar, skills, potions, death, targets, party, resources, items, skillSender,
-                skillPrediction, layoutSender, clock, reduceMotion, presentation, chatLines, mpBarFlash);
+                skillPrediction, layoutSender, clock, reduceMotion, presentation, chatLines, mpBarFlash, bindingMenu);
             Wire(wiring);
         }
 
@@ -239,10 +314,13 @@ namespace IronGrind.UI.CombatUI
                 RefreshSafeArea();
                 DrainInputs();
                 DrainTaps(nowMs, reduceMotion);
+                TickLongPress(nowMs);
+                DrainMenu(nowMs, reduceMotion);
                 DrainDecisions(nowMs, reduceMotion);
                 _pipeline.Tick(Time.unscaledDeltaTime);
                 RenderSlots();
                 TickFeedback(nowMs, reduceMotion);
+                TickMenu(nowMs, reduceMotion);
             }
         }
 
@@ -255,6 +333,8 @@ namespace IronGrind.UI.CombatUI
             _wiring = wiring;
             _onSlotTap ??= EnqueueTap;
             _onSlotPressChanged ??= OnSlotPressChanged;
+            _onSlotLongPress ??= OnSlotLongPress;
+            _onMenuTap ??= EnqueueMenuTap;
             _settings = _config != null ? _config.Resolve() : CombatUISettings.Defaults;
             if (_config == null)
             {
@@ -300,6 +380,10 @@ namespace IronGrind.UI.CombatUI
             _toastState.Hide();
             _toggle.clicked += ToggleExpanded;
             _expandAnimator = new ExpandRowAnimator(expandedRow);
+
+            // Pre-created on every wiring (i.e. on enable, CR-CUI-13), hidden; last child of the document root so the
+            // blocker covers the whole screen, outside the safe-area root.
+            _menuView = new BindingMenuView(docRoot, _root.parent, _onMenuTap);
         }
 
         private void BuildSlots()
@@ -318,7 +402,7 @@ namespace IronGrind.UI.CombatUI
                 slotRoot.Clear();
                 _slots[i] = new ActionSlotView(slotRoot, arcColor);
                 _animators[i] = new SlotFeedbackAnimator(_slots[i]);
-                _inputs[i] ??= new SlotPressInput(i, _onSlotTap, _onSlotPressChanged);   // reused across re-wires
+                _inputs[i] ??= new SlotPressInput(i, _onSlotTap, _onSlotLongPress, _onSlotPressChanged);   // reused across re-wires
                 _inputs[i].Attach(slotRoot);
             }
         }
@@ -352,6 +436,12 @@ namespace IronGrind.UI.CombatUI
             }
 
             HudSafeAreaApplier.Apply(_root);   // same safe area + 8 dp interior margin as the HUD document (CR-HUD-17)
+
+            // The binding menu clamps to the same safe area, in panel space (top-left origin; y flipped like the applier).
+            IPanel panel = _root.panel;
+            Vector2 topLeft = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(safeArea.xMin, Screen.height - safeArea.yMax));
+            Vector2 bottomRight = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(safeArea.xMax, Screen.height - safeArea.yMin));
+            _safeRectPanel = Rect.MinMaxRect(topLeft.x, topLeft.y, bottomRight.x, bottomRight.y);
             _safeAreaApplied = true;
             _appliedSafeArea = safeArea;
             _appliedScreenWidth = Screen.width;
@@ -366,6 +456,7 @@ namespace IronGrind.UI.CombatUI
                 _pipeline.OnServerLayoutApplied(_layout.Layout);
                 _serverLayoutPending = true;
                 _localExpandPending = false;
+                _menuRefreshPending = true;   // an open binding menu refreshes "On S{m}" and the own potion cell
             }
             else
             {
@@ -667,6 +758,194 @@ namespace IronGrind.UI.CombatUI
             }
         }
 
+        // ---- Long-press binding menu (Story 008) -----------------------------------------------------------------
+
+        private void OnSlotLongPress(int slotIndex)
+        {
+            if (_pendingLongPressSlot < 0)
+            {
+                _pendingLongPressSlot = slotIndex;   // opened in Update; a second long-press in the same frame is dropped
+            }
+        }
+
+        private void EnqueueMenuTap(int cell)
+        {
+            if (_menuTapCount < MENU_TAP_QUEUE_CAPACITY)
+            {
+                _menuTapQueue[_menuTapCount++] = cell;
+            }
+        }
+
+        private void TickLongPress(double nowMs)
+        {
+            long pressNowMs = SlotPressInput.NowMs();
+            for (int i = 0; i < ActionBarLayout.SLOT_COUNT; i++)
+            {
+                _inputs[i].Tick(pressNowMs);   // may report a long-press (OnSlotLongPress)
+                _slots[i].SetRingProgress(_inputs[i].Recognizer.RingProgress(pressNowMs));
+            }
+
+            int slot = _pendingLongPressSlot;
+            if (slot < 0)
+            {
+                return;
+            }
+
+            if (_menuView.IsVisible && !_menuView.IsOpen)
+            {
+                return;   // closing (100 ms fade): keep it pending and open once the fade ends (review 2026-12-02)
+            }
+
+            _pendingLongPressSlot = -1;
+            if (!_menuView.IsVisible)
+            {
+                OpenMenu(slot, nowMs);   // while the menu is open the blocker covers the bar: a long-press then is dropped
+            }
+        }
+
+        private void OpenMenu(int slotIndex, double nowMs)
+        {
+            ActionBarLayout layout = _layout.Layout;
+            if (slotIndex >= ActionBarLayout.SLOT_COUNT / 2 && !layout.BarIsExpanded)
+            {
+                return;   // S5–S8 collapsed under the finger: nothing to set
+            }
+
+            _menuModel.Open(slotIndex, in layout, _wiring.BindingMenu, _wiring.Skills, _wiring.Potions);
+            _menuView.Render(_menuModel, _menuTitles[slotIndex], _wiring.Presentation, _wiring.Skills);
+            _menuView.SetCaption(string.Empty);
+            _menuView.Open(nowMs);
+            _menuSlot = slotIndex;
+            _menuTapCount = 0;
+            _menuRefreshPending = false;
+            BindingMenuOpened?.Invoke(slotIndex);
+        }
+
+        private void DrainMenu(double nowMs, bool reduceMotion)
+        {
+            if (_menuRefreshPending)
+            {
+                _menuRefreshPending = false;
+                if (_menuModel.IsOpen)
+                {
+                    RefreshMenu(nowMs);
+                }
+            }
+
+            int count = _menuTapCount;   // count first: a throwing subscriber never replays a tap
+            _menuTapCount = 0;
+            for (int i = 0; i < count && _menuModel.IsOpen; i++)
+            {
+                HandleMenuTap(_menuTapQueue[i], nowMs, reduceMotion);
+            }
+        }
+
+        private void RefreshMenu(double nowMs)
+        {
+            ActionBarLayout layout = _layout.Layout;
+            if (_menuModel.SlotIndex >= ActionBarLayout.SLOT_COUNT / 2 && !layout.BarIsExpanded)
+            {
+                CloseMenu(nowMs);   // the server collapsed the row the menu belongs to
+                return;
+            }
+
+            _menuModel.Refresh(in layout, _wiring.BindingMenu, _wiring.Skills, _wiring.Potions);
+            _menuView.Render(_menuModel, _menuTitles[_menuModel.SlotIndex], _wiring.Presentation, _wiring.Skills);
+            _menuView.SetCaption(_menuModel.SelectedCell >= 0 ? BuildCaption(in layout) : string.Empty);
+        }
+
+        private void HandleMenuTap(int cell, double nowMs, bool reduceMotion)
+        {
+            ActionBarLayout layout = _layout.Layout;
+            switch (cell)
+            {
+                case BindingMenuView.OUTSIDE:
+                    CloseMenu(nowMs);
+                    return;
+                case BindingMenuView.OPEN_BAG:
+                    CloseMenu(nowMs);
+                    OpenInventoryRequested?.Invoke();
+                    return;
+                case BindingMenuView.EMPTY_SLOT:
+                    ApplyMenuTap(_menuModel.TapEmptySlot(in layout), in layout, nowMs, reduceMotion);
+                    return;
+                default:
+                    ApplyMenuTap(_menuModel.TapCell(cell, in layout), in layout, nowMs, reduceMotion);
+                    return;
+            }
+        }
+
+        private void ApplyMenuTap(in BindingMenuTap tap, in ActionBarLayout layout, double nowMs, bool reduceMotion)
+        {
+            switch (tap.Kind)
+            {
+                case BindingMenuTapKind.Selected:
+                    _menuView.SetSelected(_menuModel.SelectedCell);
+                    _menuView.SetCaption(BuildCaption(in layout));   // allocates once per selection, never per frame
+                    break;
+                case BindingMenuTapKind.Bind:
+                {
+                    int slot = _menuModel.SlotIndex;
+                    CloseMenu(nowMs);
+                    if (_layout.SetSlot(slot, tap.Binding))
+                    {
+                        _pipeline.OnLocalLayoutEdited(_layout.Layout);   // story 006 debounced SetActionBarLayout
+                        _animators[slot].PlayBindPop(nowMs, reduceMotion);
+                        SlotBound?.Invoke(slot, tap.Binding);
+                    }
+
+                    break;
+                }
+                case BindingMenuTapKind.CloseNoChange:
+                    CloseMenu(nowMs);
+                    break;
+            }
+        }
+
+        private string BuildCaption(in ActionBarLayout layout) =>
+            BindingMenuCaption.Build(_menuModel.SelectedBinding, _menuModel.SlotIndex, in layout, _wiring.Skills,
+                _wiring.Potions, _wiring.Presentation, _wiring.Items);
+
+        private void CloseMenu(double nowMs)
+        {
+            _menuModel.Close();
+            _menuView.BeginClose(nowMs);   // 100 ms fade; taps pass through at once
+        }
+
+        private void TickMenu(double nowMs, bool reduceMotion)
+        {
+            if (!_menuView.IsVisible)
+            {
+                return;
+            }
+
+            _menuView.Tick(nowMs, reduceMotion);
+            if (_menuView.IsVisible && _menuSlot >= 0 && _safeAreaApplied)
+            {
+                _menuView.Place(_slots[_menuSlot].Root.worldBound, _safeRectPanel);
+            }
+        }
+
+        private void DismissContextMenu()
+        {
+            _menuModel.Close();
+            _menuView?.HideNow();
+            _menuTapCount = 0;
+            _pendingLongPressSlot = -1;
+            _menuRefreshPending = false;
+        }
+
+        private static string[] BuildMenuTitles()
+        {
+            var titles = new string[ActionBarLayout.SLOT_COUNT];
+            for (int i = 0; i < titles.Length; i++)
+            {
+                titles[i] = ActionBarStrings.MenuTitle(i);
+            }
+
+            return titles;
+        }
+
         private void WarnUnknownOnce(ActionSlot slot, string what)
         {
             ulong key = ((ulong)slot.Kind << 32) | slot.Id;
@@ -710,6 +989,11 @@ namespace IronGrind.UI.CombatUI
                 _toast = null;
             }
 
+            DismissContextMenu();
+            _menuView?.Dispose();   // removed from the old tree; the next wiring builds a new one
+            _menuView = null;
+            _menuSlot = -1;
+
             _tapCount = 0;
             _decisionCount = 0;
             _expandAnimator?.Dispose();
@@ -740,13 +1024,16 @@ namespace IronGrind.UI.CombatUI
             public readonly IActionSlotPresentationSource Presentation;
             public readonly ILocalChatLineSink ChatLines;
             public readonly IMpBarFlashSink MpBarFlash;
+            public readonly IBindingMenuCatalog BindingMenu;
 
             public Wiring(ILocalActionBarView serverBar, ILocalSkillStateView skills, PotionClientCooldowns potions,
                 ILocalDeathStateView death, ILocalTargetView targets, ILocalPartyView party, ILocalResourceView resources,
                 IItemDatabase items, ISkillCastRequestSender skillSender, ISkillCooldownPrediction skillPrediction,
                 IActionBarLayoutSender layoutSender, IClientTickClock clock, IReduceMotionSource reduceMotion,
-                IActionSlotPresentationSource presentation, ILocalChatLineSink chatLines, IMpBarFlashSink mpBarFlash)
+                IActionSlotPresentationSource presentation, ILocalChatLineSink chatLines, IMpBarFlashSink mpBarFlash,
+                IBindingMenuCatalog bindingMenu)
             {
+                BindingMenu = bindingMenu ?? throw new ArgumentNullException(nameof(bindingMenu));
                 ChatLines = chatLines ?? throw new ArgumentNullException(nameof(chatLines));
                 MpBarFlash = mpBarFlash ?? throw new ArgumentNullException(nameof(mpBarFlash));
                 ServerBar = serverBar ?? throw new ArgumentNullException(nameof(serverBar));

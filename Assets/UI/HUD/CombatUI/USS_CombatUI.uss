@@ -291,3 +291,155 @@
     -unity-text-align: middle-center;
     display: none;
 }
+
+/* ---------------------------------------------------------------------------
+ * Long-press binding menu (Story 008; action-bar.md Component Inventory, Interaction Map,
+ * combat-ui.md CR-CUI-12 / CR-CUI-13). Built in code by BindingMenuView; animation in code.
+ * ------------------------------------------------------------------------- */
+
+/* Progress ring: 3 dp stroke just outside the slot, drawn by LongPressRingElement. Offsets are from the padding box
+ * (inside the 1 px border): the element edge is 5 dp outside the slot, the stroke centre 3.5 dp out (spans 2-5 dp),
+ * leaving 3 dp to the neighbouring slot in the 8 dp gap (review 2026-12-02: comment corrected). */
+.action-slot__ring {
+    position: absolute;
+    left: -6px;
+    top: -6px;
+    right: -6px;
+    bottom: -6px;
+    color: var(--color-primary-text);
+}
+
+/* Slot bound with Reduce Motion: brightness pulse 160 ms instead of the pop. */
+.action-slot__tint--bright {
+    background-color: rgb(255, 255, 255);
+    opacity: 0.35;
+}
+
+/* Fullscreen layer: outside CombatUI_Root, so the blocker also covers the safe-area insets. */
+.binding-menu-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* Transparent blocker behind the menu (PickingMode.Position while open): a tap closes the menu, never reaches the world. */
+.binding-menu__blocker {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+/* ≈ 370 x 308 dp: 6 columns of 52 dp cells + their 8 dp right margins = 360, 8 dp left padding, 1 px borders
+ * (width is the border box); the last cell's margin is the right padding. Grows upward (bottom origin). */
+.binding-menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 370px;
+    padding: 8px 0 0 8px;
+    border-width: 1px;
+    border-radius: 6px;
+    border-color: var(--color-panel-border);
+    background-color: rgba(26, 28, 31, 0.96);
+    transform-origin: 50% 100%;
+}
+
+.binding-menu__title {
+    margin: 0 0 2px 0;
+    padding: 0;
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: var(--color-primary-text);
+}
+
+/* Caption: one line at 14 sp; wraps (never truncates) and the menu grows 20 dp upward. */
+.binding-menu__caption {
+    margin: 0 0 6px 0;
+    padding: 0;
+    min-height: 18px;
+    font-size: 14px;
+    white-space: normal;
+    color: var(--color-primary-text);
+}
+
+.binding-menu__header {
+    margin: 0 0 4px 0;
+    padding: 0;
+    font-size: 14px;
+    -unity-font-style: bold;
+    color: var(--color-secondary-text);
+}
+
+.binding-menu__grid {
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 360px;   /* 6 x (52 + 8): each cell keeps the slot's 8 dp right margin */
+}
+
+.binding-menu__cell {
+    margin-bottom: 8px;
+}
+
+.binding-menu__no-potions {
+    height: 52px;
+    margin: 0 0 8px 0;
+    padding: 0;
+    font-size: 14px;
+    -unity-text-align: middle-left;
+    color: var(--color-secondary-text);
+}
+
+/* Selection ring: 2 dp gold just outside the selected cell. */
+.binding-menu__selection {
+    position: absolute;
+    left: -4px;
+    top: -4px;
+    right: -4px;
+    bottom: -4px;
+    border-width: 2px;
+    border-radius: 8px;
+    border-color: var(--color-xp-fill);
+    opacity: 0;
+}
+
+.binding-menu__cell--selected .binding-menu__selection {
+    opacity: 1;
+}
+
+.binding-menu__buttons {
+    flex-direction: row;
+    justify-content: space-between;
+    margin-right: 8px;
+    margin-bottom: 8px;
+}
+
+/* 44 dp text buttons; wrap to two lines before ever shrinking below 14 sp. */
+.binding-menu__button {
+    width: 172px;
+    min-height: 44px;
+    margin: 0;
+    padding: 2px 6px;
+    border-width: 1px;
+    border-radius: 4px;
+    border-color: var(--color-panel-border);
+    background-color: var(--color-panel-dark);
+    color: var(--color-primary-text);
+    font-size: 14px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.binding-menu__button:hover,
+.binding-menu__button:focus {
+    background-color: var(--color-panel-dark);
+    border-color: var(--color-panel-border);
+}
+
+.binding-menu__button:active {
+    background-color: var(--color-panel-border);
+}

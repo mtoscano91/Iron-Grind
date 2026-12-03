@@ -227,6 +227,8 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.CombatUI.SlotPressRecognizer",               // consumer: SlotPressInput (tap recognition; Story 008 long-press) (Combat UI Story 007b)
             "IronGrind.CombatUI.ILocalChatLineSink",                // consumer: SkillBarPresenter (party cooldown line); chat panel implements it later (Combat UI Story 007b)
             "IronGrind.CombatUI.IMpBarFlashSink",                   // consumer: SkillBarPresenter (InsufficientMana); HUD implements it later (Combat UI Story 007b)
+            "IronGrind.CombatUI.SlotPressOutcome",                  // consumer: SlotPressInput (tap vs long-press on release) (Combat UI Story 008)
+            "IronGrind.CombatUI.IBindingMenuCatalog",               // consumer: SkillBarPresenter, BindingMenuModel (class skills, potion items); Client State Mirror implements it later (Combat UI Story 008)
             // Networking: codecs
             "IronGrind.Networking.MessageEnvelopeCodec",        // consumer (planned): client message read and write path (codec)
             "IronGrind.Networking.BatchHeaderCodec",            // consumer (planned): client message read and write path (codec)

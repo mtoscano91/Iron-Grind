@@ -29,8 +29,11 @@ namespace IronGrind.UI.CombatUI
         private double _purpleFlashEndMs = OFF;
         private double _silencedXEndMs = OFF;
         private double _outlineEndMs = OFF;
+        private double _popStartMs = OFF;
+        private double _brightEndMs = OFF;
 
         private float _renderedScale = 1f;
+        private bool _renderedBright;
         private float _renderedLockScale = 1f;
         private bool _renderedRed;
         private bool _renderedPurple;
@@ -85,6 +88,17 @@ namespace IronGrind.UI.CombatUI
             }
         }
 
+        /// <summary>
+        /// The slot was just bound from the binding menu (Story 008 AC-3): pop 1.0 → 1.1 → 1.0 over
+        /// <see cref="SkillBarConstants.BIND_POP_MS"/>; with Reduce Motion a brightness pulse of the same length instead.
+        /// </summary>
+        public void PlayBindPop(double nowMs, bool reduceMotion)
+        {
+            _active = true;
+            if (reduceMotion) _brightEndMs = nowMs + SkillBarConstants.BIND_POP_MS;
+            else _popStartMs = nowMs;
+        }
+
         /// <summary>Writes this frame's values (only those that changed); returns at once when the slot is at rest.</summary>
         public void Tick(double nowMs, bool reduceMotion)
         {
@@ -98,14 +112,15 @@ namespace IronGrind.UI.CombatUI
             // Rendered values alone are not enough: a lock pulse starts at scale 1.
             _active = _pressing || _renderedScale != 1f || _renderedLockScale != 1f
                       || _view.LockGlyph.Tinted || _renderedRed || _renderedPurple || _renderedX || _renderedOutline
-                      || HasPendingTimer(nowMs);
+                      || _renderedBright || HasPendingTimer(nowMs);
         }
 
         private bool HasPendingTimer(double nowMs) =>
             nowMs < _releaseMs + SkillBarConstants.PRESS_RETURN_MS
             || nowMs < _lockPulseStartMs + SkillBarConstants.LOCK_PULSE_MS
             || nowMs < _lockTintEndMs || nowMs < _redFlashEndMs || nowMs < _purpleFlashEndMs
-            || nowMs < _silencedXEndMs || nowMs < _outlineEndMs;
+            || nowMs < _silencedXEndMs || nowMs < _outlineEndMs
+            || nowMs < _popStartMs + SkillBarConstants.BIND_POP_MS || nowMs < _brightEndMs;
 
         /// <summary>
         /// Stops everything and snaps the slot back to rest (presenter re-wire). Writes to the slot's elements even when
@@ -116,6 +131,7 @@ namespace IronGrind.UI.CombatUI
             _pressing = false;
             _releaseMs = _lockPulseStartMs = _lockTintEndMs = OFF;
             _redFlashEndMs = _purpleFlashEndMs = _silencedXEndMs = _outlineEndMs = OFF;
+            _popStartMs = _brightEndMs = OFF;
             _active = true;
             Tick(0d, true);
         }
@@ -124,7 +140,8 @@ namespace IronGrind.UI.CombatUI
         {
             float scale = reduceMotion ? 1f
                 : _pressing ? SkillBarConstants.PRESS_SCALE
-                : ActionBarFeedbackMotion.PressReturnScale((float)(nowMs - _releaseMs));
+                : ActionBarFeedbackMotion.PressReturnScale((float)(nowMs - _releaseMs))
+                  * ActionBarFeedbackMotion.BindPopScale((float)(nowMs - _popStartMs));
             if (scale != _renderedScale)
             {
                 _renderedScale = scale;
@@ -162,6 +179,13 @@ namespace IronGrind.UI.CombatUI
             {
                 _renderedX = x;
                 _view.SilencedX.style.display = x ? DisplayStyle.Flex : DisplayStyle.None;
+            }
+
+            bool bright = nowMs < _brightEndMs;
+            if (bright != _renderedBright)
+            {
+                _renderedBright = bright;
+                _view.Tint.EnableInClassList(ActionSlotView.CLASS_TINT_BRIGHT, bright);
             }
 
             bool outline = nowMs < _outlineEndMs;

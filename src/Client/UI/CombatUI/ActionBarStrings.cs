@@ -65,6 +65,63 @@ namespace IronGrind.UI.CombatUI
         /// <summary>Skill <c>ServerError</c> or an unknown code (CR-CUI-18).</summary>
         public const string SERVER_ERROR = "Server error";
 
+        // ---- Binding menu (Story 008; action-bar.md Component Inventory, Localization) ----
+
+        /// <summary>Placeholder for the slot number (1–8, not translated) in <see cref="MENU_TITLE"/> / <see cref="CAPTION_ON_SLOT"/>.</summary>
+        public const string PLACEHOLDER_SLOT = "{n}";
+
+        /// <summary>Placeholder for the potion count in <see cref="CAPTION_COUNT"/>.</summary>
+        public const string PLACEHOLDER_COUNT = "{count}";
+
+        /// <summary>Menu title (template, <see cref="PLACEHOLDER_SLOT"/>).</summary>
+        public const string MENU_TITLE = "Set S{n}";
+
+        /// <summary>Potions section header.</summary>
+        public const string MENU_POTIONS_HEADER = "Potions";
+
+        /// <summary>Potions row when the bag holds none.</summary>
+        public const string MENU_NO_POTIONS = "No potions in your bag.";
+
+        /// <summary>Bottom-row button: clear the slot.</summary>
+        public const string MENU_EMPTY_SLOT = "Empty slot";
+
+        /// <summary>Bottom-row button: open the Inventory.</summary>
+        public const string MENU_OPEN_BAG = "Open bag";
+
+        /// <summary>Caption: locked skill's unlock level (template, <see cref="PLACEHOLDER_LEVEL"/>).</summary>
+        public const string CAPTION_LEVEL = "Lv {X}";
+
+        /// <summary>Caption: skill already bound on another slot (template, <see cref="PLACEHOLDER_SLOT"/>).</summary>
+        public const string CAPTION_ON_SLOT = "On S{n}";
+
+        /// <summary>Caption: potion count (template, <see cref="PLACEHOLDER_COUNT"/>).</summary>
+        public const string CAPTION_COUNT = "×{count}";
+
+        /// <summary>Caption: between a skill's name and its facts.</summary>
+        public const string CAPTION_SEPARATOR = " · ";
+
+        /// <summary>Caption: a skill with no known name.</summary>
+        public const string CAPTION_UNKNOWN_SKILL = "Unknown skill";
+
+        /// <summary>Caption: a potion not in the item database.</summary>
+        public const string CAPTION_UNKNOWN_POTION = "Unknown potion";
+
+        /// <summary>"Set S{n}" for slot index <paramref name="slotIndex"/> (0–7 → S1–S8).</summary>
+        public static string MenuTitle(int slotIndex) => Format(MENU_TITLE, PLACEHOLDER_SLOT, SlotNumber(slotIndex));
+
+        /// <summary>"Lv {X}" for <paramref name="level"/>.</summary>
+        public static string CaptionLevel(int level) =>
+            Format(CAPTION_LEVEL, PLACEHOLDER_LEVEL, level.ToString(CultureInfo.InvariantCulture));
+
+        /// <summary>"On S{n}" for slot index <paramref name="slotIndex"/> (0–7 → S1–S8).</summary>
+        public static string CaptionOnSlot(int slotIndex) => Format(CAPTION_ON_SLOT, PLACEHOLDER_SLOT, SlotNumber(slotIndex));
+
+        /// <summary>"×{count}" for <paramref name="count"/>.</summary>
+        public static string CaptionCount(int count) =>
+            Format(CAPTION_COUNT, PLACEHOLDER_COUNT, count.ToString(CultureInfo.InvariantCulture));
+
+        private static string SlotNumber(int slotIndex) => (slotIndex + 1).ToString(CultureInfo.InvariantCulture);
+
         /// <summary>Replaces every <paramref name="placeholder"/> in <paramref name="template"/> with <paramref name="value"/>.</summary>
         /// <remarks>A null value counts as empty. Allocates.</remarks>
         public static string Format(string template, string placeholder, string value) =>

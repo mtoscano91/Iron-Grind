@@ -9,12 +9,15 @@ namespace IronGrind.UI.CombatUI
     /// Decision 3: Unity 6.0 pointer events).
     /// </summary>
     /// <remarks>
-    /// <para>Clock: the event's <c>timestamp</c> (ms). Positions: <c>evt.position</c> in panel units, which are dp on the
-    /// <c>ConstantPixelSize</c> Combat UI panel. The pointer is captured on down, so moves and the release reach the slot
+    /// <para>Clock: <see cref="NowMs"/> (real time since startup, ms) when each event is handled and in <see cref="Tick"/>,
+    /// so the long-press poll and the event times share one clock (Story 008). Positions: <c>evt.position</c> in panel
+    /// units, which are dp on the <c>ConstantPixelSize</c> Combat UI panel. The pointer is captured on down, so moves and the release reach the slot
     /// even off its rect; losing the capture (<see cref="PointerCaptureOutEvent"/>) cancels the press like a
     /// <see cref="PointerCancelEvent"/>.</para>
-    /// <para>The callbacks only update the recognizer and report through <c>onPressChanged</c> / <c>onTap</c>; the
-    /// presenter queues them and does every VisualElement write in its <c>Update</c>.</para>
+    /// <para>The callbacks only update the recognizer and report through <c>onPressChanged</c> / <c>onTap</c> /
+    /// <c>onLongPress</c>; the presenter queues them and does every VisualElement write in its <c>Update</c>. A completed
+    /// long-press releases the pointer capture, so the finger's later up goes to whatever is under it (the menu's
+    /// blocker, which needs a down of its own to close).</para>
     /// <para>One instance per slot index lives as long as the presenter: <see cref="Attach"/> binds it to the slot element
     /// of the current tree and <see cref="Detach"/> unbinds it, so a re-wire allocates no new handlers.</para>
     /// </remarks>
@@ -22,6 +25,7 @@ namespace IronGrind.UI.CombatUI
     {
         private readonly int _slotIndex;
         private readonly Action<int> _onTap;
+        private readonly Action<int> _onLongPress;
         private readonly Action<int, bool> _onPressChanged;
         private readonly SlotPressRecognizer _recognizer = new SlotPressRecognizer();
         private readonly EventCallback<PointerDownEvent> _onDown;
@@ -35,11 +39,13 @@ namespace IronGrind.UI.CombatUI
         /// <summary>Creates the input for one slot; call <see cref="Attach"/> to bind it to an element.</summary>
         /// <param name="slotIndex">0–7, passed back in the callbacks.</param>
         /// <param name="onTap">Called with <paramref name="slotIndex"/> for each tap.</param>
+        /// <param name="onLongPress">Called with <paramref name="slotIndex"/> for each long-press (Story 008).</param>
         /// <param name="onPressChanged">Called when the slot goes from no press to a press and back (press scale).</param>
         /// <exception cref="ArgumentNullException">A callback is null.</exception>
-        public SlotPressInput(int slotIndex, Action<int> onTap, Action<int, bool> onPressChanged)
+        public SlotPressInput(int slotIndex, Action<int> onTap, Action<int> onLongPress, Action<int, bool> onPressChanged)
         {
             _onTap = onTap ?? throw new ArgumentNullException(nameof(onTap));
+            _onLongPress = onLongPress ?? throw new ArgumentNullException(nameof(onLongPress));
             _onPressChanged = onPressChanged ?? throw new ArgumentNullException(nameof(onPressChanged));
             _slotIndex = slotIndex;
             _onDown = OnPointerDown;
@@ -49,8 +55,30 @@ namespace IronGrind.UI.CombatUI
             _onCaptureOut = OnPointerCaptureOut;
         }
 
-        /// <summary>The recognizer (Story 008 adds the long-press to it).</summary>
+        /// <summary>The recognizer (tap and long-press).</summary>
         public SlotPressRecognizer Recognizer => _recognizer;
+
+        /// <summary>The press clock: real time since startup in ms (events and <see cref="Tick"/>).</summary>
+        public static long NowMs() => (long)(UnityEngine.Time.realtimeSinceStartupAsDouble * 1000.0);
+
+        /// <summary>
+        /// Completes every press held ≥ <see cref="SlotPressRecognizer.LONG_PRESS_MS"/> at <paramref name="nowMs"/>
+        /// (<see cref="NowMs"/>): releases its capture and calls <c>onLongPress</c>. Call once per frame (presenter
+        /// <c>Update</c>). Does nothing when not attached.
+        /// </summary>
+        public void Tick(long nowMs)
+        {
+            if (_slotRoot == null)
+            {
+                return;
+            }
+
+            while (_recognizer.TryCompleteLongPress(nowMs, out int pointerId))
+            {
+                Release(pointerId);
+                _onLongPress(_slotIndex);
+            }
+        }
 
         /// <summary>Registers the pointer callbacks on <paramref name="slotRoot"/> (detaching from any previous element).</summary>
         /// <exception cref="ArgumentNullException"><paramref name="slotRoot"/> is null.</exception>
@@ -91,6 +119,21 @@ namespace IronGrind.UI.CombatUI
             ReportPressState();
         }
 
+        /// <summary>
+        /// Drops every press in flight without a tap or long-press and releases their pointer captures; stays attached
+        /// (zone exit: a finger still held must not open the binding menu in the next zone; review 2026-12-02).
+        /// </summary>
+        public void CancelAllPresses()
+        {
+            if (_slotRoot != null)
+            {
+                ReleaseLiveCaptures();
+            }
+
+            _recognizer.Reset();
+            ReportPressState();
+        }
+
         /// <summary>Same as <see cref="Detach"/>.</summary>
         public void Dispose() => Detach();
 
@@ -107,7 +150,7 @@ namespace IronGrind.UI.CombatUI
 
         private void OnPointerDown(PointerDownEvent evt)
         {
-            if (_recognizer.Down(evt.pointerId, evt.timestamp, evt.position.x, evt.position.y))
+            if (_recognizer.Down(evt.pointerId, NowMs(), evt.position.x, evt.position.y))
             {
                 _slotRoot.CapturePointer(evt.pointerId);
                 ReportPressState();
@@ -135,11 +178,15 @@ namespace IronGrind.UI.CombatUI
                 return;
             }
 
-            bool tap = _recognizer.Up(evt.pointerId, evt.timestamp, evt.position.x, evt.position.y);
+            SlotPressOutcome outcome = _recognizer.Release(evt.pointerId, NowMs(), evt.position.x, evt.position.y);
             Release(evt.pointerId);
-            if (tap)
+            if (outcome == SlotPressOutcome.Tap)
             {
                 _onTap(_slotIndex);
+            }
+            else if (outcome == SlotPressOutcome.LongPress)
+            {
+                _onLongPress(_slotIndex);   // held ≥ 500 ms but released before this frame's Tick completed it
             }
         }
 

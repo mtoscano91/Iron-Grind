@@ -10,7 +10,8 @@ namespace IronGrind.UI.CombatUI
     /// </summary>
     /// <remarks>
     /// Built into the slot element from the UXML (<c>Slot0</c>–<c>Slot7</c>). Story 007b adds the feedback overlays (red /
-    /// purple tint, red outline, <see cref="SilencedXElement"/>), driven by <see cref="SlotFeedbackAnimator"/>. Every child is
+    /// purple tint, red outline, <see cref="SilencedXElement"/>), driven by <see cref="SlotFeedbackAnimator"/>; Story 008 adds
+    /// the long-press <see cref="LongPressRingElement"/> (last child, drawn just outside the slot). Every child is
     /// <see cref="PickingMode.Ignore"/>; the slot element itself stays pickable for the taps of Story 007b. State looks are
     /// USS classes (<c>action-slot--empty</c>, <c>--locked</c>, <c>--ready</c>, <c>--cooldown</c>, <c>--out-of-stock</c>,
     /// <c>--out-of-stock-cooldown</c>) in <c>USS_CombatUI.uss</c>.
@@ -30,6 +31,7 @@ namespace IronGrind.UI.CombatUI
         internal const string CLASS_TINT_RED = "action-slot__tint--red";
         internal const string CLASS_TINT_PURPLE = "action-slot__tint--purple";
         internal const string CLASS_OUTLINE_ON = "action-slot__outline--on";
+        internal const string CLASS_TINT_BRIGHT = "action-slot__tint--bright";
 
         private const int CACHED_NUMBER_COUNT = 1000;   // countdowns and stock up to 999 never allocate
         private static readonly string[] NumberStrings = BuildNumberStrings();
@@ -45,6 +47,7 @@ namespace IronGrind.UI.CombatUI
         private readonly VisualElement _tint;
         private readonly VisualElement _outline;
         private readonly SilencedXElement _silencedX;
+        private readonly LongPressRingElement _ring;
         private readonly IVisualElementScheduledItem _flashOffItem;
 
         private ActionSlotVisualState _renderedBase = (ActionSlotVisualState)255;
@@ -72,6 +75,8 @@ namespace IronGrind.UI.CombatUI
             _outline = Leaf(new VisualElement(), "action-slot__outline");
             _silencedX = new SilencedXElement();
             _silencedX.AddToClassList("action-slot__silenced-x");
+            _ring = new LongPressRingElement();
+            _ring.AddToClassList("action-slot__ring");
 
             _root.Add(_icon);
             _root.Add(_tint);
@@ -83,6 +88,7 @@ namespace IronGrind.UI.CombatUI
             _root.Add(_flash);
             _root.Add(_outline);
             _root.Add(_silencedX);
+            _root.Add(_ring);
 
             _flashOffItem = _root.schedule.Execute(() => _flash.RemoveFromClassList(CLASS_FLASH_ON));
             _flashOffItem.Pause();
@@ -114,6 +120,12 @@ namespace IronGrind.UI.CombatUI
 
         /// <summary>The arc element (tests and harness measurements).</summary>
         public CooldownArcElement Arc => _arc;
+
+        /// <summary>The long-press progress ring (Story 008; tests and harness measurements).</summary>
+        public LongPressRingElement Ring => _ring;
+
+        /// <summary>Sets the long-press ring fill (0 hides it); repaints only on change (Story 008 AC-1).</summary>
+        public void SetRingProgress(float progress) => _ring.Progress = progress;
 
         /// <summary>Sets the icon; null shows the placeholder look.</summary>
         public void SetIcon(Sprite icon)

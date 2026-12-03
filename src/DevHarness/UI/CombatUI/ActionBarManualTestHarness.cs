@@ -34,6 +34,7 @@ namespace IronGrind.UI.CombatUI
     {
         private const uint HP_SMALL = 29u, HP_MEDIUM = 30u, HP_LARGE = 31u, MP_SMALL = 32u, MP_MEDIUM = 33u, MP_LARGE = 34u;
         private const uint UNKNOWN_SKILL = 999u;
+        private const uint CLASS_SKILL_COUNT = 10u;   // Story 008: the menu lists 10 class skills
         private const uint UNKNOWN_ITEM = 9999u;
         private const int PROFILE_FRAMES = 600;
         private const int ARC_LOG_FRAMES = 60;
@@ -49,6 +50,8 @@ namespace IronGrind.UI.CombatUI
         private const int FIRE_ALL_SPACING_MS = 2500;   // toast 2 s + a gap
         private const int TWO_TOASTS_GAP_MS = 500;
         private const int NAME_RESTORE_DELAY_MS = 1000;
+        private const int DELAYED_ACTION_MS = 3000;   // Story 008: time to open the menu before a push / zone exit
+        private const int MENU_RECT_LOG_DELAY_MS = 150;   // Story 008: the open animation (120 ms) has ended and the menu is placed
         private const ActionBarFeedback UNKNOWN_FEEDBACK = (ActionBarFeedback)200;
         private const string LONG_SKILL_NAME = "Thunderous Whirlwind of the Ninefold Iron Grinder Ascendant";
 
@@ -66,6 +69,7 @@ namespace IronGrind.UI.CombatUI
         private IronGrind.ItemDatabase.ItemDatabase _items;
         private PotionClientCooldowns _potions;
         private HarnessWorld _world;
+        private HarnessBindingMenuCatalog _catalog;
         private HarnessFeedbackLog _log;
         private Button _feedbackSlotButton;
         private Button _feedbackValueButton;
@@ -74,6 +78,7 @@ namespace IronGrind.UI.CombatUI
         private int _stockCycleIndex;
         private bool _swallowTransitionEnd;
         private int _arcLogFramesLeft;
+        private bool _longSkillNames;
 
         private ProfilerRecorder _markerRecorder;
         private ProfilerRecorder _gcRecorder;
@@ -94,7 +99,8 @@ namespace IronGrind.UI.CombatUI
 
             _world = new HarnessWorld();
             _presenter.Initialize(_serverBar, _skills, _potions, _death, _world, _world, _world, _items, _senders, _senders,
-                _senders, _clock, _reduceMotion, _presentation, _log, _log);
+                _senders, _clock, _reduceMotion, _presentation, _log, _log, _catalog);
+            HookBindingMenuLogs();
             _presenter.TapProcessed += (slot, decision) =>
                 _log.Append($"Tap S{slot + 1} -> {decision.Kind} {decision.Feedback}");
 
@@ -128,6 +134,7 @@ namespace IronGrind.UI.CombatUI
             _senders = new HarnessSenders();
             _items = LoadPotionDatabase();
             _potions = new PotionClientCooldowns(_items, _senders);
+            _catalog = new HarnessBindingMenuCatalog(CLASS_SKILL_COUNT, PotionIds);
         }
 
         private void RegisterPlaceholderArt()
@@ -136,9 +143,10 @@ namespace IronGrind.UI.CombatUI
             {
                 new Color(0.75f, 0.30f, 0.25f), new Color(0.80f, 0.55f, 0.20f), new Color(0.35f, 0.60f, 0.30f),
                 new Color(0.30f, 0.45f, 0.75f), new Color(0.55f, 0.35f, 0.70f), new Color(0.25f, 0.65f, 0.65f),
-                new Color(0.70f, 0.70f, 0.30f), new Color(0.60f, 0.40f, 0.40f),
+                new Color(0.70f, 0.70f, 0.30f), new Color(0.60f, 0.40f, 0.40f), new Color(0.45f, 0.70f, 0.45f),
+                new Color(0.50f, 0.50f, 0.85f),
             };
-            for (uint id = 1; id <= 8; id++)
+            for (uint id = 1; id <= CLASS_SKILL_COUNT; id++)
             {
                 _presentation.AddSkill(id, skillColors[id - 1]);
             }
@@ -235,21 +243,30 @@ namespace IronGrind.UI.CombatUI
         // ---- Buttons -------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// Two button pages (Story 007 / Story 007b), switched by the "Page" button at the top of each, so every column
-        /// fits a 667 × 375 Game view at Scale 1x. The 007b page repeats the shared buttons its evidence rows use.
+        /// Three button pages (Story 007 / 007b / 008), switched by the "Page" button at the top of each, so every column
+        /// fits a 667 × 375 Game view at Scale 1x. The 007b and 008 pages repeat the shared buttons their evidence rows use.
         /// </summary>
         private void BuildButtons()
         {
             VisualElement page007 = MakeButtonColumn();
             VisualElement page007b = MakeButtonColumn();
+            VisualElement page008 = MakeButtonColumn();
             page007b.style.display = DisplayStyle.None;
+            page008.style.display = DisplayStyle.None;
             page007.Add(MakeButton("Page: Story 007 → 007b", () => ShowPage(page007b, page007)));
-            page007b.Add(MakeButton("Page: Story 007b → 007", () => ShowPage(page007, page007b)));
+            page007b.Add(MakeButton("Page: Story 007b → 008", () => ShowPage(page008, page007b)));
+            page008.Add(MakeButton("Page: Story 008 → 007", () => ShowPage(page007, page008)));
 
             AddStory007Buttons(page007);
             AddStory007bButtons(page007b);
+            AddStory008Buttons(page008);
             _docRoot.Add(page007);
             _docRoot.Add(page007b);
+            _docRoot.Add(page008);
+
+            // Keep the binding menu layer above the harness UI, as it is above the HUD in the game: the blocker must
+            // catch taps on the buttons too.
+            _presenter.BindingMenu?.Panel.parent?.BringToFront();
         }
 
         private static void ShowPage(VisualElement show, VisualElement hide)
@@ -315,6 +332,149 @@ namespace IronGrind.UI.CombatUI
             column.Add(MakeButton($"007b Two toasts {TWO_TOASTS_GAP_MS} ms apart", TwoToasts));
             column.Add(MakeButton("007b Long-name cooldown toast (S1)", () => CooldownToastWithName(LONG_SKILL_NAME)));
             column.Add(MakeButton("007b No-name cooldown toast (S1)", () => CooldownToastWithName(string.Empty)));
+        }
+
+        // ---- Story 008 -----------------------------------------------------------------------------------------
+
+        /// <summary>Story 008: binding menu presets, programmatic opens, server push / zone exit while open, rect log.</summary>
+        private void AddStory008Buttons(VisualElement column)
+        {
+            column.Add(MakeButton("008 Preset: QA bag (HP S×12, HP M×1, MP M×0 on S6)", PresetBindingBag));
+            column.Add(MakeButton("008 Bag: no potions", PresetEmptyBag));
+            column.Add(MakeButton("008 Open menu on S1", () => OpenMenuOn(0)));
+            column.Add(MakeButton("008 Open menu on S3", () => OpenMenuOn(2)));
+            column.Add(MakeButton("008 Open menu on S6", () => OpenMenuOn(5)));
+            column.Add(MakeButton("008 Open menu on S8", () => OpenMenuOn(7)));
+            column.Add(MakeButton("008 Long skill names (59 chars)", ToggleLongSkillNames));
+            // The open menu's blocker also covers these buttons, so every check that needs the menu open is delayed.
+            column.Add(MakeButton($"008 Server push in {DELAYED_ACTION_MS / 1000} s (S5 = skill 1)", DelayedServerPush));
+            column.Add(MakeButton($"008 Server collapse in {DELAYED_ACTION_MS / 1000} s", DelayedServerCollapse));
+            column.Add(MakeButton($"008 Zone exit in {DELAYED_ACTION_MS / 1000} s", DelayedZoneExit));
+            column.Add(MakeButton($"008 Log menu rect in {DELAYED_ACTION_MS / 1000} s (AC-4)", () =>
+                Delayed("Menu rect log", LogMenuRect)));
+            column.Add(MakeButton($"008 Profile in {DELAYED_ACTION_MS / 1000} s (AC-8)", () =>
+                Delayed("Profile start", StartProfile)));
+            column.Add(MakeButton("Dead on / off", () => _death.Set(!_death.IsDeadOrRespawning)));
+            column.Add(MakeButton("Reduce Motion on / off", ToggleReduceMotion));
+        }
+
+        private void OpenMenuOn(int slotIndex)
+        {
+            if (slotIndex >= ActionBarLayout.SLOT_COUNT / 2 && !_presenter.Layout.Layout.BarIsExpanded)
+            {
+                _log.Append($"S{slotIndex + 1} is collapsed: no menu (expand the bar first)");
+                return;
+            }
+
+            _presenter.OpenBindingMenu(slotIndex);
+        }
+
+        private void Delayed(string what, Action action)
+        {
+            _log.Append($"{what} in {DELAYED_ACTION_MS} ms: open the menu now");
+            _docRoot.schedule.Execute(action).ExecuteLater(DELAYED_ACTION_MS);
+        }
+
+        private void DelayedServerCollapse() => Delayed("Server collapse", () =>
+        {
+            ActionBarLayout l = _presenter.Layout.Layout;
+            _serverBar.Push(new ActionBarLayout(l[0], l[1], l[2], l[3], l[4], l[5], l[6], l[7], false));
+            _log.Append($"Server push: collapsed; menu visible={_presenter.BindingMenu.IsVisible} " +
+                        "(expected False when it was open on S5-S8)");
+        });
+
+        private void HookBindingMenuLogs()
+        {
+            _presenter.BindingMenuOpened += slot =>
+            {
+                _log.Append($"Binding menu opened on S{slot + 1}");
+                _docRoot.schedule.Execute(LogMenuRect).ExecuteLater(MENU_RECT_LOG_DELAY_MS);   // after open + placement
+            };
+            _presenter.SlotBound += (slot, binding) => _log.Append($"S{slot + 1} bound to {Describe(binding)}");
+            _presenter.OpenInventoryRequested += () => _log.Append("Open Inventory requested ([Open bag])");
+        }
+
+        private static string Describe(ActionSlot slot) =>
+            slot.Kind == ActionSlotKind.Empty ? "Empty" : $"{slot.Kind} {slot.Id}";
+
+        /// <summary>
+        /// QA AC-2: HP Small ×12, HP Medium ×1, every other potion 0, MP Medium bound to S6; skills 9 and 10 locked
+        /// (levels 20 / 24), skill 8 locked at 12, so the grid shows unlock order and locked cells.
+        /// </summary>
+        private void PresetBindingBag()
+        {
+            PresetMixed();
+            foreach (uint id in PotionIds)
+            {
+                _potions.SetStock(new ItemID(id), 0);
+            }
+
+            _potions.SetStock(new ItemID(HP_SMALL), FULL_STOCK);
+            _potions.SetStock(new ItemID(HP_MEDIUM), 1);
+            _skills.SetUnlocked(new SkillID(9), false, 20);
+            _skills.SetUnlocked(new SkillID(10), false, 24);
+            _skills.SetUnlocked(new SkillID(3), true, 30);   // unlocked but listed late: sort is by unlock level
+            _log.Append("Preset: QA bag (HP S 12, HP M 1, MP M 0 on S6; skill 3 at Lv 30)");
+        }
+
+        private void PresetEmptyBag()
+        {
+            PresetMixed();
+            foreach (uint id in PotionIds)
+            {
+                _potions.SetStock(new ItemID(id), 0);
+            }
+
+            Push(Skill(1), Skill(2), ActionSlot.Empty, Skill(4), Skill(3), Skill(5), ActionSlot.Empty, Skill(8), true);
+            _log.Append("Preset: empty bag, no potion on the bar");
+        }
+
+        private void ToggleLongSkillNames()
+        {
+            _longSkillNames = !_longSkillNames;
+            for (uint id = 1; id <= CLASS_SKILL_COUNT; id++)
+            {
+                _presentation.SetSkillName(id, _longSkillNames ? LONG_SKILL_NAME : null);
+            }
+
+            _log.Append($"Long skill names {(_longSkillNames ? "on" : "off")} (select a skill to see the caption wrap)");
+        }
+
+        private void DelayedServerPush()
+        {
+            _log.Append($"Server push in {DELAYED_ACTION_MS} ms: open the menu now");
+            _docRoot.schedule.Execute(() =>
+            {
+                PushCurrentWith(4, Skill(1), true);
+                _log.Append("Server push: S5 = skill 1 (expanded)");
+            }).ExecuteLater(DELAYED_ACTION_MS);
+        }
+
+        private void DelayedZoneExit()
+        {
+            _log.Append($"Zone exit in {DELAYED_ACTION_MS} ms: open the menu now");
+            _docRoot.schedule.Execute(() =>
+            {
+                _presenter.OnZoneExit();
+                BindingMenuView menu = _presenter.BindingMenu;
+                _log.Append($"OnZoneExit: menu visible={menu.IsVisible}, blocker picking={menu.Blocker.pickingMode} " +
+                            "(expected False / Ignore)");
+            }).ExecuteLater(DELAYED_ACTION_MS);
+        }
+
+        private void LogMenuRect()
+        {
+            BindingMenuView menu = _presenter.BindingMenu;
+            Rect panel = menu.Panel.worldBound;
+            Rect sa = Screen.safeArea;
+            IPanel uiPanel = menu.Panel.panel;
+            Vector2 tl = RuntimePanelUtils.ScreenToPanel(uiPanel, new Vector2(sa.xMin, Screen.height - sa.yMax));
+            Vector2 br = RuntimePanelUtils.ScreenToPanel(uiPanel, new Vector2(sa.xMax, Screen.height - sa.yMin));
+            Rect safe = Rect.MinMaxRect(tl.x + SkillBarConstants.MENU_EDGE_MARGIN_DP, tl.y + SkillBarConstants.MENU_EDGE_MARGIN_DP,
+                br.x - SkillBarConstants.MENU_EDGE_MARGIN_DP, br.y - SkillBarConstants.MENU_EDGE_MARGIN_DP);
+            bool inside = panel.xMin >= safe.xMin - 0.5f && panel.yMin >= safe.yMin - 0.5f
+                          && panel.xMax <= safe.xMax + 0.5f && panel.yMax <= safe.yMax + 0.5f;
+            _log.Append($"Menu {panel} visible={menu.IsVisible}; safe+8 {safe}; inside={inside}");
         }
 
         // ---- Story 007b ----------------------------------------------------------------------------------------

@@ -67,6 +67,34 @@ namespace IronGrind.CombatUI
             return true;
         }
 
+        /// <summary>
+        /// Binds <paramref name="slot"/> to slot <paramref name="index"/> locally (binding menu, Combat UI Story 008;
+        /// CR-CUI-12). Returns false and raises nothing when the slot already holds it; the caller sends the layout
+        /// (<c>ActionBarTapPipeline.OnLocalLayoutEdited</c>) only on true.
+        /// </summary>
+        /// <exception cref="ArgumentOutOfRangeException"><paramref name="index"/> is outside 0 to
+        /// <see cref="ActionBarLayout.SLOT_COUNT"/> − 1.</exception>
+        public bool SetSlot(int index, ActionSlot slot)
+        {
+            if (index < 0 || index >= ActionBarLayout.SLOT_COUNT)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index, "Slot index must be 0-7.");
+            }
+
+            ActionBarLayout l = _layout;
+            if (l[index].Equals(slot))
+            {
+                return false;
+            }
+
+            _layout = new ActionBarLayout(
+                index == 0 ? slot : l[0], index == 1 ? slot : l[1], index == 2 ? slot : l[2], index == 3 ? slot : l[3],
+                index == 4 ? slot : l[4], index == 5 ? slot : l[5], index == 6 ? slot : l[6], index == 7 ? slot : l[7],
+                l.BarIsExpanded);
+            Raise(ActionBarLayoutChangeSource.Local);
+            return true;
+        }
+
         /// <summary>Unsubscribes from the server view. Later server changes are ignored.</summary>
         public void Dispose()
         {

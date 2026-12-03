@@ -264,5 +264,196 @@ namespace IronGrind.Tests.EditMode.CombatUI
             Assert.That(lastStillPressing, Is.True);
             Assert.That(_recognizer.Up(SlotPressRecognizer.MAX_PRESSES, DOWN_MS + 100, X, Y), Is.False);
         }
+
+        // ---- Long-press (Story 008 AC-1) ----
+
+        [Test]
+        public void test_slot_press_recognizer_tick_at_499_ms_does_not_complete_long_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 499, out _);
+
+            Assert.That(completed, Is.False);
+            Assert.That(_recognizer.IsPressing(FINGER_A), Is.True);
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_tick_at_500_ms_completes_long_press_and_ends_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 500, out int pointerId);
+
+            Assert.That(completed, Is.True);
+            Assert.That(pointerId, Is.EqualTo(FINGER_A));
+            Assert.That(_recognizer.IsPressing(FINGER_A), Is.False);
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_up_after_completed_long_press_is_no_tap()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.TryCompleteLongPress(DOWN_MS + 500, out _);
+
+            SlotPressOutcome outcome = _recognizer.Release(FINGER_A, DOWN_MS + 520, X, Y);
+
+            Assert.That(outcome, Is.EqualTo(SlotPressOutcome.None));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_release_at_499_ms_is_tap()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+
+            SlotPressOutcome outcome = _recognizer.Release(FINGER_A, DOWN_MS + 499, X, Y);
+
+            Assert.That(outcome, Is.EqualTo(SlotPressOutcome.Tap));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_release_at_500_ms_before_tick_is_long_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+
+            SlotPressOutcome outcome = _recognizer.Release(FINGER_A, DOWN_MS + 500, X, Y);
+
+            Assert.That(outcome, Is.EqualTo(SlotPressOutcome.LongPress));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_release_at_500_ms_beyond_8_dp_is_none()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+
+            SlotPressOutcome outcome = _recognizer.Release(FINGER_A, DOWN_MS + 600, X + 8f, Y);
+
+            Assert.That(outcome, Is.EqualTo(SlotPressOutcome.None));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_move_9_dp_cancels_long_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.Move(FINGER_A, X + 9f, Y);
+
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 600, out _);
+
+            Assert.That(completed, Is.False);
+            Assert.That(_recognizer.RingProgress(DOWN_MS + 400), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_move_exactly_8_dp_cancels_long_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.Move(FINGER_A, X + 8f, Y);
+
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 500, out _);
+
+            Assert.That(completed, Is.False);
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_fifth_press_is_ignored_by_long_press_and_ring()
+        {
+            for (int id = 0; id < SlotPressRecognizer.MAX_PRESSES; id++)
+            {
+                _recognizer.Down(id, DOWN_MS + 400, X, Y);
+            }
+
+            _recognizer.Down(SlotPressRecognizer.MAX_PRESSES, DOWN_MS, X, Y);   // older, but not tracked
+
+            float ring = _recognizer.RingProgress(DOWN_MS + 500);
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 500, out _);
+
+            Assert.That(ring, Is.EqualTo(0f));
+            Assert.That(completed, Is.False);
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_move_under_8_dp_keeps_long_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.Move(FINGER_A, X + 7.9f, Y);
+
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 500, out _);
+
+            Assert.That(completed, Is.True);
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_cancel_clears_long_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.Cancel(FINGER_A);
+
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 600, out _);
+
+            Assert.That(completed, Is.False);
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_second_finger_does_not_cancel_long_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.Down(FINGER_B, DOWN_MS + 100, X + 20f, Y);
+            _recognizer.Up(FINGER_B, DOWN_MS + 200, X + 20f, Y);
+
+            bool completed = _recognizer.TryCompleteLongPress(DOWN_MS + 500, out int pointerId);
+
+            Assert.That(completed, Is.True);
+            Assert.That(pointerId, Is.EqualTo(FINGER_A));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_tick_completes_each_held_finger_once()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.Down(FINGER_B, DOWN_MS + 50, X, Y);
+
+            bool first = _recognizer.TryCompleteLongPress(DOWN_MS + 600, out int firstId);
+            bool second = _recognizer.TryCompleteLongPress(DOWN_MS + 600, out int secondId);
+            bool third = _recognizer.TryCompleteLongPress(DOWN_MS + 600, out _);
+
+            Assert.That(first && second, Is.True);
+            Assert.That(firstId, Is.Not.EqualTo(secondId));
+            Assert.That(third, Is.False);
+        }
+
+        [TestCase(0L, 0f)]
+        [TestCase(199L, 0f)]
+        [TestCase(200L, 0f)]
+        [TestCase(350L, 0.5f)]
+        [TestCase(499L, 299f / 300f)]
+        [TestCase(500L, 1f)]
+        [TestCase(5000L, 1f)]
+        public void test_slot_press_recognizer_ring_progress_fills_from_200_to_500_ms(long heldMs, float expected)
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+
+            float progress = _recognizer.RingProgress(DOWN_MS + heldMs);
+
+            Assert.That(progress, Is.EqualTo(expected).Within(1e-5f));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_ring_progress_without_press_is_zero()
+        {
+            float progress = _recognizer.RingProgress(DOWN_MS + 400);
+
+            Assert.That(progress, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void test_slot_press_recognizer_ring_progress_follows_longest_press()
+        {
+            _recognizer.Down(FINGER_A, DOWN_MS, X, Y);
+            _recognizer.Down(FINGER_B, DOWN_MS + 200, X, Y);
+
+            float progress = _recognizer.RingProgress(DOWN_MS + 350);
+
+            Assert.That(progress, Is.EqualTo(0.5f).Within(1e-5f));
+        }
     }
 }

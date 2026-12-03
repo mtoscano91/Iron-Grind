@@ -10,14 +10,25 @@ namespace IronGrind.CombatUI
     /// <para>State is kept per pointer id, so two fingers on two slots (two recognizers) or two fingers on one slot are
     /// independent. At most <see cref="MAX_PRESSES"/> presses are tracked per slot; a further <see cref="Down"/> is ignored.
     /// No allocation after construction.</para>
-    /// <para>Times are milliseconds on one monotonic clock (the adapter uses the pointer event timestamp); positions are
-    /// dp (panel units under <c>ConstantPixelSize</c>). A move or an up at ≥ 8 dp, a <see cref="Cancel"/> or a hold of
-    /// ≥ 500 ms gives no tap. Story 008 adds the long-press on this class.</para>
+    /// <para>Times are milliseconds on one monotonic clock (the adapter's <c>SlotPressInput.NowMs</c> for events and
+    /// ticks alike); positions are dp (panel units under <c>ConstantPixelSize</c>). A move or an up at ≥ 8 dp, a
+    /// <see cref="Cancel"/> or a hold of ≥ 500 ms gives no tap.</para>
+    /// <para>Long-press (Story 008, CR-CUI-11): a press still within 8 dp after <see cref="LONG_PRESS_MS"/> is completed by
+    /// <see cref="TryCompleteLongPress"/> (polled every frame; this is the "scheduled callback" a cancel clears), which ends
+    /// the press so its later up is no tap. A release at ≥ 500 ms that no tick completed yet reports
+    /// <see cref="SlotPressOutcome.LongPress"/> instead. <see cref="RingProgress"/> drives the progress ring from
+    /// <see cref="LONG_PRESS_RING_START_MS"/>.</para>
     /// </remarks>
     public sealed class SlotPressRecognizer
     {
         /// <summary>A press must be released in less than this many milliseconds to be a tap (CR-CUI-11 / TR-cui-004).</summary>
         public const long TAP_MAX_MS = 500;
+
+        /// <summary>A press held this long (ms) within <see cref="TAP_SLOP_DP"/> opens the binding menu (CR-CUI-11).</summary>
+        public const long LONG_PRESS_MS = 500;
+
+        /// <summary>The progress ring starts filling after this many ms of hold (action-bar.md Interaction Map).</summary>
+        public const long LONG_PRESS_RING_START_MS = 200;
 
         /// <summary>A press that moves this far (dp) or farther from its down position is no tap (CR-CUI-11).</summary>
         public const float TAP_SLOP_DP = 8f;
@@ -100,17 +111,94 @@ namespace IronGrind.CombatUI
         /// </summary>
         /// <returns>True for a tap: the press was still active, is released less than <see cref="TAP_MAX_MS"/> after its
         /// down (a time before the down counts as 0 ms) and less than <see cref="TAP_SLOP_DP"/> from its down position.</returns>
-        public bool Up(int pointerId, long timeMs, float x, float y)
+        public bool Up(int pointerId, long timeMs, float x, float y) => Release(pointerId, timeMs, x, y) == SlotPressOutcome.Tap;
+
+        /// <summary>
+        /// The release of <paramref name="pointerId"/>, telling a tap from a long-press that no
+        /// <see cref="TryCompleteLongPress"/> completed yet. Ends the press either way.
+        /// </summary>
+        /// <returns><see cref="SlotPressOutcome.Tap"/> below <see cref="TAP_MAX_MS"/>, <see cref="SlotPressOutcome.LongPress"/>
+        /// at ≥ <see cref="LONG_PRESS_MS"/> (both within <see cref="TAP_SLOP_DP"/>), otherwise
+        /// <see cref="SlotPressOutcome.None"/>.</returns>
+        public SlotPressOutcome Release(int pointerId, long timeMs, float x, float y)
         {
             int index = Find(pointerId);
             if (index < 0)
             {
-                return false;
+                return SlotPressOutcome.None;
             }
 
             _active[index] = false;
+            if (IsOutsideSlop(index, x, y))
+            {
+                return SlotPressOutcome.None;
+            }
+
             long elapsed = timeMs - _downMs[index];
-            return elapsed < TAP_MAX_MS && !IsOutsideSlop(index, x, y);
+            if (elapsed < TAP_MAX_MS)
+            {
+                return SlotPressOutcome.Tap;
+            }
+
+            return elapsed >= LONG_PRESS_MS ? SlotPressOutcome.LongPress : SlotPressOutcome.None;
+        }
+
+        /// <summary>
+        /// Completes the first press held ≥ <see cref="LONG_PRESS_MS"/> at <paramref name="nowMs"/> (still within
+        /// <see cref="TAP_SLOP_DP"/>: a farther move already ended it) and ends it, so its later up is no tap. Call every
+        /// frame; call again while it returns true to complete more than one.
+        /// </summary>
+        /// <param name="nowMs">Now, on the clock of the down times.</param>
+        /// <param name="pointerId">The completed press's pointer id (0 when none).</param>
+        /// <returns>True when a press was completed.</returns>
+        public bool TryCompleteLongPress(long nowMs, out int pointerId)
+        {
+            for (int i = 0; i < MAX_PRESSES; i++)
+            {
+                if (_active[i] && nowMs - _downMs[i] >= LONG_PRESS_MS)
+                {
+                    _active[i] = false;
+                    pointerId = _pointerIds[i];
+                    return true;
+                }
+            }
+
+            pointerId = 0;
+            return false;
+        }
+
+        /// <summary>
+        /// The progress ring fill in [0, 1] at <paramref name="nowMs"/>: the most advanced active press, 0 before
+        /// <see cref="LONG_PRESS_RING_START_MS"/> and with no active press, 1 at <see cref="LONG_PRESS_MS"/>.
+        /// </summary>
+        public float RingProgress(long nowMs)
+        {
+            long longest = -1;
+            for (int i = 0; i < MAX_PRESSES; i++)
+            {
+                if (_active[i] && nowMs - _downMs[i] > longest)
+                {
+                    longest = nowMs - _downMs[i];
+                }
+            }
+
+            return longest < 0 ? 0f : RingProgressAt(longest);
+        }
+
+        /// <summary>Ring fill after <paramref name="heldMs"/> of hold: (held − 200) / 300, clamped to [0, 1].</summary>
+        public static float RingProgressAt(long heldMs)
+        {
+            if (heldMs <= LONG_PRESS_RING_START_MS)
+            {
+                return 0f;
+            }
+
+            if (heldMs >= LONG_PRESS_MS)
+            {
+                return 1f;
+            }
+
+            return (float)(heldMs - LONG_PRESS_RING_START_MS) / (LONG_PRESS_MS - LONG_PRESS_RING_START_MS);
         }
 
         /// <summary>Ends the press of <paramref name="pointerId"/> without a tap (<c>PointerCancelEvent</c>, capture lost).</summary>
