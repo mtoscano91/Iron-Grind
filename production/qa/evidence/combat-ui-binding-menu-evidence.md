@@ -2,7 +2,7 @@
 
 > **Story**: `production/epics/combat-ui/story-008-binding-menu.md`
 > **Type**: UI (manual walkthrough + screenshots; sign-off required)
-> **Status**: Automated part PASS (batch run 18:25:32Z 2026-12-02, `!Database` 9885/9885). Manual checks PASS 2026-12-02 (Editor Game view + Device Simulator; screenshots in `combat-ui-008/`); 2 device-only rows deferred to the iOS build. Sign-off pending.
+> **Status**: Automated part PASS (batch run 18:25:32Z 2026-12-02, `!Database` 9885/9885). Manual checks PASS 2026-12-02 (Editor Game view + Device Simulator; screenshots in `combat-ui-008/`); 2 device-only rows deferred to the iOS build. Signed off 2026-12-03 (user).
 
 ## Setup
 
@@ -75,4 +75,4 @@ The Editor's mouse is one pointer with no system interrupt, so these run on an i
 
 | Role | Name | Date | Verdict |
 |---|---|---|---|
-| UX / lead | | | |
+| UX / lead | user | 2026-12-03 | PASS (Editor + Device Simulator run 2026-12-02; device-only rows → TD-124) |

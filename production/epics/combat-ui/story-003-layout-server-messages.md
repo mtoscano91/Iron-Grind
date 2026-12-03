@@ -27,12 +27,12 @@
 
 ## Acceptance Criteria
 
-- [ ] A valid `SetActionBarLayout` replaces the character's in-memory layout (accepted while Alive, Dead, Respawning, in town and in combat).
-- [ ] Invalid slots (story 002 validation rules) become Empty, the rest are applied, and the server sends `ActionBarLayout` with the corrected layout to that client only.
-- [ ] A malformed body (length ≠ 41) is dropped with a malformed-message log; the layout is unchanged.
-- [ ] More than `LAYOUT_MESSAGES_PER_SECOND_MAX` (4) per character per second: extras are dropped silently.
-- [ ] `ActionBarLayout` is sent once at zone entry and once on reconnect, right after `SessionReady`, and after the `InventoryFullSync` whenever that sync is sent in the same entry (TD-118: the live zone does not compose `OwnerInventorySyncSender` yet — the order is proven with the sender composed in the test).
-- [ ] No database write happens because of this message.
+- [x] A valid `SetActionBarLayout` replaces the character's in-memory layout (accepted while Alive, Dead, Respawning, in town and in combat).
+- [x] Invalid slots (story 002 validation rules) become Empty, the rest are applied, and the server sends `ActionBarLayout` with the corrected layout to that client only.
+- [x] A malformed body (length ≠ 41) is dropped with a malformed-message log; the layout is unchanged.
+- [x] More than `LAYOUT_MESSAGES_PER_SECOND_MAX` (4) per character per second: extras are dropped silently.
+- [x] `ActionBarLayout` is sent once at zone entry and once on reconnect, right after `SessionReady`, and after the `InventoryFullSync` whenever that sync is sent in the same entry (TD-118: the live zone does not compose `OwnerInventorySyncSender` yet — the order is proven with the sender composed in the test).
+- [x] No database write happens because of this message.
 
 ---
 

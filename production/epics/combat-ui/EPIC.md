@@ -5,7 +5,7 @@
 > **UX spec**: design/ux/action-bar.md (Approved 2026-11-30); inventory bar editor in design/ux/inventory-screen.md (AC-INVS-19)
 > **Quick spec**: design/quick-specs/action-bar-layout-save-2026-11-30.md (layout save)
 > **Architecture Module**: Presentation → Combat UI (`docs/architecture/architecture.md`)
-> **Status**: In Progress
+> **Status**: Complete (2026-12-03, with deferrals — see AC Coverage)
 > **Stories**: 9 created 2026-11-30 — see Stories
 > **Created**: 2026-11-30 (`/create-epics`, lean review mode — PR-EPIC skipped)
 
@@ -55,7 +55,7 @@ This epic is complete when:
 
 ## Next Step
 
-Stories 001–009 Complete. 008 (2026-12-03): long-press binding menu; touch-only rows → TD-124. 009 (2026-12-03, COMPLETE WITH NOTES): auto-attack toggle; the carried 007b rows (TD-123) passed in the same harness run. Open device work: TD-122, TD-124. Next: close the epic against its Definition of Done.
+All 10 stories Complete (001–009, 007b). Epic closed 2026-12-03 with deferrals (user decision): see AC Coverage below. Open: TD-122, TD-124 (iOS build), TD-126 (AC-CUI-16, no owning epic), TD-127 (end-to-end checks — Client State Mirror epic, still to create).
 
 ## Stories
 
@@ -75,3 +75,23 @@ Stories 001–009 Complete. 008 (2026-12-03): long-press binding menu; touch-onl
 | 009 | [Auto-attack toggle](story-009-auto-attack-toggle.md) | UI | Complete (2026-12-03) | ADR-005 |
 
 Order: 001 → 002 → 003 (server), 004 → 005 → 006 → 007 → 007b → 008, and 007 → 009 (client; 007b split from 007 at readiness 2026-12-02). The two tracks are independent after 001. Story 007's 8-arc perf gate needs a device profile once the iOS build exists.
+
+## AC Coverage (epic close, 2026-12-03)
+
+| AC | Covered by | Status |
+|---|---|---|
+| AC-CUI-1, AC-AB-01 | Story 007 AC-1, Story 009 (toggle) — harness rect logs | Verified |
+| AC-CUI-2 | Story 007 AC-4 | Verified |
+| AC-CUI-4, 5, 7; AC-AB-08, 10 | Story 008 (+ 007b AC-1 drag) | Verified (two-finger / Control Center rows → TD-124) |
+| AC-CUI-10, 11, 12, 13, 14, 15, 19, 20; AC-AB-05, 06, 07, 12 | Story 006 (unit) + Story 007b (harness) | Verified |
+| AC-CUI-22; AC-AB-03, 04 | Stories 005, 006, 007, 007b | Verified |
+| AC-AB-09 | Story 004 (unit) | Verified |
+| AC-AB-13, 15 | Story 009 | Verified |
+| AC-AB-16 | Stories 007, 007b, 009 (sizes, Reduce Motion) | Verified (VoiceOver labels deferred, story 009 review) |
+| Layout-save quick spec ACs | Stories 001, 002, 003 (tests), 006 (debounce) | Verified |
+| AC-CUI-3, AC-AB-11 | Story 002 (server first-fill, tests) | Client end-to-end → TD-127 |
+| AC-CUI-6, AC-CUI-18, AC-AB-17 | Stories 002, 003 (server, tests) | Client end-to-end → TD-127 |
+| AC-CUI-8, AC-CUI-9, AC-CUI-21 | Stories 004, 007 (unit + harness) | Real server data → TD-127 |
+| AC-CUI-17, AC-AB-02 | Story 006 (unit), 007b (harness) | Device → TD-127 / TD-124 |
+| AC-CUI-16 | — (HUD chat panel composition) | No owning epic → TD-126 |
+| AC-AB-14 | Inventory UI epic | Moved (user decision 2026-11-30) |
