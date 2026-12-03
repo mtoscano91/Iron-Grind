@@ -6,6 +6,8 @@
  * SE geometry (667 x 375, safe area = screen, 8 dp interior margin on CombatUI_Root):
  *   S1-S4 x 375-607, y 315-367; [+] x 615-659, y 319-363; S5-S8 y 255-307.
  * Bar = 4 x 52 + 3 x 8 + 8 + 44 = 284 dp wide, anchored bottom-right of CombatUI_Root.
+ * Auto-attack toggle (Story 009): 44 dp pill x 615-659, y 263-307, absolute in the bar (right 0, bottom 60), same
+ * collapsed and expanded; 12 dp above [+] (y 319) and 8 dp right of S8 (x 607).
  * Animations (transitions) live in USS_CombatUI_Animations.uss.
  */
 
@@ -61,6 +63,93 @@
     font-size: 22px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
+}
+
+/* ---------------------------------------------------------------------------
+ * Auto-attack toggle (Story 009; action-bar.md Layout Zones E3). Children are built by AutoAttackToggleView
+ * (all PickingMode.Ignore). OFF = outline sword; ON = filled sword + gold border; prohibited = Ash border + diamond.
+ * ------------------------------------------------------------------------- */
+.auto-attack-toggle {
+    transform-origin: center;   /* punch / pulse scale around the centre (UI Toolkit default, stated) */
+    position: absolute;
+    right: 0;
+    bottom: 60px;
+    width: 44px;
+    height: 44px;
+    margin: 0;
+    padding: 0;
+    border-radius: 22px;
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    background-color: var(--color-panel-dark);
+}
+
+.auto-attack-toggle--on {
+    border-color: rgb(212, 175, 55);   /* Gold #D4AF37 */
+}
+
+.auto-attack-toggle--prohibited {
+    border-color: rgb(74, 78, 87);   /* Ash Mid #4A4E57 */
+}
+
+/* Keep the toggle's own look: the default theme's .unity-button pseudo-states would flash grey on tap. */
+.auto-attack-toggle:hover,
+.auto-attack-toggle:focus,
+.auto-attack-toggle:active {
+    background-color: var(--color-panel-dark);
+}
+
+.auto-attack-toggle:hover,
+.auto-attack-toggle:focus,
+.auto-attack-toggle:active {
+    border-color: var(--color-panel-border);
+}
+
+.auto-attack-toggle--on:hover,
+.auto-attack-toggle--on:focus,
+.auto-attack-toggle--on:active {
+    border-color: rgb(212, 175, 55);
+}
+
+.auto-attack-toggle--prohibited:hover,
+.auto-attack-toggle--prohibited:focus,
+.auto-attack-toggle--prohibited:active {
+    border-color: rgb(74, 78, 87);
+}
+
+/* ~32 dp sword centred in the 42 dp padding box. */
+.auto-attack-toggle__glyph {
+    position: absolute;
+    left: 5px;
+    top: 5px;
+    width: 32px;
+    height: 32px;
+}
+
+/* ~10 dp diamond, bottom-right corner (clear of the sword tip, which points top-right, and of the guard); shown only while ON + prohibited (display set in code). */
+.auto-attack-toggle__diamond {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 10px;
+    height: 10px;
+}
+
+/* Blocked tap while Dead: red outline 200 ms (same look as .action-slot__outline, pill radius). */
+.auto-attack-toggle__outline {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-width: 2px;
+    border-radius: 22px;
+    border-color: var(--color-danger-alert);
+    opacity: 0;
+}
+
+.auto-attack-toggle__outline--on {
+    opacity: 1;
 }
 
 /* ---------------------------------------------------------------------------

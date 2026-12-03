@@ -25,6 +25,31 @@ namespace IronGrind.UI.CombatUI
         }
 
         /// <summary>
+        /// Auto-attack toggle tap punch (Story 009): 1.0 → <see cref="SkillBarConstants.TOGGLE_PUNCH_PEAK_SCALE"/> at half
+        /// time → 1.0 at <see cref="SkillBarConstants.TOGGLE_PUNCH_MS"/>; 1.0 outside and for NaN.
+        /// </summary>
+        public static float TogglePunchScale(float elapsedMs) =>
+            Triangle(elapsedMs, SkillBarConstants.TOGGLE_PUNCH_MS, SkillBarConstants.TOGGLE_PUNCH_PEAK_SCALE);
+
+        /// <summary>
+        /// Auto-attack toggle beat pulse (Story 009): 1.0 → <see cref="SkillBarConstants.BEAT_PULSE_PEAK_SCALE"/> at half
+        /// time → 1.0 at <see cref="SkillBarConstants.BEAT_PULSE_MS"/>; 1.0 outside and for NaN.
+        /// </summary>
+        public static float BeatPulseScale(float elapsedMs) =>
+            Triangle(elapsedMs, SkillBarConstants.BEAT_PULSE_MS, SkillBarConstants.BEAT_PULSE_PEAK_SCALE);
+
+        private static float Triangle(float elapsedMs, int durationMs, float peak)
+        {
+            if (!(elapsedMs >= 0f) || elapsedMs >= durationMs)
+            {
+                return 1f;
+            }
+
+            float t = elapsedMs / durationMs;
+            return 1f + (peak - 1f) * (1f - Math.Abs(2f * t - 1f));
+        }
+
+        /// <summary>
         /// Slot bound pop (Story 008): 1.0 → <see cref="SkillBarConstants.BIND_POP_PEAK_SCALE"/> at half time → 1.0 at
         /// <see cref="SkillBarConstants.BIND_POP_MS"/> (linear both ways); 1.0 outside and for NaN.
         /// </summary>

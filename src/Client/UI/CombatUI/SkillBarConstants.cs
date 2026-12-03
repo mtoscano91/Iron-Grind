@@ -66,6 +66,20 @@ namespace IronGrind.UI.CombatUI
         /// <summary>Extra wait after a collapse before the collapse-pending guard hides the row itself (EC-CUI-5).</summary>
         public const int COLLAPSE_GUARD_SLACK_MS = 50;
 
+        // ---- Auto-attack toggle (Story 009; action-bar.md Component Inventory, auto-attack-combat.md) ----
+
+        /// <summary>Auto-attack toggle tap: punch duration (action-bar.md Transitions &amp; Animations).</summary>
+        public const int TOGGLE_PUNCH_MS = 80;
+
+        /// <summary>Auto-attack toggle tap: punch peak scale (1.0 → 1.15 → 1.0).</summary>
+        public const float TOGGLE_PUNCH_PEAK_SCALE = 1.15f;
+
+        /// <summary>Auto-attack toggle beat pulse duration (auto-attack-combat.md: 80 ms at each Beat Event).</summary>
+        public const int BEAT_PULSE_MS = 80;
+
+        /// <summary>Auto-attack toggle beat pulse peak scale (1.0 → 1.05 → 1.0).</summary>
+        public const float BEAT_PULSE_PEAK_SCALE = 1.05f;
+
         // ---- Binding menu (Story 008; action-bar.md Component Inventory, Transitions & Animations) ----
 
         /// <summary>Long-press progress ring stroke (story 008 AC-1).</summary>

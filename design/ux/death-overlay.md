@@ -2,7 +2,7 @@
 
 > **Status**: Approved (lean `/ux-review` 2026-11-27: APPROVED, 0 blocking + 3 advisory — applied). Implementation gated on OQ-DO-2 and OQ-DO-3
 > **Author**: Manuel Toscano + Claude Code (ux-designer)
-> **Last Updated**: 2026-11-30 (potion bar rows → action bar potion slots, long-press binding allowed while dead — `design/ux/action-bar.md`); 2026-11-27 (SE wireframe cross-reference note from `design/ux/party-chat-panel.md`; earlier: OQ-DO-9 closed by `design/ux/invite-banner.md`; earlier: after approval: Party button row in the HUD-while-dead table and OQ-DO-9 note, from `design/ux/party-panel.md` — cross-reference only, no design change)
+> **Last Updated**: 2026-12-03 (auto-attack toggle dead tap: red outline instead of shake, user decision at Combat UI Story 009 readiness; bag button keeps the shake); 2026-11-30 (potion bar rows → action bar potion slots, long-press binding allowed while dead — `design/ux/action-bar.md`); 2026-11-27 (SE wireframe cross-reference note from `design/ux/party-chat-panel.md`; earlier: OQ-DO-9 closed by `design/ux/invite-banner.md`; earlier: after approval: Party button row in the HUD-while-dead table and OQ-DO-9 note, from `design/ux/party-panel.md` — cross-reference only, no design change)
 > **Journey Phase(s)**: Any in-world phase (grinding, party combat); no player journey map exists — context taken from `design/gdd/death-and-respawn.md` Player Fantasy
 > **Template**: UX Spec
 > **GDD Source**: design/gdd/death-and-respawn.md (Approved) — UI Requirements, Visual/Audio Events 1–4, CR-DR-15/16/17, EC-DR-1, EC-DR-9
@@ -59,7 +59,7 @@ The **Ghost-death card** is a separate one-time card over the HUD in town. It us
 | HUD element | While dead | Source |
 |---|---|---|
 | Joystick (Zone F), auto-run toggle | No movement; touches do nothing | death-and-respawn.md States table "Can Move: No" |
-| Skill bar, auto-attack toggle (Zone E) | Disabled; a tap on a slot shows the red outline *(amended 2026-12-02, user decision: action bar slots show a 200 ms red outline instead of shaking — `design/ux/action-bar.md`)*; a tap on the auto-attack toggle shakes | combat-ui.md AC-CUI-14 |
+| Skill bar, auto-attack toggle (Zone E) | Disabled; a tap on a slot shows the red outline *(amended 2026-12-02, user decision: action bar slots show a 200 ms red outline instead of shaking — `design/ux/action-bar.md`)*; a tap on the auto-attack toggle shows the same red outline *(amended 2026-12-03, user decision at Combat UI Story 009 readiness)* | combat-ui.md AC-CUI-14 |
 | Potion bar *(2026-11-30: potions are action bar slots — `design/ux/action-bar.md`; covered by the skill bar row)* | Disabled; a tap shows the red outline (as above); long-press binding still works | consumable-use-system.md EC-8 |
 | Charge bar | Hidden | hud.md CR-HUD-19 |
 | Target frame | Cleared | hud.md CR-HUD-19 |
@@ -231,7 +231,7 @@ Touch only, landscape, no gamepad (`technical-preferences.md`).
 | World, enemies, party frames | Tap | None | No target is selected (Navigation table) |
 | Joystick area (Zone F) | Touch / drag | None. The joystick doesn't spawn | No movement |
 | Auto-run toggle | Tap | None (shown dimmed) | No change. **Auto-run is switched off at death**, so the character doesn't start running when it wakes in town *(user-confirmed 2026-11-27)* |
-| Skill slots, auto-attack toggle | Tap | Slots: red outline 200 ms *(amended 2026-12-02, user decision: action bar slots show a 200 ms red outline instead of shaking — `design/ux/action-bar.md`)*; toggle: shake (Shake Feedback) | No request sent |
+| Skill slots, auto-attack toggle | Tap | Slots: red outline 200 ms *(amended 2026-12-02, user decision: action bar slots show a 200 ms red outline instead of shaking — `design/ux/action-bar.md`)*; toggle: red outline 200 ms too *(amended 2026-12-03, Story 009 readiness)* | No request sent |
 | Potion bar *(2026-11-30: action bar potion slots)* | Tap | Red outline (as above) | No `UseItemRequest` sent |
 | Bag button (Zone C) | Tap | Shake (Shake Feedback) | The Inventory doesn't open |
 | Party chat (Zone D) | All normal chat gestures | As in the chat spec | Works as when alive |
@@ -324,7 +324,7 @@ Standard tier (`design/accessibility-requirements.md`).
 | Minimum text size | Panel: 22 / 18 / 14 sp, which is at or above the 14 pt floor for critical HUD text. Card: title 18 pt Bold, body 16 pt, button 16 pt. |
 | Text size adjustment (100 / 125 / 150%) | **The panel is fixed size**, because HUD text doesn't scale (accessibility-requirements: "HUD text is fixed (layout-constrained)"); its default sizes already pass. **The card scales.** At 150% on an iPhone SE the body wraps to about 5 lines and the card grows in height (about 230 pt, which fits the 320 pt safe height). No text is truncated. |
 | Contrast ≥ 4.5:1 | Worst case: the panel over pure white scenery with no vignette. The effective background is about `#5F5F5F` (Panel Dark at 70% over white), giving **~5.5:1** for Ascension White and ~5.1:1 for Primary Text. With the 40% vignette it is ~9:1. Both pass. |
-| No colour-only signals | The state is in words ("DEFEATED", the number, "Respawning…"). Greyscale and the vignette add to the words; they don't replace them. The dimmed bag and skills also shake when tapped. |
+| No colour-only signals | The state is in words ("DEFEATED", the number, "Respawning…"). Greyscale and the vignette add to the words; they don't replace them. The dimmed bag shakes when tapped; the dimmed skill slots and auto-attack toggle show a red outline (amended 2026-12-02 / 2026-12-03). |
 | Motion reduction | Transitions section: fades only; the pulse ring doesn't expand; the card has no scale. |
 | Flash safety | One dark-to-light transition with no repetition (Transitions). Listed for the flash audit. |
 | Haptics | None. Death is quiet. *(The enhancement outcomes use haptics; death deliberately doesn't.)* |
@@ -371,7 +371,7 @@ Standard tier (`design/accessibility-requirements.md`).
 - [ ] **AC-DO-04 (early confirm)**: Send `RespawnConfirmed` while "Respawning in 3 s" is showing. The exit runs at once, without counting down.
 - [ ] **AC-DO-05 (navigation: what's blocked)**: While dead:
   - Joystick drags don't move the character, and the joystick doesn't appear.
-  - Skill and potion slot taps show the red outline, auto-attack toggle taps shake; none sends anything (check the network log).
+  - Skill slot, potion slot and auto-attack toggle taps show the red outline (toggle amended 2026-12-03); none sends anything (check the network log).
   - The bag button is dimmed, shakes, and doesn't open the Inventory.
   - Tapping an enemy or a party frame shows no target frame.
   - Taps on the panel itself do nothing.

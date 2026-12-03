@@ -6,6 +6,8 @@
       Slot children (icon, tint, arc, countdown, lock, tier chip, stock badge, flash, outline, SlotSilencedX) are built
       by ActionSlotView. ActionBarToast: the single replacing feedback toast (Story 007b), outside ActionBar so the
       Dead dimming does not dim it.
+      AutoAttackToggle (Story 009): 44 dp pill above [+], absolute inside ActionBar (so it dims with the bar when Dead);
+      its children (sword glyph, diamond, red outline) are built by AutoAttackToggleView.
     -->
     <Style src="../USS_HUD_Theme.uss" />
     <Style src="USS_CombatUI.uss" />
@@ -25,6 +27,7 @@
                 <ui:VisualElement name="Slot3" />
                 <ui:Button name="ExpandToggle" text="+" class="action-bar__toggle" />
             </ui:VisualElement>
+            <ui:Button name="AutoAttackToggle" class="auto-attack-toggle" />
         </ui:VisualElement>
         <ui:Label name="ActionBarToast" class="action-bar__toast" picking-mode="Ignore" />
     </ui:VisualElement>

@@ -93,6 +93,13 @@ namespace IronGrind.UI.CombatUI
         private bool _menuRefreshPending;
         private Rect _safeRectPanel;
 
+        // Auto-attack toggle (Story 009)
+        private const string AUTO_ATTACK_TOGGLE_NAME = "AutoAttackToggle";
+        private AutoAttackToggleController _autoAttack;
+        private AutoAttackToggleView _autoAttackToggleView;
+        private Button _autoAttackButton;
+        private Action _onAutoAttackClicked;
+
         private Wiring _wiring;
         private VisualElement _root;
         private VisualElement _bar;
@@ -139,6 +146,49 @@ namespace IronGrind.UI.CombatUI
 
         /// <summary>Raised in <see cref="Update"/> for each recognized tap with the pipeline's decision (DevHarness log).</summary>
         public event Action<int, ActionBarTapDecision> TapProcessed;
+
+        /// <summary>The client-owned auto-attack flag and tap logic (Story 009). Null until <see cref="InitializeAutoAttack"/>.</summary>
+        public AutoAttackToggleModel AutoAttack => _autoAttack?.Model;
+
+        /// <summary>Raised in <see cref="Update"/> for each auto-attack toggle tap with its outcome (Story 009; DevHarness log).</summary>
+        public event Action<AutoAttackTapOutcome> AutoAttackTapped;
+
+        /// <summary>The auto-attack toggle's view (Story 009; harness measurements). Null before the tree is wired.</summary>
+        public AutoAttackToggleView AutoAttackToggle => _autoAttackToggleView;
+
+        /// <summary>
+        /// Wires the auto-attack toggle (Combat UI Story 009). Call once, before or after <see cref="Initialize"/>; until
+        /// it is called the toggle is hidden. The ON / OFF flag starts OFF and is owned by the client, so a second call
+        /// (which would silently reset it to OFF after an ON was sent) is refused.
+        /// </summary>
+        /// <param name="view">Combat / prohibited / beat context (fake in the harness).</param>
+        /// <param name="sender">Sends <c>SetAutoAttack</c>.</param>
+        /// <exception cref="ArgumentNullException">Either argument is null.</exception>
+        /// <exception cref="InvalidOperationException">Already called.</exception>
+        public void InitializeAutoAttack(ILocalAutoAttackView view, IAutoAttackRequestSender sender)
+        {
+            if (view == null)
+            {
+                throw new ArgumentNullException(nameof(view));
+            }
+
+            if (sender == null)
+            {
+                throw new ArgumentNullException(nameof(sender));
+            }
+
+            if (_autoAttack != null)
+            {
+                throw new InvalidOperationException("InitializeAutoAttack has already been called.");
+            }
+
+            _autoAttack = new AutoAttackToggleController(new AutoAttackToggleModel(sender), view);
+            _autoAttack.Tapped += RaiseAutoAttackTapped;
+            if (_autoAttackButton != null)
+            {
+                _autoAttackButton.style.display = DisplayStyle.Flex;
+            }
+        }
 
         /// <summary>The binding menu view (Story 008; harness measurements). Null before <see cref="Initialize"/>.</summary>
         public BindingMenuView BindingMenu => _menuView;
@@ -320,6 +370,7 @@ namespace IronGrind.UI.CombatUI
                 _pipeline.Tick(Time.unscaledDeltaTime);
                 RenderSlots();
                 TickFeedback(nowMs, reduceMotion);
+                TickAutoAttack(nowMs, reduceMotion);
                 TickMenu(nowMs, reduceMotion);
             }
         }
@@ -380,6 +431,7 @@ namespace IronGrind.UI.CombatUI
             _toastState.Hide();
             _toggle.clicked += ToggleExpanded;
             _expandAnimator = new ExpandRowAnimator(expandedRow);
+            QueryAutoAttackToggle(docRoot);
 
             // Pre-created on every wiring (i.e. on enable, CR-CUI-13), hidden; last child of the document root so the
             // blocker covers the whole screen, outside the safe-area root.
@@ -758,6 +810,41 @@ namespace IronGrind.UI.CombatUI
             }
         }
 
+        // ---- Auto-attack toggle (Story 009) ----------------------------------------------------------------------
+
+        private void QueryAutoAttackToggle(VisualElement docRoot)
+        {
+            _autoAttackButton = docRoot.Q<Button>(AUTO_ATTACK_TOGGLE_NAME);
+            if (_autoAttackButton == null)
+            {
+                Debug.LogError($"[SkillBarPresenter] The UIDocument has no '{AUTO_ATTACK_TOGGLE_NAME}' button (expected UI_ActionBar.uxml); the auto-attack toggle is unavailable.");
+                return;
+            }
+
+            _autoAttackToggleView = new AutoAttackToggleView(_autoAttackButton);
+            _onAutoAttackClicked ??= EnqueueAutoAttackTap;
+            _autoAttackButton.clicked += _onAutoAttackClicked;
+            _autoAttack?.Reset();   // re-wire: drop stale taps / animations, re-read the beat serial (no stale pulse)
+            _autoAttackButton.style.display = _autoAttack != null ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        private void EnqueueAutoAttackTap() => _autoAttack?.EnqueueTap();
+
+        private void RaiseAutoAttackTapped(AutoAttackTapOutcome outcome) => AutoAttackTapped?.Invoke(outcome);
+
+        private void TickAutoAttack(double nowMs, bool reduceMotion)
+        {
+            if (_autoAttackToggleView == null || _autoAttack == null)
+            {
+                return;
+            }
+
+            AutoAttackToggleFrame frame = _autoAttack.Tick(nowMs, reduceMotion, _wiring.Death.IsDeadOrRespawning);
+            _autoAttackToggleView.SetVisual(frame.Visual);   // same frame as the tap (AC-7)
+            _autoAttackToggleView.SetScale(frame.Scale);
+            _autoAttackToggleView.SetOutline(frame.Outline);
+        }
+
         // ---- Long-press binding menu (Story 008) -----------------------------------------------------------------
 
         private void OnSlotLongPress(int slotIndex)
@@ -974,6 +1061,15 @@ namespace IronGrind.UI.CombatUI
                 _toggle.clicked -= ToggleExpanded;
                 _toggle = null;
             }
+
+            if (_autoAttackButton != null)
+            {
+                _autoAttackButton.clicked -= _onAutoAttackClicked;
+                _autoAttackButton = null;
+            }
+
+            _autoAttackToggleView = null;
+            _autoAttack?.Reset();
 
             for (int i = 0; i < ActionBarLayout.SLOT_COUNT; i++)
             {

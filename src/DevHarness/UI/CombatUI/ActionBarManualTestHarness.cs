@@ -100,6 +100,9 @@ namespace IronGrind.UI.CombatUI
             _world = new HarnessWorld();
             _presenter.Initialize(_serverBar, _skills, _potions, _death, _world, _world, _world, _items, _senders, _senders,
                 _senders, _clock, _reduceMotion, _presentation, _log, _log, _catalog);
+            _autoAttack = new HarnessAutoAttack();
+            _presenter.InitializeAutoAttack(_autoAttack, _senders);
+            _presenter.AutoAttackTapped += outcome => _log.Append($"Auto-attack tap -> {outcome} (flag {_presenter.AutoAttack.IsOn})");
             HookBindingMenuLogs();
             _presenter.TapProcessed += (slot, decision) =>
                 _log.Append($"Tap S{slot + 1} -> {decision.Kind} {decision.Feedback}");
@@ -112,6 +115,9 @@ namespace IronGrind.UI.CombatUI
         private void Update()
         {
             _potions?.Tick(Time.deltaTime);
+            TickAutoBeat();
+            UpdateNpcButton();
+            SampleTogglePeak();
             SampleProfiler();
             SampleArcs();
         }
@@ -253,16 +259,22 @@ namespace IronGrind.UI.CombatUI
             VisualElement page008 = MakeButtonColumn();
             page007b.style.display = DisplayStyle.None;
             page008.style.display = DisplayStyle.None;
+            VisualElement page009 = MakeButtonColumn();
+            page009.style.display = DisplayStyle.None;
             page007.Add(MakeButton("Page: Story 007 → 007b", () => ShowPage(page007b, page007)));
             page007b.Add(MakeButton("Page: Story 007b → 008", () => ShowPage(page008, page007b)));
-            page008.Add(MakeButton("Page: Story 008 → 007", () => ShowPage(page007, page008)));
+            page008.Add(MakeButton("Page: Story 008 → 009", () => ShowPage(page009, page008)));
+            page009.Add(MakeButton("Page: Story 009 → 007", () => ShowPage(page007, page009)));
 
             AddStory007Buttons(page007);
             AddStory007bButtons(page007b);
             AddStory008Buttons(page008);
+            AddStory009Buttons(page009);
             _docRoot.Add(page007);
             _docRoot.Add(page007b);
             _docRoot.Add(page008);
+            _docRoot.Add(page009);
+            CreateNpcButton();
 
             // Keep the binding menu layer above the harness UI, as it is above the HUD in the game: the blocker must
             // catch taps on the buttons too.
@@ -332,6 +344,143 @@ namespace IronGrind.UI.CombatUI
             column.Add(MakeButton($"007b Two toasts {TWO_TOASTS_GAP_MS} ms apart", TwoToasts));
             column.Add(MakeButton("007b Long-name cooldown toast (S1)", () => CooldownToastWithName(LONG_SKILL_NAME)));
             column.Add(MakeButton("007b No-name cooldown toast (S1)", () => CooldownToastWithName(string.Empty)));
+        }
+
+        // ---- Story 009 -----------------------------------------------------------------------------------------
+
+        private const int AUTO_BEAT_INTERVAL_MS = 1000;
+        private const float NPC_BUTTON_HEIGHT_DP = 44f;
+        private const float NPC_BUTTON_BOTTOM_COLLAPSED_DP = 60f;    // y 263-307 on the SE
+        private const float NPC_BUTTON_BOTTOM_EXPANDED_DP = 120f;    // y 203-247 on the SE
+
+        private HarnessAutoAttack _autoAttack;
+        private bool _autoBeat;
+        private float _nextBeatTime;
+        private bool _townFlag;
+        private Button _npcButton;
+        private bool _npcRenderedExpanded;
+
+        /// <summary>Story 009: auto-attack context fakes, Dead / Reduce Motion, expand and the town NPC button position rule.</summary>
+        private void AddStory009Buttons(VisualElement column)
+        {
+            column.Add(MakeButton("009 Preset: mixed bar", PresetMixed));
+            column.Add(MakeButton("009 Auto-attack: combat on / off", () =>
+            {
+                _autoAttack.InCombat = !_autoAttack.InCombat;
+                _log.Append($"View InCombat = {_autoAttack.InCombat}");
+            }));
+            column.Add(MakeButton("009 Auto-attack: prohibited on / off", () =>
+            {
+                _autoAttack.Prohibited = !_autoAttack.Prohibited;
+                _log.Append($"View Prohibited = {_autoAttack.Prohibited}");
+            }));
+            column.Add(MakeButton("009 Beat once", () =>
+            {
+                _autoAttack.Beat();
+                _log.Append($"Beat #{_autoAttack.BeatSerial}");
+            }));
+            column.Add(MakeButton("009 Auto beat 1 s on / off", () =>
+            {
+                _autoBeat = !_autoBeat;
+                _nextBeatTime = Time.time + AUTO_BEAT_INTERVAL_MS / 1000f;
+                _log.Append($"Auto beat = {_autoBeat}");
+            }));
+            column.Add(MakeButton("Dead on / off", () => _death.Set(!_death.IsDeadOrRespawning)));
+            column.Add(MakeButton("Reduce Motion on / off", ToggleReduceMotion));
+            column.Add(MakeButton("Expand / collapse", _presenter.ToggleExpanded));
+            column.Add(MakeButton("009 Town + NPC in range on / off", () =>
+            {
+                _townFlag = !_townFlag;
+                _log.Append($"Town + NPC in range = {_townFlag}");
+            }));
+            column.Add(MakeButton("009 Log toggle + NPC rects (AC-1 / AC-5)", LogToggleRects));
+            column.Add(MakeButton($"009 Profile {PROFILE_FRAMES} frames (toggle ON + auto beat)", StartProfile));
+        }
+
+        private float _togglePeak = 1f;
+
+        /// <summary>
+        /// Logs the highest toggle scale of each punch / pulse once it is back at 1.0 (AC-2 / AC-3 binary check: an 80 ms
+        /// animation is too short to judge by eye). Sampled once per frame, so the logged peak can be a little under the
+        /// curve's (punch 1.15, pulse 1.05).
+        /// </summary>
+        private void SampleTogglePeak()
+        {
+            AutoAttackToggleView toggle = _presenter != null ? _presenter.AutoAttackToggle : null;
+            if (toggle == null)
+            {
+                return;
+            }
+
+            float scale = toggle.Scale;
+            if (scale > 1f)
+            {
+                _togglePeak = Mathf.Max(_togglePeak, scale);
+            }
+            else if (_togglePeak > 1f)
+            {
+                _log.Append($"Toggle scale peak {_togglePeak:F3} (punch ≤ 1.150, pulse ≤ 1.050)");
+                _togglePeak = 1f;
+            }
+        }
+
+        private void TickAutoBeat()
+        {
+            if (_autoBeat && Time.time >= _nextBeatTime)
+            {
+                _nextBeatTime += AUTO_BEAT_INTERVAL_MS / 1000f;
+                _autoAttack.Beat();
+            }
+        }
+
+        /// <summary>
+        /// NPC Interaction button stand-in (position rule only; the real button is not built yet): left-aligned in the bar,
+        /// above the top skill row, 44 dp tall; moves up with the expanded row.
+        /// </summary>
+        private void CreateNpcButton()
+        {
+            VisualElement bar = _docRoot.Q<VisualElement>("ActionBar");
+            _npcButton = new Button { text = "Shop" };
+            _npcButton.style.position = Position.Absolute;
+            _npcButton.style.left = 0;
+            _npcButton.style.height = NPC_BUTTON_HEIGHT_DP;
+            _npcButton.style.marginLeft = 0;
+            _npcButton.style.marginRight = 0;
+            _npcButton.style.marginTop = 0;
+            _npcButton.style.marginBottom = 0;
+            _npcButton.style.display = DisplayStyle.None;
+            _npcRenderedExpanded = !_presenter.Layout.Layout.BarIsExpanded;
+            bar.Add(_npcButton);
+        }
+
+        private void UpdateNpcButton()
+        {
+            if (_npcButton == null)
+            {
+                return;
+            }
+
+            DisplayStyle wanted = _townFlag ? DisplayStyle.Flex : DisplayStyle.None;
+            if (_npcButton.style.display != wanted)
+            {
+                _npcButton.style.display = wanted;
+            }
+
+            bool expanded = _presenter.Layout.Layout.BarIsExpanded;
+            if (expanded != _npcRenderedExpanded)
+            {
+                _npcRenderedExpanded = expanded;
+                _npcButton.style.bottom = expanded ? NPC_BUTTON_BOTTOM_EXPANDED_DP : NPC_BUTTON_BOTTOM_COLLAPSED_DP;
+            }
+        }
+
+        private void LogToggleRects()
+        {
+            Rect t = _docRoot.Q<Button>("AutoAttackToggle").worldBound;
+            Rect n = _npcButton.worldBound;
+            bool overlap = _npcButton.resolvedStyle.display != DisplayStyle.None && t.Overlaps(n);
+            _log.Append($"expanded={_presenter.Layout.Layout.BarIsExpanded} toggle x {t.xMin:F0}-{t.xMax:F0} y {t.yMin:F0}-{t.yMax:F0}; " +
+                        $"NPC x {n.xMin:F0}-{n.xMax:F0} y {n.yMin:F0}-{n.yMax:F0} shown={_townFlag}; overlap={overlap}");
         }
 
         // ---- Story 008 -----------------------------------------------------------------------------------------

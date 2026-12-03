@@ -2,7 +2,7 @@
 
 > **Story**: `production/epics/combat-ui/story-007b-action-bar-feedback.md`
 > **Type**: UI (manual walkthrough + screenshots / screen recordings; sign-off required)
-> **Status**: Run 1 done 2026-12-02 (Editor, log read from Editor.log). Slot shake removed after run 1 (user decision 2026-12-02: red outline 200 ms for everyone). Run 2 pending for the rows marked re-check / empty.
+> **Status**: Run 1 done 2026-12-02 (Editor, log read from Editor.log). Slot shake removed after run 1 (user decision 2026-12-02: red outline 200 ms for everyone). Run 2 done 2026-12-03 (Story 009 TD-123 rows, user confirmed). Still open: AC-1 Tap press dip (re-check) and AC-3 Each value (empty) — not on the TD-123 list.
 
 ## Setup
 
@@ -27,21 +27,21 @@
 | AC-1 Tap | Click S1 (ready skill) | Log: "Tap S1 -> SentSkillCast None" and "SkillCastRequest skill 1"; slot dips to 0.95 and returns over 80 ms | Log PASS (run 1): taps on S1, S2, S5 → SentSkillCast + SkillCastRequest; S6 (MP Medium, stock 0) → "Feedback NoPotionsLeft". Press dip: re-check |
 | AC-1 Drag | Press S1, drag ≥ 8 dp off it, release | No "Tap S1" line; slot returns to 1.0 | PASS — user confirmed (run 1) |
 | AC-1 Hold | Press S1, hold > 1 s, release | No "Tap S1" line | PASS — user confirmed (run 1) |
-| AC-1 Cancel | Press S1 and, still holding, alt-tab away from the Editor (or release outside the Game view); come back | No "Tap S1" line; S1 back at scale 1.0 (lost capture / `PointerCancelEvent` path) | |
-| AC-1 Reduce Motion | "Reduce Motion on / off" → on, click S1 | No press scale | |
-| AC-2 Skill targets | "007b Server InsufficientMana (S1+S3)" | S1 and S3 (both Skill 1) flash red 300 ms; **one** "[MP bar flash] 500 ms" line | Log PASS (run 1): one "[MP bar flash] 500 ms" right after "Server SkillCastResult skill 1 InsufficientMana". Red flash visual: re-check |
-| AC-2 Potion targets | "007b Server potion reject (S3+S6)" | Log "TryUse HP Small -> Sent"; S3 and S6 (both HP Small) show the red outline together; the HP arc on them clears | Log PASS (run 1, 14:2x): "TryUse HP Small -> Sent; server UseItemRejected #1 CharacterDead" x2. Outline visual: re-check (run 1 used the old shake, not seen) |
-| AC-2 Tapped slot | "Dead on / off" → on, click S1 | Only S1 shows the red outline; log "Tap S1 -> Feedback Shake" (enum name kept) | |
+| AC-1 Cancel | Press S1 and, still holding, alt-tab away from the Editor (or release outside the Game view); come back | No "Tap S1" line; S1 back at scale 1.0 (lost capture / `PointerCancelEvent` path) | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-1 Reduce Motion | "Reduce Motion on / off" → on, click S1 | No press scale | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-2 Skill targets | "007b Server InsufficientMana (S1+S3)" | S1 and S3 (both Skill 1) flash red 300 ms; **one** "[MP bar flash] 500 ms" line | Log PASS (run 1): one "[MP bar flash] 500 ms" right after "Server SkillCastResult skill 1 InsufficientMana". Red flash visual: PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-2 Potion targets | "007b Server potion reject (S3+S6)" | Log "TryUse HP Small -> Sent"; S3 and S6 (both HP Small) show the red outline together; the HP arc on them clears | Log PASS (run 1, 14:2x): "TryUse HP Small -> Sent; server UseItemRejected #1 CharacterDead" x2. Outline visual: PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-2 Tapped slot | "Dead on / off" → on, click S1 | Only S1 shows the red outline; log "Tap S1 -> Feedback Shake" (enum name kept) | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
 | AC-3 Each value | "007b Feedback slot" = S2 (default), then "007b Fire all (2.5 s apart)" — record the screen | Each row of the story AC-3 table: exact toast text; red outline on Shake / NoPotionsLeft / FullHp / FullMp only; **no outline** on CooldownLine / CooldownToast / NoPotionsLeftToast; CooldownLine → "[chat] Skill 2 is on cooldown."; red flash + MP log on InsufficientManaFlash; purple flash + X 500 ms + toast on SilencedFlash; nothing on None / Silent; LockedPulse on S2 shows the toast "Unlocks at Level 12." (S2 has no lock icon, so no pulse is visible — see next row) | |
-| AC-3 Lock pulse | "Preset: mixed" (bar expanded), press "007b Feedback slot" until it reads S8, cycle "007b Feedback" to LockedPulse, "007b Fire feedback"; then "Reduce Motion on / off" → on and fire again | Motion: lock icon pulses 1.0 → 1.2 → 1.0 in 200 ms + toast "Unlocks at Level 12."; Reduce Motion: no scale, the lock flashes amber (`--color-xp-fill`) for 200 ms + the same toast | |
-| AC-3 Unknown | Cycle "007b Feedback" to "unknown (200)", fire it **twice** | Nothing on screen; exactly **one** Console warning "No response for ActionBarFeedback value 200" | |
-| AC-3 Solo / party (real taps) | "Preset: mixed" (S2 cooling, solo), click S2 twice; "Preset: mixed" again, "007b Solo / party" → party, click S2 | Solo: first tap → toast "Skill 2 is on cooldown.", second tap → nothing (once per cooldown); party: chat line "[chat] Skill 2 is on cooldown.", no toast, no shake | |
-| AC-3 Reduce Motion | Reduce Motion on; on S2 fire Shake, InsufficientManaFlash, SilencedFlash | Shake → the same red outline 200 ms as without Reduce Motion; flashes unchanged | |
+| AC-3 Lock pulse | "Preset: mixed" (bar expanded), press "007b Feedback slot" until it reads S8, cycle "007b Feedback" to LockedPulse, "007b Fire feedback"; then "Reduce Motion on / off" → on and fire again | Motion: lock icon pulses 1.0 → 1.2 → 1.0 in 200 ms + toast "Unlocks at Level 12."; Reduce Motion: no scale, the lock flashes amber (`--color-xp-fill`) for 200 ms + the same toast | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-3 Unknown | Cycle "007b Feedback" to "unknown (200)", fire it **twice** | Nothing on screen; exactly **one** Console warning "No response for ActionBarFeedback value 200" | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-3 Solo / party (real taps) | "Preset: mixed" (S2 cooling, solo), click S2 twice; "Preset: mixed" again, "007b Solo / party" → party, click S2 | Solo: first tap → toast "Skill 2 is on cooldown.", second tap → nothing (once per cooldown); party: chat line "[chat] Skill 2 is on cooldown.", no toast, no shake | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-3 Reduce Motion | Reduce Motion on; on S2 fire Shake, InsufficientManaFlash, SilencedFlash | Shake → the same red outline 200 ms as without Reduce Motion; flashes unchanged | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
 | AC-4 Strings | "007b No-name cooldown toast (S1)" | Toast "That skill is on cooldown." | PASS — user confirmed (run 1) |
 | AC-5 Toast replace | "007b Two toasts 500 ms apart" | "Select a target" replaced by "Server error" after 0.5 s, which then stays 2 s | PASS — user confirmed; log shows the pair fired 3 times (run 1) |
-| AC-5 Toast wrap | "007b Long-name cooldown toast (S1)"; then "Dead on / off" → on and repeat | Wraps to two lines, no ellipsis, ≥ 14 sp, over the bar; not dimmed when Dead | Wrap PASS — user confirmed (run 1). Not-dimmed-when-Dead: re-check |
-| AC-6 Sinks | AC-3 Solo / party + AC-2 Skill targets rows | Chat line and MP bar flash lines appear in the on-screen log | |
-| Perf guardrail | "Preset: 8 cooling down", "Profile 600 frames" | Presenter marker avg ≤ 0.3 ms (unchanged from Story 007) | |
+| AC-5 Toast wrap | "007b Long-name cooldown toast (S1)"; then "Dead on / off" → on and repeat | Wraps to two lines, no ellipsis, ≥ 14 sp, over the bar; not dimmed when Dead | Wrap PASS — user confirmed (run 1). Not-dimmed-when-Dead: PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| AC-6 Sinks | AC-3 Solo / party + AC-2 Skill targets rows | Chat line and MP bar flash lines appear in the on-screen log | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
+| Perf guardrail | "Preset: 8 cooling down", "Profile 600 frames" | Presenter marker avg ≤ 0.3 ms (unchanged from Story 007) | PASS — user confirmed (run 2, 2026-12-03, Story 009 TD-123) |
 
 ## Sign-off
 

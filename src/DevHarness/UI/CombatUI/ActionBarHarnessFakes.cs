@@ -228,10 +228,33 @@ namespace IronGrind.UI.CombatUI
         public IReadOnlyList<ItemID> PotionItems { get; }
     }
 
+    /// <summary>Auto-attack context the harness sets (Story 009): combat, prohibited and a beat counter.</summary>
+    internal sealed class HarnessAutoAttack : ILocalAutoAttackView
+    {
+        public bool InCombat { get; set; }
+
+        public bool Prohibited { get; set; }
+
+        public bool IsInCombat => InCombat;
+
+        public bool IsProhibited => Prohibited;
+
+        public int BeatSerial { get; private set; }
+
+        /// <summary>Simulates one Beat Event.</summary>
+        public void Beat() => BeatSerial++;
+    }
+
     /// <summary>Logs every outgoing request (layout sends are the AC-4 debounce evidence).</summary>
     internal sealed class HarnessSenders : ISkillCastRequestSender, ISkillCooldownPrediction, IActionBarLayoutSender,
-        IUseItemRequestSender
+        IUseItemRequestSender, IAutoAttackRequestSender
     {
+        public void SendSetAutoAttack(bool enabled)
+        {
+            Debug.Log($"[ActionBarHarness] SetAutoAttack enabled={enabled}");
+            Log?.Append($"SetAutoAttack enabled={enabled}");
+        }
+
         public int LayoutSendCount { get; private set; }
 
         /// <summary>Also receives each request (on-screen log, Story 007b AC-1 tap evidence).</summary>

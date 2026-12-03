@@ -229,6 +229,11 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.CombatUI.IMpBarFlashSink",                   // consumer: SkillBarPresenter (InsufficientMana); HUD implements it later (Combat UI Story 007b)
             "IronGrind.CombatUI.SlotPressOutcome",                  // consumer: SlotPressInput (tap vs long-press on release) (Combat UI Story 008)
             "IronGrind.CombatUI.IBindingMenuCatalog",               // consumer: SkillBarPresenter, BindingMenuModel (class skills, potion items); Client State Mirror implements it later (Combat UI Story 008)
+            "IronGrind.CombatUI.ILocalAutoAttackView",              // consumer: SkillBarPresenter (combat / prohibited / beat); Client State Mirror implements it later (Combat UI Story 009)
+            "IronGrind.CombatUI.IAutoAttackRequestSender",          // consumer: SkillBarPresenter via AutoAttackToggleModel (SetAutoAttack sender interface; Combat UI Story 009)
+            "IronGrind.CombatUI.AutoAttackToggleModel",             // consumer: SkillBarPresenter (client-owned ON / OFF flag, tap rule) (Combat UI Story 009)
+            "IronGrind.CombatUI.AutoAttackTapOutcome",              // consumer: SkillBarPresenter, AutoAttackTapped event (Combat UI Story 009)
+            "IronGrind.CombatUI.AutoAttackToggleVisual",            // consumer: AutoAttackToggleView, AutoAttackToggleAnimator (Combat UI Story 009)
             // Networking: codecs
             "IronGrind.Networking.MessageEnvelopeCodec",        // consumer (planned): client message read and write path (codec)
             "IronGrind.Networking.BatchHeaderCodec",            // consumer (planned): client message read and write path (codec)

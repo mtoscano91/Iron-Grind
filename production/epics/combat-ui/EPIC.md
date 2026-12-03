@@ -55,7 +55,7 @@ This epic is complete when:
 
 ## Next Step
 
-Stories 001–007b Complete (007 on 2026-12-02, COMPLETE WITH NOTES: device perf check → TD-122); the server track (001–003) is done. Story 007b Complete (2026-12-02, COMPLETE WITH NOTES: slot shake replaced by a red outline, user decision; unrun manual rows → TD-123). Next: `/story-readiness production/epics/combat-ui/story-008-binding-menu.md`.
+Stories 001–009 Complete. 008 (2026-12-03): long-press binding menu; touch-only rows → TD-124. 009 (2026-12-03, COMPLETE WITH NOTES): auto-attack toggle; the carried 007b rows (TD-123) passed in the same harness run. Open device work: TD-122, TD-124. Next: close the epic against its Definition of Done.
 
 ## Stories
 
@@ -71,7 +71,7 @@ Stories 001–007b Complete (007 on 2026-12-02, COMPLETE WITH NOTES: device perf
 | 006 | [Tap pipeline and layout send debounce](story-006-tap-pipeline.md) | Logic | Complete (2026-11-30) | ADR-008 A1 |
 | 007 | [Action bar presenter and layout](story-007-action-bar-presenter.md) | UI | Complete (2026-12-02) | ADR-008, ADR-005 |
 | 007b | [Action bar taps and feedback](story-007b-action-bar-feedback.md) | UI | Complete (2026-12-02) | ADR-008, ADR-005 |
-| 008 | [Long-press and icon-grid binding menu](story-008-binding-menu.md) | UI | Ready | ADR-008, ADR-005 |
-| 009 | [Auto-attack toggle](story-009-auto-attack-toggle.md) | UI | Ready | ADR-005 |
+| 008 | [Long-press and icon-grid binding menu](story-008-binding-menu.md) | UI | Complete (2026-12-03) | ADR-008, ADR-005 |
+| 009 | [Auto-attack toggle](story-009-auto-attack-toggle.md) | UI | Complete (2026-12-03) | ADR-005 |
 
 Order: 001 → 002 → 003 (server), 004 → 005 → 006 → 007 → 007b → 008, and 007 → 009 (client; 007b split from 007 at readiness 2026-12-02). The two tracks are independent after 001. Story 007's 8-arc perf gate needs a device profile once the iOS build exists.
