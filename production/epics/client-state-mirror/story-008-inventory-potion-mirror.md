@@ -5,7 +5,7 @@
 > **Layer**: Presentation (Client code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
-> **Estimate**: not set (set at `/story-readiness`)
+> **Estimate**: S (3–4 h; same shape as story 006)
 
 ## Context
 
@@ -27,11 +27,14 @@
 
 ## Acceptance Criteria
 
-- [ ] **Bag**: `InventoryFullSync` (0xE121) and `InventorySlotUpdate` (0xE120) keep a client bag (slot → item, quantity); after each change the total per potion item is passed to `PotionClientCooldowns.SetStock` (a potion with no slot left → 0).
-- [ ] **Result**: `UseItemResult` (0xE18F) calls `OnResult(requestId, itemId, newInventoryQuantity)`; its resource value goes to the resource mirror (story 006).
-- [ ] **Rejected**: `UseItemRejected` (0xE190) calls `OnRejected` and passes the reason and item to the tap pipeline's feedback (the hook the harness fakes today).
-- [ ] **Order**: a `UseItemResult` and the matching slot update arriving in either order leave the same stock.
-- [ ] **Zone entry**: `OnZoneEntry()` is called on entry / reconnect; the bag is cleared until the next full sync.
+- [ ] **Bag**: `InventoryFullSync` (0xE121) replaces the whole client bag; `InventorySlotUpdate` (0xE120) replaces the listed slots (slot index → `ItemId`, `Quantity`; `ItemID.None` or quantity ≤ 0 = empty slot). After each message, for every potion in `PotionCatalog.Ordered` (story 005) whose bag total changed, `PotionClientCooldowns.SetStock(item, total)` is called (no slot left → 0). Items that are not potions never reach `SetStock`.
+- [ ] **Result**: `UseItemResult` (0xE18F) calls `PotionClientCooldowns.OnResult(requestId, itemId, newInventoryQuantity)` and `ClientResourceMirror.ApplyItemRestore(effectType, newResourceValue)`, where `effectType` is the item's `ConsumableData.EffectType` from `IItemDatabase`: HP restore → `CurrentHP`, MP restore → `CurrentMP`. The resource value is applied even when the request id is unknown (it is server-authoritative, GDD consumable-use EC on reassignment); an item with no consumable data changes no resource and logs one warning.
+- [ ] **Rejected**: `UseItemRejected` (0xE190) raises `event Action<uint, UseItemRejectedReason> LocalUseItemRejected` (the shape of `SkillBarPresenter.OnUseItemRejected`; story 012 wires it). The mirror never calls `PotionClientCooldowns.OnRejected`: `ActionBarTapPipeline.OnUseItemRejected` does, exactly once, and supplies the item for the feedback.
+- [ ] **Order**: a `UseItemResult` and the matching `InventorySlotUpdate` (bag total after the update = `NewInventoryQuantity`) arriving in either order leave the same `GetStock` value.
+- [ ] **Zone exit**: on `IClientZoneExitListener.OnZoneExit` the mirror clears the bag, calls `SetStock(item, 0)` for every potion in `PotionCatalog.Ordered`, and calls `PotionClientCooldowns.OnZoneEntry()` (timers and pending requests reset; every entry and reconnect follows an exit). Stock reads 0 until the next full sync.
+- [ ] **Malformed**: a body any decoder rejects is ignored, with one warning per message type (as in stories 006 and 007); state is unchanged.
+
+**Readiness decisions (2026-12-04, user):** the rejection is routed through the tap pipeline (the mirror only raises an event), and the resource value of a `UseItemResult` is applied even for an unknown request id.
 
 ---
 
@@ -39,6 +42,9 @@
 
 - Story 003 makes the zone send the slot updates (TD-118).
 - The bag model here is only what the bar needs; the Inventory UI epic may extend it.
+- `ClientResourceMirror` (story 006) gains `ApplyItemRestore(EffectType, int)`. It is the only change to that class. Last message wins against `SelfResourceUpdate` and snapshots.
+- The handlers are registered with `ClientMessageDispatcher.Register(MessageTypeId, handler)` and decoded with `InventoryFullSyncCodec.TryReadBody`, `InventorySlotUpdateCodec.TryReadBody`, `UseItemResult.TryRead` and `UseItemRejected.TryRead`. Story 012 wires the registrations and events.
+- The bag is a fixed array of `InventoryConstants.INVENTORY_SLOT_COUNT` slots. Decoding uses a preallocated entry buffer, so a message allocates nothing.
 
 ---
 
@@ -51,9 +57,12 @@
 ## QA Test Cases
 
 - **AC Bag**: full sync with HP-S ×5 in two slots (3 + 2) → `GetStock(HP-S)` 5; slot update to 0 in one → 3; removing the item from both → 0.
-- **AC Result / Rejected**: pending request → result keeps timer, stock = quantity; rejection → timer cleared (as in story 005 tests).
+- **AC Bag (non-potion)**: a slot holding a non-potion item → no `SetStock` for it.
+- **AC Result**: pending request, HP-S, result (value 180, quantity 4) → timer kept, `GetStock` 4, `CurrentHP` 180. An MP potion sets `CurrentMP`. An unknown requestId leaves the stock and still sets HP.
+- **AC Rejected**: the event is raised with (requestId, reason), and `PotionClientCooldowns` still has the request pending (the mirror did not call `OnRejected`).
 - **AC Order**: both orders → same final stock.
-- **AC Zone entry**: entry → timers reset, bag empty, stock 0 until full sync.
+- **AC Zone exit**: after exit the timers are 0, the bag is empty and every potion's `GetStock` is 0; a full sync after that restores the stock.
+- **AC Malformed**: a short body for each of the four types → one warning per type, state unchanged.
 
 ---
 
@@ -68,5 +77,5 @@
 
 ## Dependencies
 
-- Depends on: Story 001, Story 003
+- Depends on: Story 001, Story 003, Story 005 (`PotionCatalog`), Story 006 (`ClientResourceMirror`), all Complete
 - Unlocks: Story 012
