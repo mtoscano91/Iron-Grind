@@ -37,6 +37,9 @@ using EnhancementConfig = IronGrind.EnhancementSystem.EnhancementConfig;
 using EquipmentService = IronGrind.EquipmentSystem.EquipmentService;
 using IItemDatabase = IronGrind.ItemDatabase.IItemDatabase;
 using InventoryService = IronGrind.InventorySystem.InventoryService;
+using OwnerInventorySyncEntryResponder = IronGrind.InventorySystem.OwnerInventorySyncEntryResponder;
+using OwnerInventorySyncSender = IronGrind.InventorySystem.OwnerInventorySyncSender;
+using OwnerInventorySyncSessionListener = IronGrind.InventorySystem.OwnerInventorySyncSessionListener;
 
 namespace IronGrind.ServerLogic.ZoneServer
 {
@@ -807,6 +810,12 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>Resets / drops the consumable state on session grant and slot release (Consumable Use Story 006); null before S5.</summary>
         internal ConsumableSessionListener ConsumableSessionListener { get; private set; }
+
+        /// <summary>The owner inventory sync (Client State Mirror Story 003, TD-118): <c>InventorySlotUpdate</c> per bag change and <c>InventoryFullSync</c> per zone entry; null before S5. For tests.</summary>
+        internal OwnerInventorySyncSender OwnerInventorySync { get; private set; }
+
+        /// <summary>The connection listener that tells <see cref="OwnerInventorySync"/> a client closed; null before S5. For tests.</summary>
+        internal OwnerInventorySyncSessionListener OwnerInventorySyncSessionListener { get; private set; }
 
         /// <summary>The zone's party chat service (Party Chat Story 006); null before S5.</summary>
         internal PartyChatService PartyChat { get; private set; }
@@ -1976,6 +1985,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             private NpgsqlRelayPublisher _publisher;
             private CharacterMutationGate _gate;
             private ZoneConnectionCharacterDirectory _directory;
+            private OwnerInventorySyncSessionListener _inventorySyncListener;
             private RecordingConnectionActivitySink _activitySink;
             private ConnectionStateMachine _sessionMachine;
             private readonly DeferredTransportDisconnector _disconnector = new DeferredTransportDisconnector();
@@ -2332,6 +2342,25 @@ namespace IronGrind.ServerLogic.ZoneServer
                 return listener;
             }
 
+            // Client State Mirror Story 003 (TD-118): the owner inventory sync. Built after BuildConsumableUse and before
+            // BuildActionBarLayout: the entry decorator wraps the cooldown snapshot responder and sits inside the action bar
+            // decorator, so entry sends SessionReady, the cooldown snapshot, InventoryFullSync, then ActionBarLayout. The
+            // disconnect seam is the connection listener (added to the fan-out below): it runs on every connection close, also
+            // when the slot is kept as a ghost.
+            // The sender is disposed with the zone. The hold has no zone caller until Enhancement is composed.
+            private OwnerInventorySyncSessionListener BuildOwnerInventorySync(ClientMessageOutbox outbox)
+            {
+                var sender = new OwnerInventorySyncSender(_owner.ZoneInventory, outbox);
+                _owner.RegisterDisposable(sender);
+                _owner.EntryResponder.Target = new OwnerInventorySyncEntryResponder(
+                    _owner.EntryResponder.Target, sender, _directory);
+
+                var listener = new OwnerInventorySyncSessionListener(sender);
+                _owner.OwnerInventorySync = sender;
+                _owner.OwnerInventorySyncSessionListener = listener;
+                return listener;
+            }
+
             // Combat UI Story 003: the SetActionBarLayout handler over the Story 002 store and resolver (before Seal), the
             // ActionBarLayout push wrapped around the entry responder (after BuildSkillSystem set it, so the push follows
             // SessionReady and the cooldown snapshot), and the slot-release listener for the rate-limit window. No tick step.
@@ -2438,6 +2467,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 PartyChatSessionListener partyChatListener = BuildPartyChat(dispatcher, wiring, outbox);
                 IZoneSlotReleaseListener shopReleaseListener = BuildNpcShop(dispatcher, wiring, outbox);
                 ConsumableSessionListener consumableListener = BuildConsumableUse(dispatcher, wiring, outbox);
+                _inventorySyncListener = BuildOwnerInventorySync(outbox);
                 IZoneSlotReleaseListener actionBarListener = BuildActionBarLayout(dispatcher, wiring, outbox);
 
                 // Client State Mirror Story 002: the owning player's HP / MP, once per tick right after the party step.
@@ -2503,7 +2533,8 @@ namespace IronGrind.ServerLogic.ZoneServer
                 Observe("RegisterTickDriven");
                 IZoneInboundTransport transport = _owner._network.CreateInboundTransport(dispatcher, dispatcher,
                     // Gateway Story 012: outbox first, then admission (drops pending loads), then the handshake intake.
-                    new ClientConnectionListenerFanOut(outbox, wiring.Admission, wiring.HandshakeIntake));
+                    // Client State Mirror Story 003: then the owner inventory sync's disconnect listener.
+                    new ClientConnectionListenerFanOut(outbox, wiring.Admission, wiring.HandshakeIntake, _inventorySyncListener));
                 Observe("CreateInboundTransport");
 
                 // The NGO shell implements the disconnect seam but only exists after the dispatcher is sealed.

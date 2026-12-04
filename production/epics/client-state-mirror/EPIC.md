@@ -3,7 +3,7 @@
 > **Layer**: Presentation (Client side, plus one server fix)
 > **GDD**: design/gdd/combat-ui.md (TR-cui-010). No GDD of its own: split out of the Combat UI epic (user decision 2026-11-30)
 > **Architecture Module**: `IronGrind.Client` (`src/Client/`), behind the read-only views and request senders declared in `IronGrind.Foundation` (ADR-012)
-> **Status**: In Progress (001 Complete 2026-12-04)
+> **Status**: In Progress (001, 002, 003 Complete 2026-12-04)
 > **Stories**: 13 (written 2026-12-04) — see Stories below
 
 ## Overview
@@ -49,7 +49,7 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 |---|-------|------|--------|-----|
 | 001 | [Client message dispatch](story-001-client-message-dispatch.md) | Logic | Complete (2026-12-04) | ADR-004, ADR-008, ADR-015 |
 | 002 | [Self-resource message (HP / MP to the owning client)](story-002-self-resource-message.md) | Integration | Complete (2026-12-04) | ADR-004, ADR-010 |
-| 003 | [Zone inventory sync (TD-118)](story-003-zone-inventory-sync.md) | Integration | Ready | ADR-010, ADR-001 |
+| 003 | [Zone inventory sync (TD-118)](story-003-zone-inventory-sync.md) | Integration | Complete (2026-12-04) | ADR-010, ADR-001 |
 | 004 | [Client request senders](story-004-client-request-senders.md) | Logic | Ready | ADR-012, ADR-004 |
 | 005 | [Client skill and item catalog](story-005-client-skill-item-catalog.md) | Logic | Ready | ADR-012 |
 | 006 | [Resource, target and auto-attack mirrors](story-006-resource-target-autoattack-mirrors.md) | Logic | Ready | ADR-012, ADR-008 |

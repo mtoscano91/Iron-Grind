@@ -530,14 +530,60 @@ namespace IronGrind.Tests.EditMode.NpcShop
             Assert.AreEqual(START_GOLD + expectedEarned, sync.NewBalance);
             Assert.AreEqual(new CharacterID(CHAR_A), sync.CharacterId);
             Assert.AreEqual(POTION_STACK - POTIONS_SOLD, rig.Comp.ZoneInventory.GetSlot(new CharacterID(CHAR_A), 0).Quantity);
+
+            // Client State Mirror Story 003 (TD-118): the owner's slot update is already there at the tick that returned the
+            // SellResult (PumpUntil stops at the first tick that shows it; a sell has no store write, so nothing is held).
+            List<byte[]> updates = Bodies(CLIENT_A, InventorySlotUpdate.MessageTypeId);
+            Assert.AreEqual(1, updates.Count, "exactly one InventorySlotUpdate for the sell");
+            Assert.AreEqual(1, SlotUpdateEntries(updates[0]).Length, "the update names one slot");
+            InventorySlotEntry entry = SlotUpdateEntries(updates[0])[0];
+            Assert.AreEqual(0, entry.SlotIndex);
+            Assert.AreEqual(new ItemID(POTION), entry.ItemId);
+            Assert.AreEqual(POTION_STACK - POTIONS_SOLD, entry.Quantity, "the update carries the remaining quantity");
+        }
+
+        private static InventorySlotEntry[] SlotUpdateEntries(byte[] body)
+        {
+            var entries = new InventorySlotEntry[InventoryConstants.INVENTORY_SLOT_COUNT];
+            Assert.IsTrue(InventorySlotUpdateCodec.TryReadBody(body, entries, out int count));
+            var result = new InventorySlotEntry[count];
+            Array.Copy(entries, result, count);
+            return result;
         }
 
         private void BuyScrollAndAssert(WiRig rig, EntityID a, uint balanceBefore, uint lastSyncVersion)
         {
             Assert.IsTrue(_catalog.TryGetEntry(new ItemID(SCROLL), out ShopCatalogEntry entry));
             Assert.AreEqual(SCROLL_PRICE, entry.BuyPrice, "the authored scroll price");
+            int updatesBefore = Bodies(CLIENT_A, InventorySlotUpdate.MessageTypeId).Count;
+            int lastSlot = InventoryConstants.INVENTORY_SLOT_COUNT - 1;
             Buy(rig, CLIENT_A, a, 2u, SCROLL, 1);
-            PumpUntil(rig, () => Has(CLIENT_A, BuyResult.MessageTypeId), "BuyResult");
+
+            // Client State Mirror Story 003 (TD-118): the units are granted, and the slot update sent, only after the BeginPurchase
+            // write completes. Every tick before the BuyResult tick must show no update for the buy and an unchanged free slot.
+            int pendingTicks = 0;
+            for (int tick = 0; tick < PUMP_BUDGET && !Has(CLIENT_A, BuyResult.MessageTypeId); tick++)
+            {
+                Assert.AreEqual(updatesBefore, Bodies(CLIENT_A, InventorySlotUpdate.MessageTypeId).Count,
+                    "no InventorySlotUpdate while the BeginPurchase write is pending (tick " + tick + ")");
+                Assert.AreEqual(ItemID.None, rig.Comp.ZoneInventory.GetSlot(new CharacterID(CHAR_A), lastSlot).ItemId,
+                    "the free slot is untouched while the BeginPurchase write is pending (tick " + tick + ")");
+                pendingTicks++;
+                rig.Net.FireTick();
+                Thread.Sleep(WAIT_STEP_MS);
+                Collect(rig);
+            }
+
+            Assert.IsTrue(Has(CLIENT_A, BuyResult.MessageTypeId), "BuyResult within the pump budget");
+            Assert.Greater(pendingTicks, 0, "at least one tick ran with the BeginPurchase write pending");
+            Assert.AreEqual(updatesBefore + 1, Bodies(CLIENT_A, InventorySlotUpdate.MessageTypeId).Count,
+                "exactly one InventorySlotUpdate once the purchase completed, at the BuyResult tick");
+            List<byte[]> allUpdates = Bodies(CLIENT_A, InventorySlotUpdate.MessageTypeId);
+            InventorySlotEntry[] granted = SlotUpdateEntries(allUpdates[allUpdates.Count - 1]);
+            Assert.AreEqual(1, granted.Length);
+            Assert.AreEqual(lastSlot, granted[0].SlotIndex);
+            Assert.AreEqual(new ItemID(SCROLL), granted[0].ItemId);
+            Assert.AreEqual(1, granted[0].Quantity, "the granted quantity");
 
             // The reply goes out only after the purchase write completed: at the tick it arrives the store already holds it.
             Assert.AreEqual(0, Outstanding(CHAR_A), "no outstanding purchase record when BuyResult arrives");

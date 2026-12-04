@@ -34,7 +34,7 @@ namespace IronGrind.InventorySystem
     /// slot index; "no slot index twice in one message" rests on <c>InventoryService</c> recording each slot once per
     /// event.</para>
     /// </remarks>
-    public sealed class OwnerInventorySyncSender : IOwnerInventorySyncHold, IDisposable
+    public sealed class OwnerInventorySyncSender : IOwnerInventorySyncHold, IOwnerInventorySyncSession, IDisposable
     {
         /// <summary>
         /// Most updates one hold keeps. An enhancement attempt raises at most a few events; the wire protocol states no

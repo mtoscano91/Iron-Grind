@@ -495,12 +495,14 @@ namespace IronGrind.Tests.EditMode.Networking
             Assert.AreSame(rig.Net.Intake, rig.Net.Dispatcher);
             Assert.IsInstanceOf<InboundRequestDispatcher>(rig.Net.Dispatcher);
             // Gateway Story 012: outbox first, then admission (drops pending loads), then the handshake intake.
+            // Client State Mirror Story 003: then the owner inventory sync disconnect listener.
             Assert.IsInstanceOf<ClientConnectionListenerFanOut>(rig.Net.ClientListener);
             IReadOnlyList<IClientConnectionListener> listeners = ((ClientConnectionListenerFanOut)rig.Net.ClientListener).Listeners;
-            Assert.AreEqual(3, listeners.Count);
+            Assert.AreEqual(4, listeners.Count);
             Assert.IsInstanceOf<ClientMessageOutbox>(listeners[0]);
             Assert.AreSame(rig.Comp.ZoneInstancing.Admission, listeners[1]);
             Assert.AreSame(rig.Comp.ZoneInstancing.HandshakeIntake, listeners[2]);
+            Assert.AreSame(rig.Comp.OwnerInventorySyncSessionListener, listeners[3]);
             CollectionAssert.Contains(rig.Log, "S8:ShellStart");
             CollectionAssert.DoesNotContain(rig.Log, "S8:OutboundStart");
         }

@@ -86,8 +86,8 @@ namespace IronGrind.Tests.EditMode.ConsumableUse
             (Noise.JoinedSkipped, LogType.Warning, new Regex(@"^\[ZoneEntryCompletion\] PlayerJoinedZoneSkipped: no state data for EntityID\(\d+\)")),
         };
 
-        // The consumable use server-to-client types (a bystander receives none of them) and the bag update. TD-118: the zone
-        // composes no OwnerInventorySyncSender yet, so the InventorySlotUpdate entry cannot fail until that debt is fixed.
+        // The consumable use server-to-client types and the bag update; a bystander receives none of them. The owner gets its
+        // InventorySlotUpdate (Client State Mirror Story 003 closed TD-118); the list is only used per bystander.
         private static readonly ushort[] UseTypes =
         {
             UseItemResult.MessageTypeId, UseItemRejected.MessageTypeId, InventorySlotUpdate.MessageTypeId,
@@ -541,8 +541,8 @@ namespace IronGrind.Tests.EditMode.ConsumableUse
             return false;
         }
 
-        // The last absolute state of `slot` announced to `client` by InventorySlotUpdate messages. TD-118: unused until the zone
-        // composes OwnerInventorySyncSender; then assert the AC-1 slot update with it (Story 007 AC-1, deferred clause).
+        // The last absolute state of `slot` announced to `client` by InventorySlotUpdate messages (Story 007 AC-1 slot-update
+        // clause, asserted since Client State Mirror Story 003 composed OwnerInventorySyncSender, TD-118).
         private InventorySlotEntry LastSlotUpdate(uint client, byte slot)
         {
             InventorySlotEntry found = default;
@@ -663,7 +663,7 @@ namespace IronGrind.Tests.EditMode.ConsumableUse
                 Assert.IsTrue(_log.Exists(m => m.Client == CLIENT_B), "positive control: B's messages are collected");
                 _log.Clear();
 
-                // Act + Assert: AC-1 use. No InventorySlotUpdate is asserted: OwnerInventorySyncSender is not composed into the zone server (reported).
+                // Act + Assert: AC-1 use, including the owner's InventorySlotUpdate (TD-118 closed by Client State Mirror Story 003).
                 Use(rig, CLIENT_A, a, REQ_HP_FIRST, HP_POTION);
                 PumpUntil(rig, () => HasResult(CLIENT_A, REQ_HP_FIRST), "UseItemResult");
                 UseItemResult first = ResultFor(CLIENT_A, REQ_HP_FIRST);
@@ -672,6 +672,10 @@ namespace IronGrind.Tests.EditMode.ConsumableUse
                 Assert.AreEqual(POTIONS_AFTER_ONE_USE, first.NewInventoryQuantity, "total quantity after the use");
                 Assert.AreEqual(POTIONS_AFTER_ONE_USE, BagCount(rig, CHAR_A, HP_POTION), "server bag matches the result");
                 Assert.AreEqual((float)HP_AFTER_USE, rig.Comp.ZoneCharacterStats.GetCurrentHP(a), "server HP matches the result");
+                Assert.AreEqual(1, Bodies(CLIENT_A, InventorySlotUpdate.MessageTypeId).Count, "exactly one slot update for the use");
+                InventorySlotEntry slotUpdate = LastSlotUpdate(CLIENT_A, HP_SLOT);
+                Assert.AreEqual(new ItemID(HP_POTION), slotUpdate.ItemId, "the update names the potion");
+                Assert.AreEqual(POTIONS_AFTER_ONE_USE, slotUpdate.Quantity, "the update carries the new quantity");
 
                 // Act + Assert: AC-2 cooldown, then an MP use in the same window
                 byte[] firstBody = Bodies(CLIENT_A, UseItemResult.MessageTypeId)[0];

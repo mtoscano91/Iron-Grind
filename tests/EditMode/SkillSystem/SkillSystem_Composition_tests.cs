@@ -113,6 +113,9 @@ namespace IronGrind.Tests.EditMode.SkillSystemTests
             rig.Comp.GuardChain.RegisterEntityOwnership(client, id);
             rig.Comp.GuardChain.MarkSessionReady(client);
             rig.Comp.ZoneInstancing.Directory.Add(client, new CharacterID(client));
+            // Client State Mirror Story 003: zone entry now sends InventoryFullSync, which reads the bag; production loads the
+            // record (which registers the bag) before entry, so a player added without a record gets an empty bag here.
+            rig.Comp.ZoneInventory.RegisterCharacter(new CharacterID(client));
             return id;
         }
 
@@ -451,7 +454,10 @@ namespace IronGrind.Tests.EditMode.SkillSystemTests
             Assert.IsInstanceOf<ForwardingZoneEntryResponder>(rig.Comp.EntryResponder);
             // Combat UI Story 003 wraps the cooldown snapshot responder with the action bar layout push.
             Assert.IsInstanceOf<IronGrind.ServerLogic.ActionBar.ActionBarLayoutEntryResponder>(rig.Comp.EntryResponder.Target);
-            Assert.IsInstanceOf<SkillCooldownSnapshotResponder>(DirectField<IZoneEntryResponder>(rig.Comp.EntryResponder.Target));
+            // Client State Mirror Story 003 puts the owner inventory sync between the two.
+            IZoneEntryResponder inventorySync = DirectField<IZoneEntryResponder>(rig.Comp.EntryResponder.Target);
+            Assert.IsInstanceOf<IronGrind.InventorySystem.OwnerInventorySyncEntryResponder>(inventorySync);
+            Assert.IsInstanceOf<SkillCooldownSnapshotResponder>(DirectField<IZoneEntryResponder>(inventorySync));
 
             var damageStep = FindInstance<SkillDamageExecutionStep>(rig.Comp.SkillExecutor);
             Assert.IsNotNull(damageStep, "damage step inside the executor");
