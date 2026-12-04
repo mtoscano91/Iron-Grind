@@ -153,6 +153,50 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
         }
 
         [Test]
+        public void test_self_resource_update_body_reader_round_trips_the_body()
+        {
+            var update = new SelfResourceUpdate(11, 22, 33, 44);
+            var body = new byte[SelfResourceUpdate.BodySize];
+            BatchSubMessageCodec.WriteSelfResourceUpdateBody(body, in update);
+
+            bool ok = BatchSubMessageCodec.TryReadSelfResourceUpdateBody(body, out SelfResourceUpdate decoded);
+
+            Assert.That(ok, Is.True);
+            Assert.That(decoded, Is.EqualTo(update));
+        }
+
+        [Test]
+        public void test_self_resource_update_body_reader_short_body_returns_false()
+        {
+            bool ok = BatchSubMessageCodec.TryReadSelfResourceUpdateBody(new byte[SelfResourceUpdate.BodySize - 1], out SelfResourceUpdate decoded);
+
+            Assert.That(ok, Is.False);
+            Assert.That(decoded, Is.EqualTo(default(SelfResourceUpdate)));
+        }
+
+        [Test]
+        public void test_cycle_timer_broadcast_body_reader_round_trips_the_body()
+        {
+            var message = new CycleTimerBroadcast(new EntityID(0x0102u), 0x1234);
+            var framed = new byte[CycleTimerBroadcast.BatchSize];
+            BatchSubMessageCodec.WriteCycleTimerBroadcast(framed, in message);
+
+            bool ok = BatchSubMessageCodec.TryReadCycleTimerBroadcastBody(framed.AsSpan(BatchSubMessageFraming.SubMessageHeaderSize), out CycleTimerBroadcast decoded);
+
+            Assert.That(ok, Is.True);
+            Assert.That(decoded, Is.EqualTo(message));
+        }
+
+        [Test]
+        public void test_cycle_timer_broadcast_body_reader_short_body_returns_false()
+        {
+            bool ok = BatchSubMessageCodec.TryReadCycleTimerBroadcastBody(new byte[CycleTimerBroadcast.BodySize - 1], out CycleTimerBroadcast decoded);
+
+            Assert.That(ok, Is.False);
+            Assert.That(decoded, Is.EqualTo(default(CycleTimerBroadcast)));
+        }
+
+        [Test]
         public void test_self_resource_update_sizes_are_16_body_and_20_batch()
         {
             Assert.That(SelfResourceUpdate.BodySize, Is.EqualTo(16));

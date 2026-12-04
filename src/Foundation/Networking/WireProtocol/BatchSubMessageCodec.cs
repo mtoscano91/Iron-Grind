@@ -235,21 +235,39 @@ namespace IronGrind.Networking
         /// </example>
         public static bool TryReadCycleTimerBroadcast(ReadOnlySpan<byte> source, out CycleTimerBroadcast cycleTimerBroadcast, out int bytesRead)
         {
-            if (source.Length < CycleTimerBroadcast.BatchSize || !BatchSubMessageFraming.TryReadHeader(source, out _, out _))
+            if (source.Length < CycleTimerBroadcast.BatchSize || !BatchSubMessageFraming.TryReadHeader(source, out _, out _)
+                || !TryReadCycleTimerBroadcastBody(source.Slice(BatchSubMessageFraming.SubMessageHeaderSize), out cycleTimerBroadcast))
             {
                 cycleTimerBroadcast = default;
                 bytesRead = 0;
                 return false;
             }
 
-            int offset = BatchSubMessageFraming.SubMessageHeaderSize;
-            EntityID entityId = WireIdCodec.DeserializeEntityId(source.Slice(offset, 4));
-            offset += 4;
-            ushort cycleTimer = BinaryPrimitives.ReadUInt16LittleEndian(source.Slice(offset, 2));
-            offset += 2;
+            bytesRead = BatchSubMessageFraming.SubMessageHeaderSize + CycleTimerBroadcast.BodySize;
+            return true;
+        }
 
-            cycleTimerBroadcast = new CycleTimerBroadcast(entityId, cycleTimer);
-            bytesRead = offset;
+        /// <summary>
+        /// Attempts to decode a <see cref="CycleTimerBroadcast"/> from its <see cref="CycleTimerBroadcast.BodySize"/>-byte
+        /// body (entity id, cycle timer), without the 4-byte sub-message header. Returns <see langword="false"/> if
+        /// <paramref name="body"/> is shorter than <see cref="CycleTimerBroadcast.BodySize"/>; extra trailing bytes are ignored.
+        /// </summary>
+        /// <example>
+        /// <code>
+        /// bool ok = BatchSubMessageCodec.TryReadCycleTimerBroadcastBody(body, out CycleTimerBroadcast decoded);
+        /// </code>
+        /// </example>
+        public static bool TryReadCycleTimerBroadcastBody(ReadOnlySpan<byte> body, out CycleTimerBroadcast message)
+        {
+            if (body.Length < CycleTimerBroadcast.BodySize)
+            {
+                message = default;
+                return false;
+            }
+
+            EntityID entityId = WireIdCodec.DeserializeEntityId(body.Slice(0, 4));
+            ushort cycleTimer = BinaryPrimitives.ReadUInt16LittleEndian(body.Slice(4, 2));
+            message = new CycleTimerBroadcast(entityId, cycleTimer);
             return true;
         }
 
@@ -612,21 +630,42 @@ namespace IronGrind.Networking
         /// </example>
         public static bool TryReadSelfResourceUpdate(ReadOnlySpan<byte> source, out SelfResourceUpdate selfResourceUpdate, out int bytesRead)
         {
-            if (source.Length < SelfResourceUpdate.BatchSize || !BatchSubMessageFraming.TryReadHeader(source, out _, out _))
+            if (source.Length < SelfResourceUpdate.BatchSize || !BatchSubMessageFraming.TryReadHeader(source, out _, out _)
+                || !TryReadSelfResourceUpdateBody(source.Slice(BatchSubMessageFraming.SubMessageHeaderSize), out selfResourceUpdate))
             {
                 selfResourceUpdate = default;
                 bytesRead = 0;
                 return false;
             }
 
-            int offset = BatchSubMessageFraming.SubMessageHeaderSize;
-            int currentHP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset, 4));
-            int maxHP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset + 4, 4));
-            int currentMP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset + 8, 4));
-            int maxMP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset + 12, 4));
-
-            selfResourceUpdate = new SelfResourceUpdate(currentHP, maxHP, currentMP, maxMP);
             bytesRead = SelfResourceUpdate.BatchSize;
+            return true;
+        }
+
+        /// <summary>
+        /// Attempts to decode a <see cref="SelfResourceUpdate"/> from its <see cref="SelfResourceUpdate.BodySize"/>-byte body,
+        /// without the 4-byte sub-message header (the form a message dispatcher hands to a handler). Returns
+        /// <see langword="false"/> if <paramref name="body"/> is shorter than <see cref="SelfResourceUpdate.BodySize"/>;
+        /// extra trailing bytes are ignored.
+        /// </summary>
+        /// <example>
+        /// <code>
+        /// bool ok = BatchSubMessageCodec.TryReadSelfResourceUpdateBody(body, out SelfResourceUpdate decoded);
+        /// </code>
+        /// </example>
+        public static bool TryReadSelfResourceUpdateBody(ReadOnlySpan<byte> body, out SelfResourceUpdate message)
+        {
+            if (body.Length < SelfResourceUpdate.BodySize)
+            {
+                message = default;
+                return false;
+            }
+
+            message = new SelfResourceUpdate(
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(0, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(4, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(8, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(12, 4)));
             return true;
         }
     }
