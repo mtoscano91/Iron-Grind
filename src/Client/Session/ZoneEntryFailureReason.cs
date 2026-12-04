@@ -19,6 +19,9 @@ namespace IronGrind.Client.Session
         SnapshotTimeout,
 
         /// <summary>The transport did not connect within <c>ConnectTimeoutSeconds</c> (initial connection or reconnect).</summary>
-        ConnectTimeout
+        ConnectTimeout,
+
+        /// <summary>The snapshot completed but no valid <c>LocalPlayerIdentity</c> arrived first (a protocol error: the server sends it before the snapshot).</summary>
+        MissingLocalIdentity
     }
 }

@@ -109,6 +109,8 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.Networking.EntityHealthUpdate",          // consumer (planned): client message handlers (wire schema)
             "IronGrind.Networking.PartyMemberHealthUpdate",     // consumer (planned): client message handlers (wire schema)
             "IronGrind.Networking.SelfResourceUpdate",          // consumer (planned): client resource mirror (Client State Mirror Story 006; wire schema)
+            "IronGrind.Networking.LocalPlayerIdentity",          // consumer (planned): client session, request senders (wire schema; Client State Mirror Story 014)
+            "IronGrind.Networking.LocalPlayerIdentityCodec",     // consumer (planned): client session (codec; Client State Mirror Story 014)
             "IronGrind.Networking.HitCheckResult",              // consumer (planned): client message handlers (wire schema)
             "IronGrind.Networking.AutoFaceEvent",               // consumer (planned): client message handlers (wire schema; Auto-Attack Combat Story 009)
             "IronGrind.Networking.SkillUnlockNotification",             // consumer (planned): client message handlers, HUD skill bar (wire schema; Skill System Story 003)

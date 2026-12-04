@@ -27,9 +27,9 @@
 
 ## Acceptance Criteria
 
-- [ ] **Local entity**: `ILocalTargetView.LocalPlayerEntityId` comes from zone entry (snapshot / `ZoneEntryAck`; settle at readiness which carries it).
+- [ ] **Local entity**: `ILocalTargetView.LocalPlayerEntityId` is `ClientZoneSession.LocalEntityId` (story 014, `LocalPlayerIdentity` 0xE1A2 sent before the snapshot); the local `EntityState` is the snapshot entry whose `EntityId` equals it. 0 before entry.
 - [ ] **Resources**: `ILocalResourceView` HP / MaxHP / MP / MaxMP are set from the snapshot's local `EntityState` (HP), then from `SelfResourceUpdate` (story 002), `EntityHealthUpdate` for the local entity id (HP only), and `UseItemResult.NewResourceValue` for the potion's resource. Before the first value all read 0.
-- [ ] **Target**: `HostileTargetId` / `FriendlyTargetId` hold the last target the client set (story 004); a target that dies (`EntityDied`) or leaves (`PlayerLeftZone`) is cleared to 0. Zone entry clears both.
+- [ ] **Target**: `HostileTargetId` / `FriendlyTargetId` hold the last target the client set (story 004 `ClientTargetSelection.LastSentTargetId`; the mirror puts it in the hostile or friendly slot by the entity type from the snapshot); a target that dies (`EntityDied`) or leaves (`PlayerLeftZone`) is cleared to 0. Zone entry clears both.
 - [ ] **Auto-attack**: `IsInCombat` from the snapshot's local `EntityState.IsInCombat`, then from the messages that change it (settle at readiness: `CycleTimerBroadcast` / `AutoFaceEvent` / other); `BeatSerial` increments once per local cycle beat; `IsProhibited` stays false (no buff messages yet — OQ-HUD-8; the server still refuses through `SkillCastResult`).
 - [ ] **Zone entry reset**: all values return to their initial state on zone entry / reconnect, before the new snapshot is applied.
 
@@ -69,5 +69,5 @@
 
 ## Dependencies
 
-- Depends on: Story 001, Story 002
+- Depends on: Story 001, Story 002, Story 004 (`ClientTargetSelection`), Story 014 (local entity id)
 - Unlocks: Story 012

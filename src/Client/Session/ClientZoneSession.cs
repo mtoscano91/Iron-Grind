@@ -120,6 +120,14 @@ namespace IronGrind.Client.Session
         /// <summary>The current state.</summary>
         public ClientZoneSessionState State { get; private set; }
 
+        /// <summary>
+        /// The client's own player entity id from <c>LocalPlayerIdentity</c> (Client State Mirror Story 014): 0 until the identity
+        /// message of the current entry arrives, never 0 while <see cref="ClientZoneSessionState.Entered"/>, cleared to 0 when the
+        /// session leaves <c>Entered</c> or a new connection starts (after the zone exit notification, so <see cref="IClientZoneExitListener"/>
+        /// implementations can still read it in <c>OnZoneExit</c>).
+        /// </summary>
+        public uint LocalEntityId { get; private set; }
+
         /// <summary>The <c>JoinRejectedReason</c> of the last <c>ZoneFullResponse</c> (meaningful after <see cref="ZoneEntryFailureReason.ZoneFull"/>).</summary>
         public JoinRejectedReason ZoneFullReason { get; private set; }
 
@@ -264,6 +272,9 @@ namespace IronGrind.Client.Session
                 case ZoneStateSnapshotFragment.MessageTypeId:
                     OnFragment(body);
                     break;
+                case LocalPlayerIdentity.MessageTypeId:
+                    OnLocalIdentity(body);
+                    break;
                 case ZoneFullResponse.MessageTypeId:
                     OnZoneFull(body);
                     break;
@@ -328,6 +339,28 @@ namespace IronGrind.Client.Session
             }
         }
 
+        private void OnLocalIdentity(ReadOnlySpan<byte> body)
+        {
+            if (State != ClientZoneSessionState.AwaitingEntry)
+            {
+                return;
+            }
+
+            if (!LocalPlayerIdentityCodec.TryReadBody(body, out LocalPlayerIdentity identity))
+            {
+                Log("malformed local identity ignored");
+                return;
+            }
+
+            uint id = identity.EntityId.RawValue;
+            if (LocalEntityId != 0u && LocalEntityId != id)
+            {
+                Log("local identity changed within one entry");
+            }
+
+            LocalEntityId = id;
+        }
+
         private void OnZoneFull(ReadOnlySpan<byte> body)
         {
             if (State != ClientZoneSessionState.AwaitingEntry || !ZoneFullResponseCodec.TryReadBody(body, out ZoneFullResponse response))
@@ -342,6 +375,15 @@ namespace IronGrind.Client.Session
 
         private void CompleteEntry()
         {
+            if (LocalEntityId == 0u)
+            {
+                Log("snapshot complete without local identity");
+                StopTransport();
+                _collector.Reset();
+                FailEntry(ZoneEntryFailureReason.MissingLocalIdentity);
+                return;
+            }
+
             uint version = _collector.CompletedVersion;
             Log("snapshot v=" + version);
             SnapshotAssembledHandler assembled = SnapshotAssembled;
@@ -390,6 +432,8 @@ namespace IronGrind.Client.Session
                 return; // a zone exit listener ended the session
             }
 
+            LocalEntityId = 0u; // after NotifyZoneExit, so zone exit listeners can still read it
+
             _loginIsReconnect = true;
             _login.Login(_username, "", _token, _onLoginDone);
         }
@@ -428,6 +472,7 @@ namespace IronGrind.Client.Session
 
         private void StartConnection()
         {
+            LocalEntityId = 0u;
             State = ClientZoneSessionState.Connecting;
             _collector.Reset();
             _tracker = new HeartbeatActivityTracker();
@@ -460,6 +505,7 @@ namespace IronGrind.Client.Session
             bool wasEntered = State == ClientZoneSessionState.Entered;
             State = ClientZoneSessionState.Ended;
             NotifyZoneExit(wasEntered);
+            LocalEntityId = 0u; // after NotifyZoneExit, so zone exit listeners can still read it
             StopTransport();
             _collector.Reset();
             Array.Clear(_token, 0, _token.Length);

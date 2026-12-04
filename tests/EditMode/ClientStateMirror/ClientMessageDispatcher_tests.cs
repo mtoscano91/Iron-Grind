@@ -650,7 +650,22 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
             Assert.AreEqual(ClientZoneSessionState.Entered, _session.State);
         }
 
-        private void Feed(byte[] message) => _transport.Listener.OnMessageReceived(message);
+        // Story 014: the server sends LocalPlayerIdentity before the snapshot; a fragment fed during AwaitingEntry gets it first.
+        // This helper therefore never exercises a missing identity: that path (MissingLocalIdentity), the identity during
+        // Connecting and the reconnect id are covered in ClientStateMirror/LocalPlayerIdentity_tests.cs, whose Feed does not inject.
+        private void Feed(byte[] message)
+        {
+            if (message.Length >= 2 && BinaryPrimitives.ReadUInt16LittleEndian(message) == ZoneStateSnapshotFragment.MessageTypeId
+                && _session.State == ClientZoneSessionState.AwaitingEntry && _session.LocalEntityId == 0u)
+            {
+                var identity = new byte[LocalPlayerIdentity.WireSize];
+                MessageEnvelopeCodec.Write(identity, new ServerMessageEnvelope(LocalPlayerIdentity.MessageTypeId, 1u, 0u));
+                LocalPlayerIdentityCodec.WriteBody(identity.AsSpan(ENVELOPE), new LocalPlayerIdentity(new EntityID(42u)));
+                _transport.Listener.OnMessageReceived(identity);
+            }
+
+            _transport.Listener.OnMessageReceived(message);
+        }
 
         private static byte[] SnapshotFragment()
         {

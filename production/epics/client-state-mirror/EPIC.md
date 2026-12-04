@@ -60,8 +60,9 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 | 011 | [Client chat state and local cooldown line (OQ-PCP-1)](story-011-chat-state.md) | Logic | Ready | ADR-012 |
 | 012 | [Client composition and bootstrap scene](story-012-client-composition-bootstrap.md) | Integration | Ready | ADR-012, ADR-016 |
 | 013 | [Combat UI end-to-end checks (TD-127)](story-013-td127-end-to-end-run.md) | UI | Ready | ADR-008 |
+| 014 | [Local player identity message (client's own entity id)](story-014-local-player-identity.md) | Integration | Complete (2026-12-04) | ADR-004, ADR-012 |
 
-*Created 2026-12-04 (`/create-stories`, lean — QL-STORY-READY skipped). User decision 2026-12-04: the client gets its own MP through a new self-resource message (story 002); stats and leveling views stay out of this epic. Open at readiness: story 002 id / delivery class; story 005 move `SkillDatabase` types to Foundation vs. a Foundation read interface.*
+*Story 014 added 2026-12-04 (story 004 readiness, user decision): no message told the client its own entity id, which every request envelope needs; 014 must land before 004 and 006.* *Created 2026-12-04 (`/create-stories`, lean — QL-STORY-READY skipped). User decision 2026-12-04: the client gets its own MP through a new self-resource message (story 002); stats and leveling views stay out of this epic. Open at readiness: story 002 id / delivery class; story 005 move `SkillDatabase` types to Foundation vs. a Foundation read interface.*
 
 ## Definition of Done
 

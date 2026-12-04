@@ -16,7 +16,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
     /// <remarks>
     /// <para>
     /// <see cref="OnPlayerAdmitted"/> runs on the tick thread from <see cref="ZoneEntryAdmission"/>. It first maps the
-    /// connection to its character in the directory, then: (6) sends the zone snapshot to the joiner, (7) sends
+    /// connection to its character in the directory, then: (5b) sends <c>LocalPlayerIdentity</c> (Client State Mirror Story 014, cap-exempt, before the snapshot on the same ordered channel), (6) sends the zone snapshot to the joiner, (7) sends
     /// <c>SessionReady</c> and <c>SkillCooldownSnapshot</c> to the joiner through <see cref="IZoneEntryResponder"/>,
     /// (8) calls <see cref="IPartyZonePresence.NotifyZoneEntry"/> when the character is in a formal party, (9) sends
     /// <c>PlayerJoinedZone</c> to every other player's connection, never the joiner, and (10) queues the entity for
@@ -48,6 +48,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         private readonly IClientMessageOutbox _outbox;
         private readonly ZoneTickRoster _roster;
         private readonly byte[] _joinedBody = new byte[PlayerJoinedZone.MaxBodySize];
+        private readonly byte[] _identityBody = new byte[LocalPlayerIdentity.BodySize];
         private IZonePlayerEntryListener _entryListener;
         private IZoneSessionAuthority _sessionAuthority;
 
@@ -134,6 +135,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
 
                 _entryListener?.OnPlayerEntering(slot, entityId);
 
+                SendLocalPlayerIdentity(clientId, entityId);
                 _snapshot.SendSnapshot(clientId);
 
                 _responder.SendSessionReady(clientId);
@@ -158,7 +160,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         /// <inheritdoc/>
         /// <remarks>
         /// Token-path reconnect (CR-ZI-8 steps 6-7 only): the directory maps the new connection to the character (the old
-        /// connection's mapping is removed first), then the snapshot, <c>SessionReady</c> and the cooldown snapshot go to the new
+        /// connection's mapping is removed first), then <c>LocalPlayerIdentity</c>, the snapshot, <c>SessionReady</c> and the cooldown snapshot go to the new
         /// client. The entity never left the roster, so there is no entry listener call, no party notice, no <c>PlayerJoinedZone</c> and no
         /// roster add. Never throws: an exception is logged, the directory is restored and false is returned (the caller reverts the ghost).
         /// </remarks>
@@ -186,6 +188,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
                 _directory.Add(clientId, character);
                 remapped = true;
 
+                SendLocalPlayerIdentity(clientId, entityId);
                 _snapshot.SendSnapshot(clientId);
 
                 _responder.SendSessionReady(clientId);
@@ -208,6 +211,13 @@ namespace IronGrind.ServerLogic.ZoneInstancing
 
                 return false;
             }
+        }
+
+        // Between steps 5 and 6: the minted entity id to the joining client, cap-exempt so it precedes every snapshot fragment.
+        private void SendLocalPlayerIdentity(uint clientId, EntityID entityId)
+        {
+            int size = LocalPlayerIdentityCodec.WriteBody(_identityBody, new LocalPlayerIdentity(entityId));
+            _outbox.Enqueue(clientId, LocalPlayerIdentity.MessageTypeId, new ReadOnlySpan<byte>(_identityBody, 0, size), isCapExempt: true);
         }
 
         // Step 9: one body, enqueued for every other player's connection.

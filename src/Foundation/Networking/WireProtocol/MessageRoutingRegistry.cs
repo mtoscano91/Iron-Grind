@@ -421,6 +421,8 @@ namespace IronGrind.Networking
             AddPriority(ZoneStateSnapshotFragment.MessageTypeId, nameof(ZoneStateSnapshotFragment), DesignPillar.Infrastructure,
                 MessageDirection.ServerToOwningClient, "Bulk snapshot fragment (bulk range 0xF000-0xFFFF); the snapshot must arrive complete and ordered. Cap-exempt via isCapExempt at enqueue; " +
                 "transport fragmentation of the reliable send is the sender's concern. Provisional id (TD-011).");
+            AddPriority(LocalPlayerIdentity.MessageTypeId, nameof(LocalPlayerIdentity), DesignPillar.Infrastructure,
+                MessageDirection.ServerToOwningClient, "Client identity for request envelopes and self asserts (CR-ZI-8 between steps 5 and 6); must precede the snapshot on the same ordered channel; enqueued cap-exempt with the snapshot (CR-NET-7.7 connection-phase transfer).");
 
             return map;
         }

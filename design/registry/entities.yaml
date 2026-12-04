@@ -1967,6 +1967,19 @@ constants:
     added: "2026-12-04"
     revised: ""
 
+  - name: LocalPlayerIdentity
+    status: active
+    source: design/gdd/networking-wire-protocol.md
+    referenced_by:
+      - design/gdd/networking-wire-protocol.md
+      - design/gdd/networking-channel-contract.md
+      - design/gdd/zone-instancing.md
+    type: "message schema"
+    definition: "LocalPlayerIdentity { EntityID entityId } — 4-byte body, 14 bytes standalone, MessageTypeID 0xE1A2, R-OD priority path, S→C owning client"
+    note: "Sent once per zone entry and token-path reconnect, immediately before the first ZoneStateSnapshotFragment (CR-ZI-8 between steps 5 and 6), enqueued cap-exempt so the priority-path cap cannot reorder it behind the fragments. The client's localPlayerEntityId: SenderEntityID of every C→S request and the value of the self asserts. entityId 0 or a body length ≠ 4 is dropped; the client fails the entry if the snapshot completes without it. Client State Mirror Story 014, user decision 2026-12-04."
+    added: "2026-12-04"
+    revised: ""
+
   - name: CHAT_CORRIDOR_MIN_WIDTH_DP
     status: active
     source: design/gdd/combat-ui.md

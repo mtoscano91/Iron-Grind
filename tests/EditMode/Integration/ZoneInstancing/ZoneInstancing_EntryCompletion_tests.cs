@@ -77,18 +77,41 @@ namespace IronGrind.Tests.EditMode.Integration.ZoneInstancing
             }
         }
 
+        /// <summary>One LocalPlayerIdentity enqueue: LogCountAtEnqueue is the shared log size at that moment (0 means before any fragment).</summary>
+        private readonly struct IdentityRecord
+        {
+            public readonly uint ClientId;
+            public readonly EntityID EntityId;
+            public readonly bool CapExempt;
+            public readonly int LogCountAtEnqueue;
+
+            public IdentityRecord(uint clientId, EntityID entityId, bool capExempt, int logCountAtEnqueue)
+            {
+                ClientId = clientId;
+                EntityId = entityId;
+                CapExempt = capExempt;
+                LogCountAtEnqueue = logCountAtEnqueue;
+            }
+        }
+
         /// <summary>Appends one entry per message to the shared log and keeps decoded PlayerJoinedZone messages.</summary>
         private sealed class FakeOutbox : IClientMessageOutbox
         {
             private readonly List<string> _log;
             public readonly List<KeyValuePair<uint, PlayerJoinedZone>> Joined = new List<KeyValuePair<uint, PlayerJoinedZone>>();
             public bool ThrowOnJoined;
+            public readonly List<IdentityRecord> Identities = new List<IdentityRecord>();
 
             public FakeOutbox(List<string> log) => _log = log;
 
             public void Enqueue(uint clientId, ushort messageTypeId, ReadOnlySpan<byte> body, bool isCapExempt)
             {
-                if (messageTypeId == ZoneStateSnapshotFragment.MessageTypeId)
+                if (messageTypeId == LocalPlayerIdentity.MessageTypeId)
+                {
+                    Assert.IsTrue(LocalPlayerIdentityCodec.TryReadBody(body, out LocalPlayerIdentity identity));
+                    Identities.Add(new IdentityRecord(clientId, identity.EntityId, isCapExempt, _log.Count));
+                }
+                else if (messageTypeId == ZoneStateSnapshotFragment.MessageTypeId)
                 {
                     _log.Add("frag:" + clientId);
                 }
@@ -756,6 +779,46 @@ namespace IronGrind.Tests.EditMode.Integration.ZoneInstancing
             Assert.Throws<InvalidOperationException>(() => _completion.SetSessionAuthority(authority));
             Assert.Throws<ArgumentNullException>(() => new GuardChainSessionAuthority(null, _pool));
             Assert.Throws<ArgumentNullException>(() => new GuardChainSessionAuthority(new CrossCuttingRpcGuardChain(), null));
+        }
+
+        // ----- LocalPlayerIdentity (Client State Mirror Story 014) --------------------------------
+
+        [Test]
+        public void test_local_identity_admission_sends_the_joiners_entity_id_cap_exempt_before_the_first_fragment()
+        {
+            AddExisting(EXISTING_CLIENT);
+
+            EntityID joiner = Admit(JOINER_CLIENT);
+
+            Assert.AreEqual(1, _outbox.Identities.Count, "exactly one identity message");
+            IdentityRecord record = _outbox.Identities[0];
+            Assert.AreEqual(JOINER_CLIENT, record.ClientId);
+            Assert.AreEqual(joiner, record.EntityId);
+            Assert.IsTrue(record.CapExempt);
+            Assert.AreEqual(0, record.LogCountAtEnqueue, "nothing was logged (no fragment) before the identity");
+            Assert.AreEqual("frag:" + JOINER_CLIENT, _log[0]);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void test_local_identity_reconnect_sends_it_to_the_new_client_before_the_snapshot()
+        {
+            EntityID id = Allocate(JOINER_CLIENT, JOINER_NAME, JOINER_LEVEL, true, out byte slot, out _);
+            _completion.OnPlayerAdmitted(JOINER_CLIENT, slot, id);
+            Assert.IsTrue(_pool.RebindClient(id, THIRD_CLIENT));
+            _outbox.Identities.Clear();
+            _log.Clear();
+
+            Assert.IsTrue(_completion.OnPlayerReconnected(THIRD_CLIENT, slot, id));
+
+            Assert.AreEqual(1, _outbox.Identities.Count);
+            IdentityRecord record = _outbox.Identities[0];
+            Assert.AreEqual(THIRD_CLIENT, record.ClientId);
+            Assert.AreEqual(id, record.EntityId);
+            Assert.IsTrue(record.CapExempt);
+            Assert.AreEqual(0, record.LogCountAtEnqueue);
+            Assert.AreEqual("frag:" + THIRD_CLIENT, _log[0]);
+            LogAssert.NoUnexpectedReceived();
         }
     }
 }
