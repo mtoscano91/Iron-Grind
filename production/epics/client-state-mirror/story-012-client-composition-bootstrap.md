@@ -40,6 +40,7 @@
 
 - Combat UI's `ActionBarHarness.unity` shows the presenter wiring with fakes; mirror it with real objects.
 - Start order for local runs: PostgreSQL (PowerShell Start-Process), gateway, zone server, then the scene.
+- Story 005 (code review 2026-12-04): `ClientBindingMenuCatalog` and `ClientActionSlotPresentationSource` are `IDisposable` (they wait on `IItemDatabase.OnDatabaseReady` when the database is not ready at construction) — dispose both at bootstrap teardown. Each builds its own potion order; sharing one is optional.
 
 ---
 

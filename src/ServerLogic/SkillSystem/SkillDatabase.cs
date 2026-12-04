@@ -19,7 +19,7 @@ namespace IronGrind.SkillSystem
     /// </code>
     /// </example>
     [CreateAssetMenu(fileName = "SkillDatabase", menuName = "IronGrind/Skill Database")]
-    public sealed class SkillDatabase : ScriptableObject, ISkillDefinitionSource
+    public sealed class SkillDatabase : ScriptableObject, ISkillDefinitionSource, ISkillCatalog
     {
         [SerializeField] private SkillDefinition[] _skills;
 
@@ -52,6 +52,26 @@ namespace IronGrind.SkillSystem
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// <see cref="ISkillCatalog"/> (Client State Mirror Story 005): the client-facing fields of the definition found by
+        /// <see cref="TryGetDefinition"/>, read from the same entry (no copy of the data).
+        /// </summary>
+        /// <param name="id">The skill id.</param>
+        /// <param name="entry">The entry when found; default otherwise.</param>
+        /// <returns>True when found.</returns>
+        public bool TryGetSkill(SkillID id, out SkillCatalogEntry entry)
+        {
+            if (!TryGetDefinition(id, out SkillDefinition definition))
+            {
+                entry = default;
+                return false;
+            }
+
+            entry = new SkillCatalogEntry(definition.SkillId, definition.DisplayName, definition.UnlockLevel,
+                definition.CooldownTicks, definition.TargetConstraint);
+            return true;
         }
 
         /// <summary>Number of authored entries, including any skipped by the lookup (reserved or duplicate id).</summary>

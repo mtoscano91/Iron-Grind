@@ -82,6 +82,8 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.SkillSystem.TargetConstraint",       // consumer (planned): Combat UI target validation hints (wire enum)
             "IronGrind.SkillSystem.SkillEffectType",        // consumer (planned): Combat UI skill feedback (wire enum)
             "IronGrind.SkillSystem.SkillCastRejectionCode", // consumer (planned): Combat UI cast rejection feedback (SkillCastResult.rejectionCode)
+            "IronGrind.SkillSystem.ISkillCatalog",          // consumer: ClientSkillCatalog (read seam over SkillDatabase; Client State Mirror Story 005)
+            "IronGrind.SkillSystem.SkillCatalogEntry",      // consumer: ClientSkillCatalog, ClientActionSlotPresentationSource (Client State Mirror Story 005)
 
             // Leveling: client read model (ADR-012 Decision 7).
             "IronGrind.LevelingSystem.LevelingDisplayFormulas", // consumer: LevelUpOverlayPresenter, RespecScreenPresenter

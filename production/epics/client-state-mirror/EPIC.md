@@ -51,7 +51,7 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 | 002 | [Self-resource message (HP / MP to the owning client)](story-002-self-resource-message.md) | Integration | Complete (2026-12-04) | ADR-004, ADR-010 |
 | 003 | [Zone inventory sync (TD-118)](story-003-zone-inventory-sync.md) | Integration | Complete (2026-12-04) | ADR-010, ADR-001 |
 | 004 | [Client request senders](story-004-client-request-senders.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-004 |
-| 005 | [Client skill and item catalog](story-005-client-skill-item-catalog.md) | Logic | Ready | ADR-012 |
+| 005 | [Client skill and item catalog](story-005-client-skill-item-catalog.md) | Logic | Complete (2026-12-04) | ADR-012 |
 | 006 | [Resource, target and auto-attack mirrors](story-006-resource-target-autoattack-mirrors.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-008 |
 | 007 | [Skill state and action-bar layout mirrors](story-007-skill-layout-mirrors.md) | Logic | Ready | ADR-012, ADR-008 |
 | 008 | [Inventory and potion mirror](story-008-inventory-potion-mirror.md) | Logic | Ready | ADR-012, ADR-008 |
