@@ -18,7 +18,7 @@ The client presenters (action bar today; HUD, party panel, chat panel and death 
 4. **TD-118 (server)**: build `OwnerInventorySyncSender` (with its `IOwnerInventorySyncHold`) in `ZoneServerComposition` so `InventorySlotUpdate` (0xE120) reaches the owning client; add the slot-update assertions to `ConsumableUse_EndToEnd_tests` AC-1 and the NPC Shop end-to-end test.
 5. **Client bootstrap scene**: session + dispatch + mirrors + senders + `SkillBarPresenter` against a local zone server; run the TD-127 end-to-end checks there.
 
-Out of scope: the HUD, party panel, chat panel, death overlay and invite banner screens (their own epics), TD-119 (zone slot ghost state), client prediction, the iOS build (TD-122 / TD-124).
+Out of scope: the HUD, party panel, chat panel, death overlay and invite banner screens (their own epics), the outgoing party invite queue and its request senders (party panel epic; story 010 readiness 2026-12-04), TD-119 (zone slot ghost state), client prediction, the iOS build (TD-122 / TD-124).
 
 ## Governing ADRs
 
@@ -56,7 +56,7 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 | 007 | [Skill state and action-bar layout mirrors](story-007-skill-layout-mirrors.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-008 |
 | 008 | [Inventory and potion mirror](story-008-inventory-potion-mirror.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-008 |
 | 009 | [Local dead state (OQ-DO-3)](story-009-local-dead-state.md) | Logic | Complete (2026-12-04) | ADR-012 |
-| 010 | [Client party state (OQ-PP-4)](story-010-party-state.md) | Logic | Ready | ADR-012 |
+| 010 | [Client party state (OQ-PP-4)](story-010-party-state.md) | Logic | Complete (2026-12-04) | ADR-012 |
 | 011 | [Client chat state and local cooldown line (OQ-PCP-1)](story-011-chat-state.md) | Logic | Ready | ADR-012 |
 | 012 | [Client composition and bootstrap scene](story-012-client-composition-bootstrap.md) | Integration | Ready | ADR-012, ADR-016 |
 | 013 | [Combat UI end-to-end checks (TD-127)](story-013-td127-end-to-end-run.md) | UI | Ready | ADR-008 |
@@ -76,6 +76,6 @@ This epic is complete when:
 
 ## Next Step
 
-Run `/story-readiness production/epics/client-state-mirror/story-010-party-state.md` (dep 001 Complete). 011 needs 010; 012 needs 004-011; 013 last.
+Run `/story-readiness production/epics/client-state-mirror/story-011-chat-state.md` (deps 001, 010 Complete). 012 needs 004-011; 013 last.
 
 *Created 2026-12-04 (`/create-epics`, lean — PR-EPIC skipped).*

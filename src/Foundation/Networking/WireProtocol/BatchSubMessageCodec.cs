@@ -588,6 +588,34 @@ namespace IronGrind.Networking
             return true;
         }
 
+        /// <summary>
+        /// Attempts to decode a <see cref="PartyMemberHealthUpdate"/> from its <see cref="PartyMemberHealthUpdate.BodySize"/>-byte
+        /// body, without the 4-byte sub-message header (the form a message dispatcher hands to a handler; Client State
+        /// Mirror Story 010). Returns <see langword="false"/> if <paramref name="body"/> is shorter than
+        /// <see cref="PartyMemberHealthUpdate.BodySize"/>; extra trailing bytes are ignored.
+        /// </summary>
+        /// <example>
+        /// <code>
+        /// bool ok = BatchSubMessageCodec.TryReadPartyMemberHealthUpdateBody(body, out PartyMemberHealthUpdate decoded);
+        /// </code>
+        /// </example>
+        public static bool TryReadPartyMemberHealthUpdateBody(ReadOnlySpan<byte> body, out PartyMemberHealthUpdate message)
+        {
+            if (body.Length < PartyMemberHealthUpdate.BodySize)
+            {
+                message = default;
+                return false;
+            }
+
+            message = new PartyMemberHealthUpdate(
+                WireIdCodec.DeserializeEntityId(body.Slice(0, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(4, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(8, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(12, 4)),
+                BinaryPrimitives.ReadInt32LittleEndian(body.Slice(16, 4)));
+            return true;
+        }
+
         // ---------------------------------------------------------------------------------------
         // SelfResourceUpdate (Client State Mirror Story 002)
         // ---------------------------------------------------------------------------------------
