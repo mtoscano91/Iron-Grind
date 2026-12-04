@@ -1,7 +1,7 @@
 # Story 004: Client Request Senders
 
 > **Epic**: Client State Mirror
-> **Status**: Ready
+> **Status**: Complete (2026-12-04)
 > **Layer**: Presentation (Client code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
@@ -29,13 +29,13 @@
 
 ## Acceptance Criteria
 
-- [ ] **Session send API**: `ClientZoneSession` gets a method that sends one client request: it writes a `ClientEntityMessageEnvelope` (message type id, the session's next sequence number, `_lastServerTick`, sender entity id = `LocalEntityId` from story 014) followed by the given body, into the session's send buffer, and hands it to `IZoneClientTransport.Send`. It returns false and sends nothing when the session is not `Entered` (and so whenever `LocalEntityId` is 0).
-- [ ] **Delivery class**: `NgoZoneClientTransport` chooses the delivery from the message's routing entry instead of "Heartbeat unreliable, everything else reliable": `SkillCastRequest` (0x0308, U-U) goes `Unreliable`; the R-OD requests (0xE040, 0xE050, 0xE18E, 0xE1A0) go `Reliable` (reliable ordered); unknown ids stay `Reliable`. The choice is a pure function (`MessageTypeId → NetworkDelivery`) unit-tested without NGO.
-- [ ] **Senders**: Client implementations of `ISkillCastRequestSender` (`SkillCastRequest` 0x0308), `IUseItemRequestSender` (`UseItemRequest` 0xE18E), `IAutoAttackRequestSender` (`SetAutoAttack` 0xE050), `IActionBarLayoutSender` (`SetActionBarLayout` 0xE1A0), each encoding its body with the existing Foundation codec. The bytes on the wire decode with the server's path: envelope via `MessageEnvelopeCodec.TryRead` as `ClientEntityMessageEnvelope` (sender = local entity id), body via the codec's `TryRead` / `TryReadBody`.
-- [ ] **Skill cast fields**: the `SkillCastRequest` body sets `casterEntityId` = the session's `LocalEntityId` (V-1) and `clientTickNumber` = the last server tick the session has seen (`_lastServerTick`, the same value as the envelope tick), so a request sent right after a server message passes V-2 (`serverTick − clientTickNumber ≤ CAST_STALE_TICK_TOLERANCE`).
-- [ ] **Target**: a new Foundation interface `ITargetRequestSender` with `void SendSetTarget(uint targetEntityId)` (0 = clear), and its Client implementation, which sends `SetTarget` (0xE040) and records the id in a Client `ClientTargetSelection` (`uint LastSentTargetId`, set only when the send succeeded). Story 006 reads `ClientTargetSelection` and decides the hostile / friendly slot from the entity type it knows from the snapshot; this story does not classify.
-- [ ] **Not entered**: a call while not `Entered` sends nothing and logs one warning per sender until the next entry (the next `Entered` re-arms the warning).
-- [ ] **No allocation** per send in steady state (after the first send of each sender): asserted with Unity Test Framework `Assert.That(() => …, Is.Not.AllocatingGCMemory())` (`using Is = UnityEngine.TestTools.Constraints.Is;`), not `GC.GetAllocatedBytesForCurrentThread` (TD-121: it measures nothing on Mono).
+- [x] **Session send API**: `ClientZoneSession` gets a method that sends one client request: it writes a `ClientEntityMessageEnvelope` (message type id, the session's next sequence number, `_lastServerTick`, sender entity id = `LocalEntityId` from story 014) followed by the given body, into the session's send buffer, and hands it to `IZoneClientTransport.Send`. It returns false and sends nothing when the session is not `Entered` (and so whenever `LocalEntityId` is 0).
+- [x] **Delivery class**: `NgoZoneClientTransport` chooses the delivery from the message's routing entry instead of "Heartbeat unreliable, everything else reliable": `SkillCastRequest` (0x0308, U-U) goes `Unreliable`; the R-OD requests (0xE040, 0xE050, 0xE18E, 0xE1A0) go `Reliable` (reliable ordered); unknown ids stay `Reliable`. The choice is a pure function (`MessageTypeId → NetworkDelivery`) unit-tested without NGO.
+- [x] **Senders**: Client implementations of `ISkillCastRequestSender` (`SkillCastRequest` 0x0308), `IUseItemRequestSender` (`UseItemRequest` 0xE18E), `IAutoAttackRequestSender` (`SetAutoAttack` 0xE050), `IActionBarLayoutSender` (`SetActionBarLayout` 0xE1A0), each encoding its body with the existing Foundation codec. The bytes on the wire decode with the server's path: envelope via `MessageEnvelopeCodec.TryRead` as `ClientEntityMessageEnvelope` (sender = local entity id), body via the codec's `TryRead` / `TryReadBody`.
+- [x] **Skill cast fields**: the `SkillCastRequest` body sets `casterEntityId` = the session's `LocalEntityId` (V-1) and `clientTickNumber` = the last server tick the session has seen (`_lastServerTick`, the same value as the envelope tick), so a request sent right after a server message passes V-2 (`serverTick − clientTickNumber ≤ CAST_STALE_TICK_TOLERANCE`).
+- [x] **Target**: a new Foundation interface `ITargetRequestSender` with `void SendSetTarget(uint targetEntityId)` (0 = clear), and its Client implementation, which sends `SetTarget` (0xE040) and records the id in a Client `ClientTargetSelection` (`uint LastSentTargetId`, set only when the send succeeded). Story 006 reads `ClientTargetSelection` and decides the hostile / friendly slot from the entity type it knows from the snapshot; this story does not classify.
+- [x] **Not entered**: a call while not `Entered` sends nothing and logs one warning per sender until the next entry (the next `Entered` re-arms the warning).
+- [x] **No allocation** per send in steady state (after the first send of each sender): asserted with Unity Test Framework `Assert.That(() => …, Is.Not.AllocatingGCMemory())` (`using Is = UnityEngine.TestTools.Constraints.Is;`), not `GC.GetAllocatedBytesForCurrentThread` (TD-121: it measures nothing on Mono).
 
 ---
 
@@ -78,7 +78,7 @@ No allocation per send (AC above); one message per tap or toggle, nothing per fr
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/ClientStateMirror/ClientRequestSenders_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 22 tests passing (suite !Database 10081/10081, 2026-12-04)
 
 ---
 
@@ -86,3 +86,15 @@ No allocation per send (AC above); one message per tap or toggle, nothing per fr
 
 - Depends on: Story 001 (Complete), Story 014 (`LocalEntityId` on the session)
 - Unlocks: Story 006 (reads `ClientTargetSelection`), Story 012
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-04
+**Criteria**: 7/7 passing (all automated, `ClientRequestSenders_tests.cs` 22 tests)
+**Deviations** (advisory, accepted):
+- Delivery: `ZoneClientDelivery.ForMessageType` returns a Client enum (`ZoneClientDeliveryClass`) rather than NGO's `NetworkDelivery`, mapped in `NgoZoneClientTransport`, so the function is tested without NGO. It reads the channel from the routing entry; Heartbeat is unreliable explicitly.
+- Code review: a sender also warns once per entry when the session refuses while Entered (no local id, body > 64 bytes).
+- Files outside the list: `IZoneClientTransport.cs` (delivery parameter), `ClientRequestChannel.cs` (shared send + warning helper), `AssemblyBoundaryLists.cs` (+1 type).
+**Test Evidence**: Logic: `tests/EditMode/ClientStateMirror/ClientRequestSenders_tests.cs`
+**Code Review**: Complete (`/code-review` 2026-12-04, fixes applied)

@@ -234,6 +234,7 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.CombatUI.IBindingMenuCatalog",               // consumer: SkillBarPresenter, BindingMenuModel (class skills, potion items); Client State Mirror implements it later (Combat UI Story 008)
             "IronGrind.CombatUI.ILocalAutoAttackView",              // consumer: SkillBarPresenter (combat / prohibited / beat); Client State Mirror implements it later (Combat UI Story 009)
             "IronGrind.CombatUI.IAutoAttackRequestSender",          // consumer: SkillBarPresenter via AutoAttackToggleModel (SetAutoAttack sender interface; Combat UI Story 009)
+            "IronGrind.CombatUI.ITargetRequestSender",              // consumer: ClientTargetRequestSender (SetTarget sender interface; Client State Mirror Story 004)
             "IronGrind.CombatUI.AutoAttackToggleModel",             // consumer: SkillBarPresenter (client-owned ON / OFF flag, tap rule) (Combat UI Story 009)
             "IronGrind.CombatUI.AutoAttackTapOutcome",              // consumer: SkillBarPresenter, AutoAttackTapped event (Combat UI Story 009)
             "IronGrind.CombatUI.AutoAttackToggleVisual",            // consumer: AutoAttackToggleView, AutoAttackToggleAnimator (Combat UI Story 009)

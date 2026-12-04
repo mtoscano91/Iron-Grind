@@ -60,7 +60,8 @@ namespace IronGrind.Client.Session
     {
         private const int TICKS_PER_SECOND = 20;
         private const int TOKEN_LENGTH = SessionHandshake.TOKEN_LENGTH;
-        private const int MAX_OUTBOUND_MESSAGE_BYTES = ServerMessageEnvelope.WireSize + SessionHandshake.BodySize;
+        private const int MAX_REQUEST_BODY_BYTES = 64;
+        private const int MAX_OUTBOUND_MESSAGE_BYTES = ClientEntityMessageEnvelope.WireSize + MAX_REQUEST_BODY_BYTES;
 
         private readonly ClientZoneSessionConfig _config;
         private readonly IZoneLoginService _login;
@@ -127,6 +128,38 @@ namespace IronGrind.Client.Session
         /// implementations can still read it in <c>OnZoneExit</c>).
         /// </summary>
         public uint LocalEntityId { get; private set; }
+
+        /// <summary>The tick of the last server envelope received on the current connection (0 before any). Same value the request envelope carries.</summary>
+        public uint LastServerTick => _lastServerTick;
+
+        /// <summary>Counts how many times the session became <see cref="ClientZoneSessionState.Entered"/>; request senders use it to re-arm their not-entered warning.</summary>
+        public uint EntryCount { get; private set; }
+
+        /// <summary>
+        /// Sends one client request (Client State Mirror Story 004): a 14-byte <see cref="ClientEntityMessageEnvelope"/>
+        /// (type id, next sequence number, last server tick, <see cref="LocalEntityId"/>) followed by <paramref name="body"/>,
+        /// through the session's single send buffer. Main thread only; allocation free.
+        /// </summary>
+        /// <remarks>Not reentrant: the transport must not call back into the session from <see cref="IZoneClientTransport.Send"/>,
+        /// because the send buffer is in use until it returns. A rejected call does not consume a sequence number.</remarks>
+        /// <param name="messageTypeId">The request's wire message type id.</param>
+        /// <param name="body">The encoded body (at most 64 bytes).</param>
+        /// <returns>False, nothing sent, when the session is not <see cref="ClientZoneSessionState.Entered"/> or the body is too large.</returns>
+        public bool TrySendRequest(ushort messageTypeId, ReadOnlySpan<byte> body)
+        {
+            if (State != ClientZoneSessionState.Entered || LocalEntityId == 0u || body.Length > MAX_REQUEST_BODY_BYTES)
+            {
+                return false;
+            }
+
+            _sequence++;
+            int total = ClientEntityMessageEnvelope.WireSize + body.Length;
+            Span<byte> span = _sendBuffer.AsSpan(0, total);
+            MessageEnvelopeCodec.Write(span, new ClientEntityMessageEnvelope(messageTypeId, _sequence, _lastServerTick, LocalEntityId));
+            body.CopyTo(span.Slice(ClientEntityMessageEnvelope.WireSize));
+            Transmit(total);
+            return true;
+        }
 
         /// <summary>The <c>JoinRejectedReason</c> of the last <c>ZoneFullResponse</c> (meaningful after <see cref="ZoneEntryFailureReason.ZoneFull"/>).</summary>
         public JoinRejectedReason ZoneFullReason { get; private set; }
@@ -404,6 +437,7 @@ namespace IronGrind.Client.Session
             _collector.Reset();
             _reconnectUsed = false;
             State = ClientZoneSessionState.Entered;
+            EntryCount++;
             Entered?.Invoke();
         }
 

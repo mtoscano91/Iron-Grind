@@ -247,8 +247,14 @@ namespace IronGrind.UI.CombatUI
 
     /// <summary>Logs every outgoing request (layout sends are the AC-4 debounce evidence).</summary>
     internal sealed class HarnessSenders : ISkillCastRequestSender, ISkillCooldownPrediction, IActionBarLayoutSender,
-        IUseItemRequestSender, IAutoAttackRequestSender
+        IUseItemRequestSender, IAutoAttackRequestSender, ITargetRequestSender
     {
+        public void SendSetTarget(uint targetEntityId)
+        {
+            Debug.Log($"[ActionBarHarness] SetTarget target {targetEntityId}");
+            Log?.Append($"SetTarget target {targetEntityId}");
+        }
+
         public void SendSetAutoAttack(bool enabled)
         {
             Debug.Log($"[ActionBarHarness] SetAutoAttack enabled={enabled}");

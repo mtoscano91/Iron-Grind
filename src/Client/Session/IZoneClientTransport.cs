@@ -33,7 +33,9 @@ namespace IronGrind.Client.Session
     /// <remarks>
     /// The NGO adapter (Part 2, <c>NgoZoneClientTransport</c>) sends and receives unnamed messages through
     /// <c>CustomMessagingManager</c> per ADR-004 Amendment 1, and chooses the delivery class from the
-    /// <c>MessageTypeId</c> in the first two bytes of the message (R-OD messages reliable, Heartbeat unreliable).
+    /// <c>MessageTypeId</c> in the first two bytes of the message through <see cref="ZoneClientDelivery"/>: a message whose
+    /// routing entry is U-U (<c>SkillCastRequest</c>) and the Heartbeat go unreliable; everything else, including unknown ids, goes reliable.
+    /// Requests carry the 14-byte client envelope, handshake and ack the 10-byte one; the type id is at offset 0 in both.
     /// </remarks>
     public interface IZoneClientTransport
     {

@@ -13,8 +13,10 @@ namespace IronGrind.Client.Session
     /// envelope plus body exactly as <see cref="ClientZoneSession"/> builds them.
     /// </summary>
     /// <remarks>
-    /// <para>Delivery: <c>Heartbeat</c> goes <see cref="NetworkDelivery.Unreliable"/>; every other message
-    /// (<c>SessionHandshake</c> 0xE136, <c>ZoneEntryAck</c> 0xE134, both R-OD) goes <see cref="NetworkDelivery.Reliable"/>.</para>
+    /// <para>Delivery (<see cref="ZoneClientDelivery"/>, from the message's routing entry): U-U messages
+    /// (<c>SkillCastRequest</c> 0x0308) and <c>Heartbeat</c> go <see cref="NetworkDelivery.Unreliable"/>; every other message
+    /// (the R-OD requests 0xE040, 0xE050, 0xE18E, 0xE1A0, <c>SessionHandshake</c> 0xE136, <c>ZoneEntryAck</c> 0xE134) and
+    /// unknown ids go <see cref="NetworkDelivery.Reliable"/>.</para>
     /// <para><c>OnDisconnected</c> is raised from <c>Update</c> (never inside NGO's callback) and never after a
     /// <see cref="Stop"/>. A <c>Start</c> issued while a previous client is still shutting down waits in
     /// <c>Update</c> until the shutdown is done.</para>
@@ -115,7 +117,7 @@ namespace IronGrind.Client.Session
 
             NetworkDelivery delivery = NetworkDelivery.Reliable;
             if (MessageEnvelopeCodec.TryRead(message, out ServerMessageEnvelope envelope)
-                && envelope.MessageTypeId == HeartbeatMessage.MessageTypeId)
+                && ZoneClientDelivery.ForMessageType(envelope.MessageTypeId) == ZoneClientDeliveryClass.Unreliable)
             {
                 delivery = NetworkDelivery.Unreliable;
             }
