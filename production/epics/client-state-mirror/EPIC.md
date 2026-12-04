@@ -53,7 +53,7 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 | 004 | [Client request senders](story-004-client-request-senders.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-004 |
 | 005 | [Client skill and item catalog](story-005-client-skill-item-catalog.md) | Logic | Complete (2026-12-04) | ADR-012 |
 | 006 | [Resource, target and auto-attack mirrors](story-006-resource-target-autoattack-mirrors.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-008 |
-| 007 | [Skill state and action-bar layout mirrors](story-007-skill-layout-mirrors.md) | Logic | Ready | ADR-012, ADR-008 |
+| 007 | [Skill state and action-bar layout mirrors](story-007-skill-layout-mirrors.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-008 |
 | 008 | [Inventory and potion mirror](story-008-inventory-potion-mirror.md) | Logic | Ready | ADR-012, ADR-008 |
 | 009 | [Local dead state (OQ-DO-3)](story-009-local-dead-state.md) | Logic | Ready | ADR-012 |
 | 010 | [Client party state (OQ-PP-4)](story-010-party-state.md) | Logic | Ready | ADR-012 |
@@ -76,6 +76,6 @@ This epic is complete when:
 
 ## Next Step
 
-Run `/story-readiness production/epics/client-state-mirror/story-001-client-message-dispatch.md`. Stories 002, 003 and 005 have no dependencies and can go in any order.
+Run `/story-readiness production/epics/client-state-mirror/story-008-inventory-potion-mirror.md` (deps 001 + 003 Complete). Stories 009 and 010 depend only on 001; 011 needs 010; 012 needs 004-011; 013 last.
 
 *Created 2026-12-04 (`/create-epics`, lean — PR-EPIC skipped).*

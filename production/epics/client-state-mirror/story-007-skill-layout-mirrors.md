@@ -1,7 +1,7 @@
 # Story 007: Skill State and Action-Bar Layout Mirrors
 
 > **Epic**: Client State Mirror
-> **Status**: Ready
+> **Status**: Complete (2026-12-04)
 > **Layer**: Presentation (Client code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
@@ -33,16 +33,16 @@
 
 ## Acceptance Criteria
 
-- [ ] **Unlocked at entry**: when the entity snapshot is assembled (`ClientZoneSession.SnapshotAssembled`), each skill of the local class is unlocked when the local `EntityState.Level` ≥ its unlock level from the story 005 catalog, otherwise locked. Skills not in the catalog's class list read locked. No local entity in the snapshot → all locked, one warning.
-- [ ] **Cooldown snapshot**: `SkillCooldownSnapshot` (0xE150) sets the cooldown expiry of every listed skill (padding entries `(0, 0)` skipped); `HasCooldownData` is true for them afterwards; a skill not listed has no data (Ready, CR-CUI-20). A snapshot entry with expiry ≠ 0 also marks the skill unlocked (the server sends 0 for locked skills). A malformed body (not 80 bytes) is dropped and logged once.
-- [ ] **Cooldown update**: `SkillCooldownUpdate` (0x030A) sets the skill's expiry tick and `HasCooldownData` true. `SkillCastResult` never sets an expiry (it has none).
-- [ ] **Stale rule**: per skill the mirror keeps the server tick of the message that last set its expiry (snapshot or update). A server value applies when its tick is the same as or newer than the stored one (`StaleDiscardComparer.IsNewerVersion(stored, incoming)` or equal); an older one is ignored. Expiry values are not compared, so a later lower expiry from a newer tick applies.
-- [ ] **Unlock**: `SkillUnlockNotification` (0xE151) sets the skill unlocked in the same drain, so S2 and S6 flip in one frame (AC-CUI-21). An unknown skill id is ignored and logged once.
-- [ ] **Cast result hook**: for a `SkillCastResult` (0x0309) whose `CasterId` equals the session's `LocalEntityId`, the mirror raises `event Action<SkillID, bool, SkillCastRejectionCode> LocalCastResult` (skill, accepted, code), the shape of `SkillBarPresenter.OnSkillCastResult`; story 012 connects them. Results for other casters (bystander copies of accepted casts) raise nothing. The rejection code is passed through unchanged, unknown values included (the pipeline maps them).
-- [ ] **Prediction**: the mirror implements `ISkillCooldownPrediction`. `Predict(skill, expiryTick)` stores the skill's previous state (expiry, has-data) and shows the predicted expiry (`HasCooldownData` true). Any server value for that skill replaces the prediction. `Revert(skill)` restores the stored state only while the prediction is still in place; after a server value arrived it does nothing (so a `Revert` after the companion `SkillCooldownUpdate` cannot wipe it). `Revert` without a `Predict` does nothing.
-- [ ] **Layout**: `ActionBarLayoutMessage` (0xE1A1) replaces `ILocalActionBarView.Layout` and raises `LayoutChanged` once per message, also when the layout is equal (`LocalActionBarLayout` relies on it to cancel a pending send, quick spec rule 5). Before the first message `Layout` is the default (empty, collapsed). `LocalActionBarLayout` wraps this view unchanged. A malformed body is dropped and logged once.
-- [ ] **Zone exit**: on `IClientZoneExitListener.OnZoneExit` the skill mirror clears unlocked flags, cooldown data, stored ticks and predictions (`HasCooldownData` false until the next snapshot, CR-CUI-20). The layout mirror keeps its layout until the next `ActionBarLayoutMessage` (the server sends one on every entry, so bindings and the expanded flag survive re-entry — AC-CUI-6 / 18).
-- [ ] **No allocation** per handled message and per `Predict` / `Revert` in steady state, asserted with `Assert.That(() => …, Is.Not.AllocatingGCMemory())` (TD-121).
+- [x] **Unlocked at entry**: when the entity snapshot is assembled (`ClientZoneSession.SnapshotAssembled`), each skill of the local class is unlocked when the local `EntityState.Level` ≥ its unlock level from the story 005 catalog, otherwise locked. Skills not in the catalog's class list read locked. No local entity in the snapshot → all locked, one warning.
+- [x] **Cooldown snapshot**: `SkillCooldownSnapshot` (0xE150) sets the cooldown expiry of every listed skill (padding entries `(0, 0)` skipped); `HasCooldownData` is true for them afterwards; a skill not listed has no data (Ready, CR-CUI-20). A snapshot entry with expiry ≠ 0 also marks the skill unlocked (the server sends 0 for locked skills). A malformed body (not 80 bytes) is dropped and logged once.
+- [x] **Cooldown update**: `SkillCooldownUpdate` (0x030A) sets the skill's expiry tick and `HasCooldownData` true. `SkillCastResult` never sets an expiry (it has none).
+- [x] **Stale rule**: per skill the mirror keeps the server tick of the message that last set its expiry (snapshot or update). A server value applies when its tick is the same as or newer than the stored one (`StaleDiscardComparer.IsNewerVersion(stored, incoming)` or equal); an older one is ignored. Expiry values are not compared, so a later lower expiry from a newer tick applies.
+- [x] **Unlock**: `SkillUnlockNotification` (0xE151) sets the skill unlocked in the same drain, so S2 and S6 flip in one frame (AC-CUI-21). An unknown skill id is ignored and logged once.
+- [x] **Cast result hook**: for a `SkillCastResult` (0x0309) whose `CasterId` equals the session's `LocalEntityId`, the mirror raises `event Action<SkillID, bool, SkillCastRejectionCode> LocalCastResult` (skill, accepted, code), the shape of `SkillBarPresenter.OnSkillCastResult`; story 012 connects them. Results for other casters (bystander copies of accepted casts) raise nothing. The rejection code is passed through unchanged, unknown values included (the pipeline maps them).
+- [x] **Prediction**: the mirror implements `ISkillCooldownPrediction`. `Predict(skill, expiryTick)` stores the skill's previous state (expiry, has-data) and shows the predicted expiry (`HasCooldownData` true). Any server value for that skill replaces the prediction. `Revert(skill)` restores the stored state only while the prediction is still in place; after a server value arrived it does nothing (so a `Revert` after the companion `SkillCooldownUpdate` cannot wipe it). `Revert` without a `Predict` does nothing.
+- [x] **Layout**: `ActionBarLayoutMessage` (0xE1A1) replaces `ILocalActionBarView.Layout` and raises `LayoutChanged` once per message, also when the layout is equal (`LocalActionBarLayout` relies on it to cancel a pending send, quick spec rule 5). Before the first message `Layout` is the default (empty, collapsed). `LocalActionBarLayout` wraps this view unchanged. A malformed body is dropped and logged once.
+- [x] **Zone exit**: on `IClientZoneExitListener.OnZoneExit` the skill mirror clears unlocked flags, cooldown data, stored ticks and predictions (`HasCooldownData` false until the next snapshot, CR-CUI-20). The layout mirror keeps its layout until the next `ActionBarLayoutMessage` (the server sends one on every entry, so bindings and the expanded flag survive re-entry — AC-CUI-6 / 18).
+- [x] **No allocation** per handled message and per `Predict` / `Revert` in steady state, asserted with `Assert.That(() => …, Is.Not.AllocatingGCMemory())` (TD-121).
 
 ---
 
@@ -89,7 +89,7 @@ One small handler call per skill message (a cast, a level-up, a zone entry); no 
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/ClientStateMirror/SkillLayoutMirror_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created, 55 tests passing (suite !Database 10200/10200, 2026-12-04)
 
 ---
 
@@ -97,3 +97,18 @@ One small handler call per skill message (a cast, a level-up, a zone entry); no 
 
 - Depends on: Story 001 (Complete, dispatcher), Story 004 (Complete, `LocalEntityId` use pattern), Story 014 (Complete, `LocalEntityId`), Story 005 (catalog: unlock level, constraint, cooldown ticks, class skill list — implement 005 first)
 - Unlocks: Story 012
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-04
+**Criteria**: 10/10 passing (all automated, `SkillLayoutMirror_tests.cs` 55 tests)
+**Deviations** (advisory, accepted):
+- `ClientSkillStateMirror` takes the class skill list as a constructor argument (story 012 passes `ClientBindingMenuCatalog.ClassSkills`); `SkillID.Invalid` and repeated ids are skipped, more than 10 skills keeps the first 10 with a warning.
+- `ClientActionBarLayoutMirror` blanks structurally invalid slots (`ActionBarStructuralCheck.InvalidSlotMask`) and logs once — not in the ACs, follows the codec's caller contract.
+- Malformed bodies log once per message type; unknown skill ids once per mirror.
+- A stale (ignored) server value does not end a prediction; only an applied one does.
+- The entity-snapshot level rule runs once per entry before any skill message (the session drops messages before `Entered`), documented in the class remarks.
+**Tech debt**: None.
+**Test Evidence**: Logic: `tests/EditMode/ClientStateMirror/SkillLayoutMirror_tests.cs`
+**Code Review**: Complete (`/code-review` 2026-12-04, fixes applied)
