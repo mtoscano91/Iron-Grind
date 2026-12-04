@@ -1,6 +1,7 @@
 using System;
 using IronGrind.Client.Session;
 using IronGrind.CombatUI;
+using IronGrind.ItemDatabase;
 using IronGrind.Networking;
 using UnityEngine;
 
@@ -85,6 +86,31 @@ namespace IronGrind.Client.Mirrors
             MaxHP = local.MaxHp;
             CurrentMP = local.CurrentMp;
             MaxMP = local.MaxMp;
+        }
+
+        /// <summary>
+        /// Applies the authoritative value of a <see cref="UseItemResult"/> (consumable-use-system.md Rule 3 Step 6a;
+        /// Client State Mirror Story 008): <see cref="EffectType.RestoreHP"/> sets <see cref="CurrentHP"/>,
+        /// <see cref="EffectType.RestoreMP"/> sets <see cref="CurrentMP"/>. Any other effect type changes nothing and
+        /// returns false. The value is stored as sent; the last message wins against <see cref="OnSelfResourceUpdate"/>
+        /// and <see cref="OnSnapshotAssembled"/>.
+        /// </summary>
+        /// <param name="effectType">The used item's effect type.</param>
+        /// <param name="newResourceValue">The resource value after the restore.</param>
+        /// <returns>True when HP or MP was set.</returns>
+        public bool ApplyItemRestore(EffectType effectType, int newResourceValue)
+        {
+            switch (effectType)
+            {
+                case EffectType.RestoreHP:
+                    CurrentHP = newResourceValue;
+                    return true;
+                case EffectType.RestoreMP:
+                    CurrentMP = newResourceValue;
+                    return true;
+                default:
+                    return false;
+            }
         }
 
         /// <inheritdoc/>
