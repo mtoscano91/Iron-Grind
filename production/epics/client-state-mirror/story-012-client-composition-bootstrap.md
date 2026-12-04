@@ -27,7 +27,7 @@
 
 ## Acceptance Criteria
 
-- [ ] **Composition root**: a Client composition (MonoBehaviour shell + pure builder) creates the dispatcher (001), senders (004), catalog (005), mirrors (006–011) and an `IClientTickClock` from the session's last server tick, and calls `SkillBarPresenter.Initialize` / `InitializeAutoAttack` with them; drains the dispatcher each `Update` before the presenter.
+- [ ] **Composition root**: a Client composition (MonoBehaviour shell + pure builder) creates the dispatcher (001), senders (004), catalog (005), mirrors (006–011) and an `IClientTickClock` from the session's last server tick, and calls `SkillBarPresenter.Initialize` / `InitializeAutoAttack` with them; drains the dispatcher each `Update` before the presenter, then calls `ClientDeathStateMirror.Tick()` (story 009: clears the input block 0.7 s after `RespawnConfirmed`).
 - [ ] **No-op sinks**: `IMpBarFlashSink` and `IReduceMotionSource` get Client defaults (no HUD yet; Reduce Motion off) — documented as placeholders for the HUD / settings epics.
 - [ ] **Bootstrap scene**: `Assets/Scenes/DevHarness/ClientBootstrap.unity` (name settled at readiness) logs in through the gateway with a dev account, enters the zone and shows the real action bar.
 - [ ] **Dev target**: an editor-only "target nearest hostile" button sends `SetTarget` through story 004's setter.
