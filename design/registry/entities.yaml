@@ -1953,6 +1953,20 @@ constants:
     added: "2026-06-20"
     revised: ""
 
+  - name: SelfResourceUpdate
+    status: active
+    source: design/gdd/networking-wire-protocol.md
+    referenced_by:
+      - design/gdd/networking-wire-protocol.md
+      - design/gdd/networking-channel-contract.md
+      - design/gdd/combat-ui.md
+      - design/ux/action-bar.md
+    type: "message schema"
+    definition: "SelfResourceUpdate { int currentHP, int maxHP, int currentMP, int maxMP } — 16-byte body, 20 bytes in the R-U batch, MessageTypeID 0x030B, R-U batch category 11"
+    note: "S→C, owning client only (no entity id). Sent once after the ZoneEntryAck, in any tick one of the four values differs from the last values sent, and every SELF_RESOURCE_REFRESH_SECONDS (5 s) while nothing changes; at most one per player per tick. Written after PartyMemberHealthUpdate; dropped seventh on overflow (after EntityHealthUpdate, before PartyMemberHealthUpdate). Feeds the client's own MP for skill dimming and the full-MP potion refusal (action-bar.md). Client State Mirror Story 002, user decision 2026-12-04."
+    added: "2026-12-04"
+    revised: ""
+
   - name: CHAT_CORRIDOR_MIN_WIDTH_DP
     status: active
     source: design/gdd/combat-ui.md

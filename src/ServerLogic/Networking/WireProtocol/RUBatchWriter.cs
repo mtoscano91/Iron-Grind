@@ -38,6 +38,7 @@ namespace IronGrind.Networking
     /// → <see cref="RUBatchCategory.SkillCooldownUpdate"/>
     /// → <see cref="RUBatchCategory.GoldSyncEvent"/> → <see cref="RUBatchCategory.SkillCastResult"/>
     /// → <see cref="RUBatchCategory.SelfPositionUpdate"/> → <see cref="RUBatchCategory.EntityHealthUpdate"/>
+    /// → <see cref="RUBatchCategory.SelfResourceUpdate"/> (the owning player's own HP / MP gates its skill dimming, so it outlives other players' HP bars)
     /// → <see cref="RUBatchCategory.PartyMemberHealthUpdate"/> → <see cref="RUBatchCategory.ConnectionQualityUpdate"/>.
     /// This drop order is deliberately <i>not</i> the reverse of the write order (e.g.
     /// <see cref="RUBatchCategory.ConnectionQualityUpdate"/> is written last but is also dropped
@@ -64,7 +65,7 @@ namespace IronGrind.Networking
     /// dedicated typed list parameters — <i>not</i> via <paramref name="otherSubMessages"/> below.
     /// <see cref="Write"/> throws <see cref="ArgumentException"/> if a <see cref="PendingSubMessage"/>
     /// tagged with either of those two categories is found in <c>otherSubMessages</c>. The
-    /// remaining nine categories flow through <see cref="PendingSubMessage"/> as opaque,
+    /// remaining ten categories flow through <see cref="PendingSubMessage"/> as opaque,
     /// already-serialized payloads (see <see cref="PendingSubMessage"/> remarks) — no concrete
     /// schema is invented for systems not yet implemented in this codebase (Skill System, Party
     /// System, Loot Table System, Client-Side Prediction, relevance filtering).
@@ -122,14 +123,15 @@ namespace IronGrind.Networking
         /// </summary>
         public const int MaxSingleOpaqueSubMessagePayloadBytes = MAX_MESSAGE_BODY_BYTES - BatchHeaderCodec.HeaderSize - BatchSubMessageFraming.SubMessageHeaderSize;
 
-        /// <summary>Size of the per-category arrays: highest <see cref="RUBatchCategory"/> value (AutoFaceEvent = 10) plus one.</summary>
-        private const int CategoryCount = (int)RUBatchCategory.AutoFaceEvent + 1;
+        /// <summary>Size of the per-category arrays: highest <see cref="RUBatchCategory"/> value (SelfResourceUpdate = 11) plus one.</summary>
+        private const int CategoryCount = (int)RUBatchCategory.SelfResourceUpdate + 1;
 
         private static readonly RUBatchCategory[] WriteOrder =
         {
             RUBatchCategory.DamageEvent,
             RUBatchCategory.EntityHealthUpdate,
             RUBatchCategory.PartyMemberHealthUpdate,
+            RUBatchCategory.SelfResourceUpdate,
             RUBatchCategory.SelfPositionUpdate,
             RUBatchCategory.SkillCastResult,
             RUBatchCategory.GoldSyncEvent,
@@ -150,6 +152,7 @@ namespace IronGrind.Networking
             RUBatchCategory.SkillCastResult,
             RUBatchCategory.SelfPositionUpdate,
             RUBatchCategory.EntityHealthUpdate,
+            RUBatchCategory.SelfResourceUpdate,
             RUBatchCategory.PartyMemberHealthUpdate,
             RUBatchCategory.ConnectionQualityUpdate,
         };
@@ -177,7 +180,7 @@ namespace IronGrind.Networking
         /// <see langword="null"/> (treated as empty).
         /// </param>
         /// <param name="otherSubMessages">
-        /// This tick's opaque sub-messages for the remaining nine categories (see class
+        /// This tick's opaque sub-messages for the remaining ten categories (see class
         /// remarks) — must not contain any entry tagged <see cref="RUBatchCategory.DamageEvent"/>
         /// or <see cref="RUBatchCategory.GoldSyncEvent"/>. May be <see langword="null"/> (treated
         /// as empty).

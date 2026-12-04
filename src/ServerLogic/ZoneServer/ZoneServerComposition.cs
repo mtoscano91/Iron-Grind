@@ -625,6 +625,9 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The Party System's phase-3 step; null before S5.</summary>
         internal PartyTickStep PartyTickStep { get; private set; }
 
+        /// <summary>The self HP / MP stream (Client State Mirror Story 002); set while the pipeline is built. For tests.</summary>
+        internal SelfResourceStreamStep SelfResourceStream { get; private set; }
+
         /// <summary>The XP-ineligible notifier (the registry's leader-change listener); null before S5.</summary>
         internal PartyXpIneligibleNotifier PartyNotifier { get; private set; }
 
@@ -2437,7 +2440,13 @@ namespace IronGrind.ServerLogic.ZoneServer
                 ConsumableSessionListener consumableListener = BuildConsumableUse(dispatcher, wiring, outbox);
                 IZoneSlotReleaseListener actionBarListener = BuildActionBarLayout(dispatcher, wiring, outbox);
 
-                AddPhaseThreeSteps(navigationStep, statusEffects, movement, enemyAI, linkPump, deathAndRespawn, partyStep);
+                // Client State Mirror Story 002: the owning player's HP / MP, once per tick right after the party step.
+                var selfResourceStep = new SelfResourceStreamStep(_partyStats,
+                    new PoolSelfResourceRecipientSource(wiring.Pool, wiring.Reclamation), ruBatch, wiring.Pool.MaxPlayers);
+                _owner.SelfResourceStream = selfResourceStep;
+
+                AddPhaseThreeSteps(navigationStep, statusEffects, movement, enemyAI, linkPump, deathAndRespawn, partyStep,
+                    selfResourceStep);
 
                 _owner._linkRegistration = new GatewayLinkRegistration(_owner._linkChannel, linkPump, _owner._gatewayLinkPort,
                     () =>
@@ -2563,7 +2572,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             // composition built the navigation itself (no INavigationProvider with a passed seam).
             private void AddPhaseThreeSteps(NavigationPhaseStep navigationStep, StatusEffectsService statusEffects,
                 MovementService movement, EnemyAISystem enemyAI, GatewayLinkPump linkPump,
-                DeathAndRespawnService deathAndRespawn, PartyTickStep partyStep)
+                DeathAndRespawnService deathAndRespawn, PartyTickStep partyStep, SelfResourceStreamStep selfResourceStep)
             {
                 List<IZoneSimulationStep> steps = _owner._simulationSteps;
                 if (navigationStep != null)
@@ -2599,6 +2608,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 steps.Add(_owner.SkillStep);
                 steps.Add(linkPump);
                 steps.Add(partyStep);
+                steps.Add(selfResourceStep);
                 if (enemyAI != null)
                 {
                     steps.Add(enemyAI.IntegrationStep);

@@ -185,6 +185,18 @@ namespace IronGrind.Networking
                            "GhostPromotionEvent (R-OD) — HP=0 here is only a precursor indicator, and HP data itself " +
                            "self-corrects on next tick, so the R-U copy carries no unrecoverable ordering authority."));
 
+            // Client State Mirror Story 002: the owning player's own HP / MP (R-U batch sub-message 0x030B).
+            Add(new MessageRoutingEntry(
+                messageTypeId: SelfResourceUpdate.MessageTypeId,
+                messageName: nameof(SelfResourceUpdate),
+                pillars: DesignPillar.RhythmMastery,
+                channel: NetworkChannel.ReliableUnordered,
+                direction: MessageDirection.ServerToOwningClient,
+                deliveryContext: MessageDeliveryContext.ReliableUnorderedBatch,
+                isMcr3Exception: false,
+                rationale: "The caster's own HP / MP for skill dimming and potion refusal (action-bar.md); absolute values " +
+                           "self-correct on the next change, so a dropped update loses one refresh only (MCR-2); owning client only."));
+
             Add(new MessageRoutingEntry(
                 messageTypeId: GoldSyncEventForcedDelivery.MessageTypeId,
                 messageName: nameof(GoldSyncEventForcedDelivery),

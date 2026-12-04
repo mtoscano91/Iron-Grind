@@ -569,5 +569,65 @@ namespace IronGrind.Networking
             bytesRead = offset;
             return true;
         }
+
+        // ---------------------------------------------------------------------------------------
+        // SelfResourceUpdate (Client State Mirror Story 002)
+        // ---------------------------------------------------------------------------------------
+
+        /// <summary>Writes a full <see cref="SelfResourceUpdate"/> sub-message (header + body) to <paramref name="destination"/> at offset 0. Returns <see cref="SelfResourceUpdate.BatchSize"/> (20).</summary>
+        /// <example>
+        /// <code>
+        /// int written = BatchSubMessageCodec.WriteSelfResourceUpdate(buffer, in selfResourceUpdate);
+        /// </code>
+        /// </example>
+        public static int WriteSelfResourceUpdate(Span<byte> destination, in SelfResourceUpdate selfResourceUpdate)
+        {
+            int offset = BatchSubMessageFraming.WriteHeader(destination, SelfResourceUpdate.BodySize, SelfResourceUpdate.MessageTypeId);
+            offset += WriteSelfResourceUpdateBody(destination.Slice(offset), in selfResourceUpdate);
+            return offset;
+        }
+
+        /// <summary>
+        /// Writes only the <see cref="SelfResourceUpdate.BodySize"/>-byte (16) body — currentHP, maxHP, currentMP, maxMP —
+        /// excluding the 4-byte sub-message header. The server step writes body bytes into the R-U batch collector.
+        /// </summary>
+        /// <returns><see cref="SelfResourceUpdate.BodySize"/> (16), always.</returns>
+        public static int WriteSelfResourceUpdateBody(Span<byte> destination, in SelfResourceUpdate selfResourceUpdate)
+        {
+            BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(0, 4), selfResourceUpdate.CurrentHP);
+            BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(4, 4), selfResourceUpdate.MaxHP);
+            BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(8, 4), selfResourceUpdate.CurrentMP);
+            BinaryPrimitives.WriteInt32LittleEndian(destination.Slice(12, 4), selfResourceUpdate.MaxMP);
+            return SelfResourceUpdate.BodySize;
+        }
+
+        /// <summary>
+        /// Attempts to decode a <see cref="SelfResourceUpdate"/> sub-message from <paramref name="source"/>.
+        /// Returns <see langword="false"/> if <paramref name="source"/> is shorter than <see cref="SelfResourceUpdate.BatchSize"/>.
+        /// </summary>
+        /// <example>
+        /// <code>
+        /// bool ok = BatchSubMessageCodec.TryReadSelfResourceUpdate(buffer, out SelfResourceUpdate decoded, out int bytesRead);
+        /// </code>
+        /// </example>
+        public static bool TryReadSelfResourceUpdate(ReadOnlySpan<byte> source, out SelfResourceUpdate selfResourceUpdate, out int bytesRead)
+        {
+            if (source.Length < SelfResourceUpdate.BatchSize || !BatchSubMessageFraming.TryReadHeader(source, out _, out _))
+            {
+                selfResourceUpdate = default;
+                bytesRead = 0;
+                return false;
+            }
+
+            int offset = BatchSubMessageFraming.SubMessageHeaderSize;
+            int currentHP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset, 4));
+            int maxHP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset + 4, 4));
+            int currentMP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset + 8, 4));
+            int maxMP = BinaryPrimitives.ReadInt32LittleEndian(source.Slice(offset + 12, 4));
+
+            selfResourceUpdate = new SelfResourceUpdate(currentHP, maxHP, currentMP, maxMP);
+            bytesRead = SelfResourceUpdate.BatchSize;
+            return true;
+        }
     }
 }

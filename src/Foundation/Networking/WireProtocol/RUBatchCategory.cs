@@ -1,10 +1,10 @@
 namespace IronGrind.Networking
 {
     /// <summary>
-    /// The eleven sub-message categories that make up the Path 2a Reliable-Unordered (R-U) batch
+    /// The twelve sub-message categories that make up the Path 2a Reliable-Unordered (R-U) batch
     /// packet (CR-NET-7.7). Values 0-8 are declared in <b>canonical write order</b>;
-    /// <c>HitCheckResult</c> (9) and <c>AutoFaceEvent</c> (10) were appended later to keep existing values stable, so their
-    /// write positions (HitCheckResult, then AutoFaceEvent, between <see cref="SkillCooldownUpdate"/> and <see cref="LootBidUpdate"/>)
+    /// <c>HitCheckResult</c> (9), <c>AutoFaceEvent</c> (10) and <c>SelfResourceUpdate</c> (11) were appended later to keep existing values stable, so their
+    /// write positions (HitCheckResult, then AutoFaceEvent, between <see cref="SkillCooldownUpdate"/> and <see cref="LootBidUpdate"/>; SelfResourceUpdate right after <see cref="PartyMemberHealthUpdate"/>)
     /// are set by <c>RUBatchWriter</c>'s write-order table, not by its numeric value. That table is
     /// the order <c>RUBatchWriter</c> serializes categories into a fresh batch, highest priority
     /// first (CR-NET-7.7: "Writing highest-priority sub-messages first prevents buffer exhaustion
@@ -26,7 +26,7 @@ namespace IronGrind.Networking
     /// by its own separate intra-class overflow policy instead (see
     /// <c>RUBatchWriter</c> remarks). Concrete typed schemas exist in this codebase only
     /// for <see cref="DamageEvent"/> and <see cref="GoldSyncEvent"/> (both owned by
-    /// <c>networking-wire-protocol.md</c> itself). The remaining nine categories are carried
+    /// <c>networking-wire-protocol.md</c> itself). The remaining ten categories are carried
     /// generically as opaque, already-serialized payloads via <c>PendingSubMessage</c>. Most belong
     /// to systems not yet implemented in this codebase (Skill System, Party System, Loot Table
     /// System, Client-Side Prediction) until those systems' own stories define concrete schemas;
@@ -72,5 +72,8 @@ namespace IronGrind.Networking
 
         /// <summary>Facing snap toward the auto-attack target, sent to every zone client (auto-attack-combat.md Rules 20-22). Appended after <see cref="HitCheckResult"/> so existing values do not change; written right after it. Carried via <c>PendingSubMessage</c>; schema: <see cref="IronGrind.Networking.AutoFaceEvent"/>.</summary>
         AutoFaceEvent = 10,
+
+        /// <summary>The owning player's own current/max HP and MP, sent to that client only (Client State Mirror Story 002). Appended after <see cref="AutoFaceEvent"/> so existing values do not change; written right after <see cref="PartyMemberHealthUpdate"/> and evicted after <see cref="EntityHealthUpdate"/> and before <see cref="PartyMemberHealthUpdate"/>. Carried via <c>PendingSubMessage</c>; schema: <see cref="IronGrind.Networking.SelfResourceUpdate"/>.</summary>
+        SelfResourceUpdate = 11,
     }
 }

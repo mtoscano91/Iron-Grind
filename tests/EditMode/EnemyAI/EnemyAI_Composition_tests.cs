@@ -142,6 +142,7 @@ namespace IronGrind.Tests.EditMode.EnemyAI
                 "StatusEffectsService", "MovementService",
                 nameof(EnemyAISystem), "AutoAttackCombatSystem", "SkillCastStep", "GatewayLinkPump",
                 "PartyTickStep", // Party System Story 011 AC-4: after the link pump, before phase 4
+                "SelfResourceStreamStep", // Client State Mirror Story 002: right after the party step
                 "MobPositionIntegrationStep"
             }, names);
             Assert.AreSame(rig.Comp.EnemyAI.IntegrationStep, rig.Comp.SimulationSteps[names.Count - 1]);

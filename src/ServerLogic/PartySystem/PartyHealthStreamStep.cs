@@ -198,9 +198,9 @@ namespace IronGrind.ServerLogic.PartySystem
         {
             try
             {
-                hp = member.Status == PartyMemberStatus.Dead ? 0 : ToWire(_stats.GetCurrentHP(member.EntityID));
+                hp = member.Status == PartyMemberStatus.Dead ? 0 : ResourceWireValue.ToWire(_stats.GetCurrentHP(member.EntityID));
                 maxHp = Math.Max(0, _stats.GetEffectiveStat(member.EntityID, StatID.MaxHP));
-                mp = ToWire(_stats.GetCurrentMP(member.EntityID));
+                mp = ResourceWireValue.ToWire(_stats.GetCurrentMP(member.EntityID));
                 maxMp = Math.Max(0, _stats.GetEffectiveStat(member.EntityID, StatID.MaxMP));
                 return true;
             }
@@ -210,11 +210,6 @@ namespace IronGrind.ServerLogic.PartySystem
                 hp = maxHp = mp = maxMp = 0;
                 return false;
             }
-        }
-
-        private static int ToWire(float value)
-        {
-            return float.IsNaN(value) || value <= 0f ? 0 : Mathf.FloorToInt(value);
         }
 
         // Stamps the pair, decides whether to send, and records what is sent. A new pair always sends; it is

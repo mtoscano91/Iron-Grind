@@ -48,7 +48,7 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 | # | Story | Type | Status | ADR |
 |---|-------|------|--------|-----|
 | 001 | [Client message dispatch](story-001-client-message-dispatch.md) | Logic | Complete (2026-12-04) | ADR-004, ADR-008, ADR-015 |
-| 002 | [Self-resource message (HP / MP to the owning client)](story-002-self-resource-message.md) | Integration | Ready | ADR-004, ADR-010 |
+| 002 | [Self-resource message (HP / MP to the owning client)](story-002-self-resource-message.md) | Integration | Complete (2026-12-04) | ADR-004, ADR-010 |
 | 003 | [Zone inventory sync (TD-118)](story-003-zone-inventory-sync.md) | Integration | Ready | ADR-010, ADR-001 |
 | 004 | [Client request senders](story-004-client-request-senders.md) | Logic | Ready | ADR-012, ADR-004 |
 | 005 | [Client skill and item catalog](story-005-client-skill-item-catalog.md) | Logic | Ready | ADR-012 |

@@ -288,6 +288,34 @@ namespace IronGrind.Tests.EditMode.Networking
         }
 
         [Test]
+        public void test_ru_batch_self_resource_update_category_is_accepted_and_written()
+        {
+            // Arrange: the highest category (Client State Mirror Story 002) with its 16-byte body.
+            var update = new SelfResourceUpdate(80, 100, 40, 50);
+            byte[] body = new byte[SelfResourceUpdate.BodySize];
+            BatchSubMessageCodec.WriteSelfResourceUpdateBody(body, in update);
+
+            // Act
+            _step.Enqueue(ClientA, RUBatchCategory.SelfResourceUpdate, SelfResourceUpdate.MessageTypeId, body);
+            _step.Flush(Tick);
+
+            // Assert: no MessageRefused (an unexpected error would fail the test), one packet carrying it.
+            Assert.AreEqual(1, _seam.Packets.Count);
+            CollectionAssert.AreEqual(new List<ushort> { SelfResourceUpdate.MessageTypeId }, TypeIds(_seam.Packets[0].Data));
+        }
+
+        [Test]
+        public void test_ru_batch_category_one_past_self_resource_update_is_refused_with_an_error()
+        {
+            ExpectError("MessageRefused");
+
+            _step.Enqueue(ClientA, (RUBatchCategory)((int)RUBatchCategory.SelfResourceUpdate + 1), TypeHealth, new byte[4]);
+            _step.Flush(Tick);
+
+            Assert.AreEqual(0, _seam.Count);
+        }
+
+        [Test]
         public void test_ru_batch_body_of_497_bytes_is_refused_with_an_error()
         {
             ExpectError("MessageRefused");

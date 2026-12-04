@@ -436,7 +436,7 @@ namespace IronGrind.Tests.EditMode.PartyChat
             {
                 "ZoneInstancingWiring", "NavigationPhaseStep", "MobSpawningPhaseStep", "StatusEffectsService",
                 "MovementService", "EnemyAISystem", "AutoAttackCombatSystem", "SkillCastStep", "GatewayLinkPump",
-                "PartyTickStep", "MobPositionIntegrationStep"
+                "PartyTickStep", "SelfResourceStreamStep", "MobPositionIntegrationStep"
             }, names, "chat is event-driven");
             foreach (IZoneSimulationStep step in rig.Comp.SimulationSteps)
             {
