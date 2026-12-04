@@ -87,6 +87,7 @@ namespace IronGrind.Client.Session
         private double _connectDeadline;
         private uint _sequence;
         private uint _lastServerTick;
+        private ClientMessageDispatcher _dispatcher;
 
         /// <summary>Creates a session and registers it as the transport's listener.</summary>
         /// <param name="config">Configuration; validated here.</param>
@@ -158,6 +159,18 @@ namespace IronGrind.Client.Session
             State = ClientZoneSessionState.LoggingIn;
             _loginIsReconnect = false;
             _login.Login(username, password, null, _onLoginDone);
+        }
+
+        /// <summary>
+        /// Sets the dispatcher that receives every server message this session does not handle itself (Client State
+        /// Mirror Story 001). While <see cref="ClientZoneSessionState.Entered"/> such messages go to
+        /// <see cref="ClientMessageDispatcher.Accept"/>; otherwise they are dropped and counted. When the session leaves
+        /// <c>Entered</c> the dispatcher's <see cref="ClientMessageDispatcher.OnZoneExit"/> runs. Null detaches.
+        /// </summary>
+        /// <param name="dispatcher">The dispatcher, or null.</param>
+        public void SetMessageDispatcher(ClientMessageDispatcher dispatcher)
+        {
+            _dispatcher = dispatcher;
         }
 
         /// <summary>Drives the connect and snapshot deadlines and the heartbeat. Call every frame. Allocation free.</summary>
@@ -258,6 +271,40 @@ namespace IronGrind.Client.Session
                     Log("zone session ended by server");
                     ((IZoneClientTransportListener)this).OnDisconnected();
                     break;
+                case HeartbeatMessage.MessageTypeId:
+                    break;
+                default:
+                    ForwardToDispatcher(envelope.MessageTypeId, envelope.ServerTickNumber, body);
+                    break;
+            }
+        }
+
+        private void ForwardToDispatcher(ushort messageTypeId, uint serverTick, ReadOnlySpan<byte> body)
+        {
+            if (_dispatcher == null)
+            {
+                return;
+            }
+
+            if (State == ClientZoneSessionState.Entered)
+            {
+                _dispatcher.Accept(messageTypeId, serverTick, body);
+            }
+            else
+            {
+                _dispatcher.RecordDroppedBeforeEntry();
+            }
+        }
+
+        /// <summary>
+        /// Calls the dispatcher's zone exit after the state has already moved on, so a listener that calls
+        /// <see cref="Leave"/> cannot trigger a second exit.
+        /// </summary>
+        private void NotifyZoneExit(bool wasEntered)
+        {
+            if (wasEntered)
+            {
+                _dispatcher?.OnZoneExit();
             }
         }
 
@@ -335,7 +382,14 @@ namespace IronGrind.Client.Session
         private void BeginReconnect()
         {
             _reconnectUsed = true;
+            bool wasEntered = State == ClientZoneSessionState.Entered;
             State = ClientZoneSessionState.Reconnecting;
+            NotifyZoneExit(wasEntered);
+            if (State != ClientZoneSessionState.Reconnecting)
+            {
+                return; // a zone exit listener ended the session
+            }
+
             _loginIsReconnect = true;
             _login.Login(_username, "", _token, _onLoginDone);
         }
@@ -403,7 +457,9 @@ namespace IronGrind.Client.Session
                 return;
             }
 
+            bool wasEntered = State == ClientZoneSessionState.Entered;
             State = ClientZoneSessionState.Ended;
+            NotifyZoneExit(wasEntered);
             StopTransport();
             _collector.Reset();
             Array.Clear(_token, 0, _token.Length);

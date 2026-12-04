@@ -35,7 +35,7 @@ namespace IronGrind.Networking
     public static class PositionPacketWriter
     {
         /// <summary>Batch-header <c>MessageTypeID</c> for the per-tick Position U-U packet (Path 2b-ii, CR-NET-7.7).</summary>
-        public const ushort TICK_BATCH_UU = 0x0102;
+        public const ushort TICK_BATCH_UU = BatchMessageTypeIds.TICK_BATCH_UU;
 
         /// <summary>
         /// The maximum number of <see cref="EntityPositionUpdate"/> entries that fit in a single

@@ -52,7 +52,8 @@ namespace IronGrind.Networking
         /// <see langword="false"/> if <paramref name="source"/> is shorter than
         /// <see cref="SubMessageHeaderSize"/> (untrusted network data must never throw on a
         /// too-short source — see <see cref="MessageEnvelopeCodec"/>'s documented Write/TryRead
-        /// convention, which this mirrors).
+        /// convention, which this mirrors), or if the length field is below 2 (it must cover the
+        /// MessageTypeID; Client State Mirror Story 001).
         /// </summary>
         /// <param name="source">The buffer positioned at the start of a sub-message.</param>
         /// <param name="bodySize">The decoded body size (the length field's value minus the 2-byte MessageTypeID it includes).</param>
@@ -76,6 +77,13 @@ namespace IronGrind.Networking
 
             ushort lengthFieldValue = BinaryPrimitives.ReadUInt16LittleEndian(source);
             messageTypeId = BinaryPrimitives.ReadUInt16LittleEndian(source.Slice(2, 2));
+            if (lengthFieldValue < 2)
+            {
+                // The length covers at least the 2-byte MessageTypeID; 0 or 1 would wrap bodySize to ~65534.
+                bodySize = 0;
+                return false;
+            }
+
             bodySize = (ushort)(lengthFieldValue - 2);
             return true;
         }

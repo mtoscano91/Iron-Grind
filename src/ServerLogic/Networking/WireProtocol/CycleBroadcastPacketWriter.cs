@@ -32,7 +32,7 @@ namespace IronGrind.Networking
     public static class CycleBroadcastPacketWriter
     {
         /// <summary>Batch-header <c>MessageTypeID</c> for the per-tick CycleBroadcast U-U packet (Path 2b-i, CR-NET-7.7).</summary>
-        public const ushort TICK_BATCH_UU_CYCLE = 0x0103;
+        public const ushort TICK_BATCH_UU_CYCLE = BatchMessageTypeIds.TICK_BATCH_UU_CYCLE;
 
         /// <summary>
         /// Serializes the CycleBroadcast packet for one client for a single tick into

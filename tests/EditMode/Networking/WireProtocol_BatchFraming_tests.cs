@@ -373,6 +373,39 @@ namespace IronGrind.Tests.EditMode.Networking
             Assert.AreEqual(bytesWritten, offset);
         }
 
+        [TestCase((ushort)0)]
+        [TestCase((ushort)1)]
+        public void BatchSubMessageFraming_TryReadHeader_LengthBelowTypeIdSize_ReturnsFalse(ushort lengthField)
+        {
+            // Arrange — a length field must cover the 2-byte MessageTypeID (Client State Mirror Story 001).
+            var buffer = new byte[64];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(buffer, lengthField);
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(buffer.AsSpan(2), 0x0301);
+
+            // Act
+            bool ok = BatchSubMessageFraming.TryReadHeader(buffer, out ushort bodySize, out _);
+
+            // Assert
+            Assert.IsFalse(ok);
+            Assert.AreEqual(0, bodySize);
+        }
+
+        [Test]
+        public void BatchSubMessageFraming_TryReadHeader_LengthTwo_ReturnsEmptyBody()
+        {
+            // Arrange — the smallest valid sub-message: type id only, no payload.
+            var buffer = new byte[BatchSubMessageFraming.SubMessageHeaderSize];
+            BatchSubMessageFraming.WriteHeader(buffer, 0, 0x0301);
+
+            // Act
+            bool ok = BatchSubMessageFraming.TryReadHeader(buffer, out ushort bodySize, out ushort typeId);
+
+            // Assert
+            Assert.IsTrue(ok);
+            Assert.AreEqual(0, bodySize);
+            Assert.AreEqual(0x0301, typeId);
+        }
+
         [Test]
         public void RUBatchWriter_OtherSubMessagesContainsDamageEventOrGoldSyncEventCategory_ThrowsArgumentException()
         {

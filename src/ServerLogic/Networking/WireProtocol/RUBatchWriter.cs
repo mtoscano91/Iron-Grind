@@ -101,7 +101,7 @@ namespace IronGrind.Networking
         public const int MAX_MESSAGE_BODY_BYTES = 512;
 
         /// <summary>Batch-header <c>MessageTypeID</c> for the per-tick R-U batch packet (Path 2a, CR-NET-7.7).</summary>
-        public const ushort TICK_BATCH_RU = 0x0101;
+        public const ushort TICK_BATCH_RU = BatchMessageTypeIds.TICK_BATCH_RU;
 
         /// <summary>
         /// The maximum number of <see cref="DamageEvent"/> entries held in a single batch:
