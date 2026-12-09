@@ -6,6 +6,7 @@
         "IronGrind.ServerLogic",
         "IronGrind.Client",
         "IronGrind.Client.Session.Unity",
+        "IronGrind.DevHarness.Session",
         "Unity.Netcode.Runtime",
         "Unity.Networking.Transport",
         "Unity.InputSystem"

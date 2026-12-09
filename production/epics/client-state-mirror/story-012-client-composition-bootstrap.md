@@ -58,6 +58,7 @@
 ## QA Test Cases
 
 - **AC Composition root**: EditMode test of the pure builder with a fake transport: all views non-null, presenter receives them, drain order before presenter tick.
+  - *Code review 2026-12-09:* "presenter receives them" is **manual-only**: `SkillBarPresenter` needs a `UIDocument` with a live panel, so `WirePresenter` cannot run in EditMode. The scene run covers it (bar shows the server layout, cast result feedback on the slot, full-HP potion block); the evidence doc says so. Drain before the presenter rests on `ClientCompositionRoot`'s `[DefaultExecutionOrder(-100)]`.
 - **Manual (scene)**:
   - Setup: DB, gateway, zone server running; open the scene; Play.
   - Verify: entry log; bar shows the server layout; target button → `SetTarget` in the zone log (or "no mob in snapshot"); tap S1 → cast request in the zone log and a `SkillCastResult` back (arc from server expiry if accepted, rejection feedback if not); HP potion at full HP → no request sent, full-HP feedback; exit Play → clean disconnect.

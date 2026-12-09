@@ -167,7 +167,8 @@ namespace IronGrind.Tests.EditMode.Architecture
 
         /// <summary>
         /// The manual harness assembly is Editor-only (ADR-012 Decision 7): define constraint exactly
-        /// UNITY_EDITOR, not auto-referenced, references exactly the three production assemblies, and none
+        /// UNITY_EDITOR, not auto-referenced, references exactly the listed assemblies (plus DevHarness.Session since Client
+        /// State Mirror story 012, user decision 2026-12-09: the client bootstrap reuses the zone-entry config), and none
         /// of those references it.
         /// </summary>
         [Test]
@@ -179,7 +180,7 @@ namespace IronGrind.Tests.EditMode.Architecture
             CollectionAssert.AreEqual(new[] { "UNITY_EDITOR" }, Safe(harness.defineConstraints), "DevHarness constraint");
             Assert.IsFalse(harness.autoReferenced, "DevHarness autoReferenced");
             CollectionAssert.AreEquivalent(
-                new[] { FOUNDATION, SERVER_LOGIC, CLIENT, CLIENT_SESSION_UNITY, NETCODE_RUNTIME, NETWORKING_TRANSPORT, INPUT_SYSTEM },
+                new[] { FOUNDATION, SERVER_LOGIC, CLIENT, CLIENT_SESSION_UNITY, DEV_HARNESS_SESSION, NETCODE_RUNTIME, NETWORKING_TRANSPORT, INPUT_SYSTEM },
                 Safe(harness.references), "DevHarness references");
             foreach (string name in new[] { FOUNDATION, SERVER_LOGIC, CLIENT, CLIENT_SESSION_UNITY })
             {
@@ -190,7 +191,8 @@ namespace IronGrind.Tests.EditMode.Architecture
         /// <summary>
         /// The zone-entry harness assembly (ADR-012 note 2026-11-11, Authentication Story 017) runs in development
         /// client builds: constraints exactly "UNITY_EDITOR || DEVELOPMENT_BUILD" and the client constraint, not
-        /// auto-referenced, client-side references only (no ServerLogic), and no project assembly references it.
+        /// auto-referenced, client-side references only (no ServerLogic), and no production assembly references it (the
+        /// Editor-only DevHarness may: Client State Mirror story 012, user decision 2026-12-09).
         /// </summary>
         [Test]
         public void test_dev_harness_session_asmdef_is_dev_client_only_and_unreferenced()
@@ -205,7 +207,7 @@ namespace IronGrind.Tests.EditMode.Architecture
             CollectionAssert.AreEquivalent(
                 new[] { FOUNDATION, CLIENT, CLIENT_SESSION_UNITY, NETCODE_RUNTIME, NETWORKING_TRANSPORT },
                 Safe(harness.references), "DevHarness.Session references");
-            foreach (string name in new[] { FOUNDATION, SERVER_LOGIC, CLIENT, CLIENT_SESSION_UNITY, DEV_HARNESS })
+            foreach (string name in new[] { FOUNDATION, SERVER_LOGIC, CLIENT, CLIENT_SESSION_UNITY })
             {
                 CollectionAssert.DoesNotContain(
                     Safe(LoadAsmdef(name).references), DEV_HARNESS_SESSION, name + " must not reference DevHarness.Session");
