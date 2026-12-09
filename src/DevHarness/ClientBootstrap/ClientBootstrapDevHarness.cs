@@ -31,6 +31,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private const float BUTTON_X = 10f;
         private const float TARGET_BUTTON_Y = 10f;
         private const float LEAVE_BUTTON_Y = 60f;
+        private const float DROP_BUTTON_Y = 110f;
         private const float BUTTON_WIDTH = 160f;
         private const float BUTTON_HEIGHT = 40f;
 
@@ -307,6 +308,16 @@ namespace IronGrind.DevHarness.ClientBootstrap
             if (GUI.Button(new Rect(BUTTON_X, LEAVE_BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Leave"))
             {
                 _session.Leave();
+            }
+
+            // Story 013 (AC-CUI-9): an unexpected drop, not a Leave. The session stops the transport (the server sees the
+            // connection close and keeps the slot, with its cooldowns) and reconnects with its token, as on a real network
+            // drop. A Leave would release the slot and its cooldowns (skill-system.md EC-SK-13: cooldowns are not saved).
+            if (_session.State == ClientZoneSessionState.Entered
+                && GUI.Button(new Rect(BUTTON_X, DROP_BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Drop connection"))
+            {
+                Milestone("dropping the connection (token reconnect)");
+                ((IZoneClientTransportListener)_session).OnDisconnected();
             }
         }
 

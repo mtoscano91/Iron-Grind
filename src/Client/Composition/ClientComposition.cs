@@ -34,7 +34,7 @@ namespace IronGrind.Client.Composition
 
         /// <summary>Builds and wires everything for <paramref name="session"/>.</summary>
         /// <param name="session">The zone session; the composition sets its message dispatcher.</param>
-        /// <param name="clock">Monotonic clock for the death, party and chat mirrors.</param>
+        /// <param name="clock">Monotonic clock for the death, party and chat mirrors and the tick clock's extrapolation.</param>
         /// <param name="skillCatalog">Foundation skill catalog.</param>
         /// <param name="classes">Class registry (class skills for the skill mirror and binding menu).</param>
         /// <param name="items">Item database.</param>
@@ -55,7 +55,7 @@ namespace IronGrind.Client.Composition
             BindingMenuCatalog = new ClientBindingMenuCatalog(classes, items, localClassType);
             Presentation = new ClientActionSlotPresentationSource(SkillCatalog, items);
             TargetSelection = new ClientTargetSelection();
-            TickClock = new SessionTickClock(session);
+            TickClock = new SessionTickClock(session, clock);
             MpBarFlash = new NoOpMpBarFlashSink();
             ReduceMotion = new ReduceMotionOffSource();
 
@@ -101,7 +101,7 @@ namespace IronGrind.Client.Composition
         /// <summary>Last target sent.</summary>
         public ClientTargetSelection TargetSelection { get; }
 
-        /// <summary>Tick clock over the session's last server tick.</summary>
+        /// <summary>Tick clock over the session's last server tick, advanced locally between envelopes (Story 013).</summary>
         public SessionTickClock TickClock { get; }
 
         /// <summary>Placeholder MP bar flash sink (HUD epic).</summary>

@@ -330,6 +330,22 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
         }
 
         [Test]
+        public void test_composition_session_tick_clock_advances_with_the_injected_clock()
+        {
+            // Arrange (Story 013): the composition must hand its own clock to the tick clock.
+            const uint ELAPSED_TICKS = 5u;
+            Enter();
+            uint entryTick = _comp.TickClock.CurrentTick;
+            Assert.That(entryTick, Is.EqualTo(SERVER_TICK));
+
+            // Act: only the composition's clock moves (the session's own clock is a separate fake).
+            _clock.Now += ELAPSED_TICKS / (double)NgoSharedSettings.TICK_RATE + 1e-9;
+
+            // Assert
+            Assert.That(_comp.TickClock.CurrentTick, Is.EqualTo(SERVER_TICK + ELAPSED_TICKS));
+        }
+
+        [Test]
         public void test_composition_placeholder_sinks_are_safe()
         {
             Assert.That(_comp.ReduceMotion.IsReduceMotionOn, Is.False);
