@@ -33,6 +33,7 @@
 - [ ] **AC-CUI-8**: real Warrior Stab cooldown arc.
 - [ ] **AC-CUI-9**: cold start, then `SkillCooldownSnapshot` restores running cooldowns.
 - [ ] **AC-CUI-21**: locked → ready on `SkillUnlockNotification`, S2 and S6 in the same frame.
+- [ ] **Potion use** (moved here from story 012 at its readiness, 2026-12-09): with the character below max HP, an HP potion tap sends `UseItemRequest`; stock −1 and HP rise on the bar's views.
 - [ ] **Device rows**: AC-AB-02 (request in the touch-up frame on device) and AC-CUI-17 (two-finger tap) are recorded as still deferred to TD-122 / TD-124.
 - [ ] **TD-127** updated: closed if every non-device row passes, otherwise narrowed to what failed or remains.
 
@@ -41,6 +42,7 @@
 ## Implementation Notes
 
 - A row that fails is fixed in its owning story (or logged as a bug), not patched in the evidence doc.
+- Setup gap to settle at this story's readiness (found at story 012 readiness, 2026-12-09): the client does not send movement yet, so the character stays at the spawn point. AC-CUI-8 (accepted Stab), AC-CUI-21 (kill a mob) and Potion use (damaged character) need a mob in melee range and a way to take damage: a spawn next to a mob, a dev character saved damaged, or DevHarness controls.
 
 ---
 

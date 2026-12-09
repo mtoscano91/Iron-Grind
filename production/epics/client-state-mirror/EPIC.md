@@ -76,6 +76,6 @@ This epic is complete when:
 
 ## Next Step
 
-Run `/story-readiness production/epics/client-state-mirror/story-012-client-composition-bootstrap.md` (deps 004-011 Complete). 013 last.
+Run `/dev-story production/epics/client-state-mirror/story-012-client-composition-bootstrap.md` (readiness 2026-12-09: Ready). 013 last.
 
 *Created 2026-12-04 (`/create-epics`, lean — PR-EPIC skipped).*
