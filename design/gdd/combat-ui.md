@@ -507,3 +507,7 @@ Added `SkillCastRejectionCode: Silenced (8)` per CR-CUI-18. Silenced slots show 
 **OQ-CUI-7 — Expanded Bar / Party Frame Overlap Acceptance.**
 Expanded row collides with party frames by ~44dp × 104dp on iPhone SE 3rd gen in party mode. Accepted for MVP with semi-transparent background mitigation. Formal lead sign-off required before implementation. Post-MVP: reduce visible party frames to 3 when bar is expanded. *(2026-11-30: party frames now show the other members only — at most 3, stack ending at y ≈ 250 on the SE (`design/ux/action-bar.md` Layout Zones, gdd/hud.md CR-HUD-9) — so the overlap shrinks; re-measure at implementation.)*
 *Owner: Lead designer. Advisory.*
+
+**OQ-CUI-8 — Bar Display While Reconnecting. OPEN (2026-12-09).**
+CR-CUI-20 defines the bar on zone entry only. After a connection drop the client reconnects with its token (10–15 s today, TD-132); meanwhile the client clears the skill state of the old entry, so every skill slot reads Locked (seen in Client State Mirror story 013's run). Decide what the bar shows while reconnecting: keep unlocks (slots Ready, cooldowns cleared until `SkillCooldownSnapshot`), or a distinct reconnecting state (e.g. the whole bar dimmed, taps ignored). Tracked as TD-131.
+*Owner: Combat UI + HUD (login / reconnect flow). Advisory.*

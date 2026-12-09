@@ -1,7 +1,7 @@
 # Story 013: Combat UI End-to-End Checks (TD-127)
 
 > **Epic**: Client State Mirror
-> **Status**: Ready
+> **Status**: Complete (2026-12-09)
 > **Layer**: Presentation
 > **Type**: Integration (readiness 2026-12-09: a Client clock change + unit tests, then the manual run; was UI)
 > **Manifest Version**: 2026-11-27
@@ -33,19 +33,19 @@
 
 **Code (automated):**
 
-- [ ] **Extrapolating tick clock**: `SessionTickClock` (`src/Client/Composition/SessionTickClock.cs`) takes the session and an `IClientSessionClock`. `CurrentTick` = the last server tick + `floor((now − anchorTime) × NgoSharedSettings.TICK_RATE)`, where the anchor (tick, time) is taken when a read first sees a new `ClientZoneSession.LastServerTick`. Extrapolation is capped at `MAX_EXTRAPOLATION_TICKS` = 600 (30 s, Unity Transport's default disconnect timeout: the server sends nothing to an idle client on a timer, so the cap must outlast idle silence; code review 2026-12-09). It returns 0 and forgets its anchor whenever the session is not `AwaitingEntry` or `Entered` (reconnecting, ended, …). While connected it never goes backwards: a server tick below the value already returned holds that value until the server catches up; a server tick more than the cap below the anchor is a new timeline (restarted zone) and resets the clock. `ClientComposition` passes its clock in; no per-frame allocation.
-- [ ] **Clock tests** (`tests/EditMode/ClientStateMirror/SessionTickClock_tests.cs`): advances 20 ticks per second with no envelope; re-anchors on a new server tick (not on a repeat; at the read, not the arrival); cap boundary and resume after the cap; never decreases, and the hold releases exactly when the server catches up; 0 before entry, while reconnecting, after the session ends and while awaiting a new entry; a new entry starts from its own tick; a new timeline far below resets without a read in between; wraparound; plus a composition test that the tick clock moves with the composition's injected clock. Deterministic fake clock.
+- [x] **Extrapolating tick clock**: `SessionTickClock` (`src/Client/Composition/SessionTickClock.cs`) takes the session and an `IClientSessionClock`. `CurrentTick` = the last server tick + `floor((now − anchorTime) × NgoSharedSettings.TICK_RATE)`, where the anchor (tick, time) is taken when a read first sees a new `ClientZoneSession.LastServerTick`. Extrapolation is capped at `MAX_EXTRAPOLATION_TICKS` = 600 (30 s, Unity Transport's default disconnect timeout: the server sends nothing to an idle client on a timer, so the cap must outlast idle silence; code review 2026-12-09). It returns 0 and forgets its anchor whenever the session is not `AwaitingEntry` or `Entered` (reconnecting, ended, …). While connected it never goes backwards: a server tick below the value already returned holds that value until the server catches up; a server tick more than the cap below the anchor is a new timeline (restarted zone) and resets the clock. `ClientComposition` passes its clock in; no per-frame allocation.
+- [x] **Clock tests** (`tests/EditMode/ClientStateMirror/SessionTickClock_tests.cs`): advances 20 ticks per second with no envelope; re-anchors on a new server tick (not on a repeat; at the read, not the arrival); cap boundary and resume after the cap; never decreases, and the hold releases exactly when the server catches up; 0 before entry, while reconnecting, after the session ends and while awaiting a new entry; a new entry starts from its own tick; a new timeline far below resets without a read in between; wraparound; plus a composition test that the tick clock moves with the composition's injected clock. Deterministic fake clock.
 
 **Manual run** (the story 012 scene `Assets/Scenes/DevHarness/ClientBootstrap.unity`):
 
-- [ ] **AC-CUI-3 / AC-AB-11**: on a new character's first entry, the bar fills with the server's default layout; frame-stepped (Pause + Step) from entry, no frame shows an empty bar after the first filled one; screenshot of the first filled frame.
-- [ ] **AC-CUI-6 / AC-CUI-18 / AC-AB-17**: bind a skill to a slot; then (1) Leave and enter again, (2) exit Play and Play again, (3) log out and in. The changed slot is the same after each. *(The client has no zone-to-zone transfer; GDD AC-CUI-6 asks for leave and re-enter.)*
-- [ ] **AC-CUI-8 (arc smoothness, on Rush)**: with the character at level 20, cast Rush (Self, 400 ticks = 20 s). The arc starts at once, shrinks every rendered frame (frame-stepped: the fraction changes between consecutive frames, no run of identical frames longer than one server tick), and empties within one tick of the server expiry (zone log tick vs. visual). The real Stab check stays deferred (below).
-- [ ] **AC-CUI-9** (code review 2026-12-09, user decision: via a drop): cast Rush, then press the harness's editor-only **Drop connection** button during its cooldown (the session stops the transport and reconnects with its token; the server keeps the slot and its cooldowns). On re-entry the slot first shows Ready, then the arc resumes from `SkillCooldownSnapshot` with the remaining time and empties at the server expiry (within one tick). *(A Leave or exit Play releases the slot and its cooldowns — they are not saved, skill-system.md EC-SK-13 — so that path cannot restore them.)*
-- [ ] **Drop button**: `ClientBootstrapDevHarness` shows "Drop connection" only while `Entered`; it logs `[ClientBootstrap] … dropping the connection (token reconnect)` and the zone log shows a reconnect to the same entity, not a new admission.
-- [ ] **Potion use** (moved from story 012): with `current_hp` below max and an HP potion in the bag, an HP potion tap sends `UseItemRequest` (zone log); stock −1 and HP rise on the bar's views.
-- [ ] **Deferred rows recorded**: real Warrior Stab accepted on a mob (AC-CUI-8 as written) and AC-CUI-21 (locked → ready by gaining a level from a kill) are recorded in the evidence doc as deferred until client movement; device rows AC-AB-02 and AC-CUI-17 as deferred to TD-122 / TD-124.
-- [ ] **TD-127** updated: narrowed to the deferred rows (Stab on a mob, AC-CUI-21, the device rows), plus any row that failed.
+- [x] **AC-CUI-3 / AC-AB-11**: on a new character's first entry, the bar fills with the server's default layout; frame-stepped (Pause + Step) from entry, no frame shows an empty bar after the first filled one; screenshot of the first filled frame.
+- [x] **AC-CUI-6 / AC-CUI-18 / AC-AB-17**: bind a skill to a slot; then (1) Leave and enter again, (2) exit Play and Play again, (3) log out and in. The changed slot is the same after each. *(The client has no zone-to-zone transfer; GDD AC-CUI-6 asks for leave and re-enter.)*
+- [x] **AC-CUI-8 (arc smoothness, on Rush)**: with the character at level 20, cast Rush (Self, 400 ticks = 20 s). The arc starts at once, shrinks every rendered frame (frame-stepped: the fraction changes between consecutive frames, no run of identical frames longer than one server tick), and empties within one tick of the server expiry (zone log tick vs. visual). The real Stab check stays deferred (below).
+- [x] **AC-CUI-9** (code review 2026-12-09, user decision: via a drop): cast Rush, then press the harness's editor-only **Drop connection** button during its cooldown (the session stops the transport and reconnects with its token; the server keeps the slot and its cooldowns). On re-entry the slot first shows Ready, then the arc resumes from `SkillCooldownSnapshot` with the remaining time and empties at the server expiry (within one tick). *(A Leave or exit Play releases the slot and its cooldowns — they are not saved, skill-system.md EC-SK-13 — so that path cannot restore them.)*
+- [x] **Drop button**: `ClientBootstrapDevHarness` shows "Drop connection" only while `Entered`; it logs `[ClientBootstrap] … dropping the connection (token reconnect)` and the zone log shows a reconnect to the same entity, not a new admission.
+- [x] **Potion use** (moved from story 012): with `current_hp` below max and an HP potion in the bag, an HP potion tap sends `UseItemRequest` (zone log); stock −1 and HP rise on the bar's views.
+- [x] **Deferred rows recorded**: real Warrior Stab accepted on a mob (AC-CUI-8 as written) and AC-CUI-21 (locked → ready by gaining a level from a kill) are recorded in the evidence doc as deferred until client movement; device rows AC-AB-02 and AC-CUI-17 as deferred to TD-122 / TD-124.
+- [x] **TD-127** updated: narrowed to the deferred rows (Stab on a mob, AC-CUI-21, the device rows), plus any row that failed.
 
 ---
 
@@ -88,7 +88,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/EditMode/ClientStateMirror/SessionTickClock_tests.cs` + `production/qa/evidence/client-state-mirror-013-evidence.md` (screenshots, SQL used, sign-off)
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created: `SessionTickClock_tests.cs` (19) and `production/qa/evidence/client-state-mirror-013-evidence.md`
 
 ---
 
@@ -96,3 +96,18 @@
 
 - Depends on: Story 012 (Complete 2026-12-09)
 - Unlocks: None (narrows TD-127 to the rows that need client movement or a device)
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-09
+**Criteria**: 10/10 passing (AC-CUI-9 on the GDD's pass / fail conditions; deferred by design and recorded: real Stab on a mob, AC-CUI-21, AC-AB-02, AC-CUI-17 — they stay in TD-127)
+**Deviations** (advisory):
+- AC-CUI-9 "first shows Ready" (story wording): `SkillCooldownSnapshot` is applied in the entry frame, so no Ready frame is visible; the GDD's fail conditions are not met. While reconnecting, the skill slots show **Locked** (`ClientSkillStateMirror.OnZoneExit` clears unlocks; CR-CUI-20 does not cover reconnecting): user decision, logged as TD-131 and Combat UI OQ-CUI-8.
+- A drop takes 10–15 s to recover because the zone frees a session only after its heartbeat timeout: TD-132.
+**Out-of-scope changes** (manual-run findings, user approved 2026-12-09):
+- `src/Client/Session/ClientZoneSession.cs`, `ClientZoneSessionConfig.cs`: a refused token reconnect is retried with the same token (`ReconnectLoginAttempts` 5, `ReconnectRetryBaseDelaySeconds` 1, doubling: 1 + 2 + 4 + 8 = 15 s, outlasting the server's 10 s heartbeat timeout). Tests: `tests/EditMode/Client/ClientZoneSession_tests.cs` (+9, one rewritten), `tests/EditMode/ClientStateMirror/ClientMessageDispatcher_tests.cs` (one test set to a single attempt).
+- Dev harness (editor-only): `src/DevHarness/ClientBootstrap/ClientBootstrapRunLog.cs` (Console evidence lines) and `ClientBootstrapDevHarness.cs` ("Pause On First Snapshot", entity id on `entered`).
+**Test Evidence**: Integration: `tests/EditMode/ClientStateMirror/SessionTickClock_tests.cs` (19) + `ClientComposition_tests.cs` tick-clock test; EditMode suite green in the Test Runner (user, 2026-12-09); manual run in `production/qa/evidence/client-state-mirror-013-evidence.md` (screenshot `devharness-013-2a.png`).
+**Code Review**: Complete (`/code-review` 2026-12-09 on the clock; the reconnect retry and harness logging were reviewed inline during the run, not by a separate `/code-review`)

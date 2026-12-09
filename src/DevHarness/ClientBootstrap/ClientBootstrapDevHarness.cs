@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using IronGrind.Authentication;
+using IronGrind.CharacterStats;
 using IronGrind.Client.Auth;
 using IronGrind.Client.Composition;
 using IronGrind.Client.Session;
@@ -21,6 +22,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
     /// the action bar presenter to a real <see cref="ClientComposition"/>. Never logs the password or the token.
     /// Settings come from a <see cref="ZoneEntryHarnessConfig"/> asset with the same command-line overrides as
     /// <see cref="ZoneEntryDevHarness"/>. The local class is the config's class (user decision 2026-12-09, TD-130).
+    /// Story 013 adds <see cref="ClientBootstrapRunLog"/> Console lines and an optional Editor pause at the first snapshot.
     /// </summary>
     public sealed class ClientBootstrapDevHarness : MonoBehaviour
     {
@@ -40,6 +42,10 @@ namespace IronGrind.DevHarness.ClientBootstrap
         [SerializeField] private ClassDatabase _classDatabase;
         [SerializeField] private SkillBarPresenter _presenter;
         [SerializeField] private ClientCompositionRoot _root;
+
+        [Tooltip("Story 013 AC-CUI-3: pause the Editor (Debug.Break) at the end of the frame that assembles the first entry "
+                 + "snapshot, so the first bar fill can be stepped frame by frame without stepping through the connect.")]
+        [SerializeField] private bool _pauseOnFirstSnapshot;
 
         /// <summary>JsonUtility overlay: sets the private serialized URL field of <see cref="AuthClientConfig"/>.</summary>
         [Serializable]
@@ -63,6 +69,9 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private GameObject _networkGo;
         private byte[] _lastSnapshot = new byte[0];
         private int _lastSnapshotLength;
+        private bool _pausedOnSnapshot;
+        private ClientBootstrapRunLog _runLog;
+        private readonly List<ItemID> _itemIds = new List<ItemID>();
 
         private bool _overridesApplied;
         private bool _previousRunInBackground;
@@ -197,6 +206,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 IronGrind.ItemDatabase.ItemDatabase items = LoadAllItems();
                 _composition = new ClientComposition(_session, _clock, _skillDatabase, classRegistry, items, _config.ClassType);
                 _root.Attach(_composition, _presenter);
+                _runLog = new ClientBootstrapRunLog(_composition, _session, _composition.BindingMenuCatalog.ClassSkills,
+                    _itemIds, () => _presenter != null ? _presenter.Layout : null, Milestone);
 
                 _session.SnapshotAssembled += OnSnapshotAssembled;
                 _session.Entered += OnEntered;
@@ -207,6 +218,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
             catch (Exception e)
             {
                 Milestone("session setup failed: " + e.GetType().Name + ": " + e.Message);
+                _runLog?.Dispose();
+                _runLog = null;
                 // A half-built setup (e.g. WirePresenter threw after the composition attached to the session) is torn
                 // down here: the root may never have stored the composition, and the buttons must not show.
                 _composition?.Dispose();
@@ -235,15 +248,17 @@ namespace IronGrind.DevHarness.ClientBootstrap
             return transport;
         }
 
-        private static IronGrind.ItemDatabase.ItemDatabase LoadAllItems()
+        private IronGrind.ItemDatabase.ItemDatabase LoadAllItems()
         {
             var records = new List<ItemDefinition>();
+            _itemIds.Clear();
             foreach (string guid in UnityEditor.AssetDatabase.FindAssets("t:ItemDefinition", new[] { ITEM_ASSET_FOLDER }))
             {
                 var def = UnityEditor.AssetDatabase.LoadAssetAtPath<ItemDefinition>(UnityEditor.AssetDatabase.GUIDToAssetPath(guid));
                 if (def != null)
                 {
                     records.Add(def);
+                    _itemIds.Add(def.ItemId);
                 }
             }
 
@@ -264,11 +279,24 @@ namespace IronGrind.DevHarness.ClientBootstrap
             Buffer.BlockCopy(buffer, 0, _lastSnapshot, 0, length);
             _lastSnapshotLength = length;
             Milestone("snapshot assembled bytes=" + length.ToString(CultureInfo.InvariantCulture));
+            if (_pauseOnFirstSnapshot && !_pausedOnSnapshot)
+            {
+                _pausedOnSnapshot = true;
+                Milestone("pausing the Editor at the end of this frame (Pause On First Snapshot); press Step to advance");
+                Debug.Break();
+            }
         }
 
         private void OnEntered()
         {
-            Milestone("entered");
+            Milestone("entered entity=" + _session.LocalEntityId.ToString(CultureInfo.InvariantCulture)
+                      + " serverTick=" + _session.LastServerTick.ToString(CultureInfo.InvariantCulture));
+        }
+
+        private void LateUpdate()
+        {
+            // After the root's Update (composition tick) and the presenter's Update: logs what this frame received.
+            _runLog?.Tick();
         }
 
         private void OnEntryFailed(ZoneEntryFailureReason reason)
@@ -337,6 +365,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
 
             // The root also disposes it on its own OnDestroy (Dispose is idempotent); disposing here makes the teardown
             // independent of the two components' OnDestroy order and lets the evidence run see it in the Console.
+            _runLog?.Dispose();
+            _runLog = null;
             if (_composition != null)
             {
                 _composition.Dispose();

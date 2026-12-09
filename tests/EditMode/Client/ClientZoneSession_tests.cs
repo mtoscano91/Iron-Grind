@@ -853,18 +853,231 @@ namespace IronGrind.Tests.EditMode.Client.Session
         }
 
         [Test]
-        public void test_session_failed_reconnect_login_ends_session_with_no_retry()
+        public void test_session_failed_reconnect_login_with_one_attempt_ends_session_with_no_retry()
         {
+            // Arrange
+            _session = NewSession(new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, ReconnectLoginAttempts = 1 });
             EnterZone();
             _transport.Listener.OnDisconnected();
-            _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
 
+            // Act
+            _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+            _clock.Now += 60.0;
+            _session.Update();
+
+            // Assert
             Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
             Assert.AreEqual(1, _endedCount);
             Assert.AreEqual(2, _login.Calls.Count);
             Assert.AreEqual(1, CountTokenPathLogins(_login));
             Assert.IsTrue(_logs.Contains("reconnect failed"));
             Assert.IsTrue(_session.IsTokenZeroed());
+        }
+
+        // ---------- Client State Mirror Story 013: reconnect retry ----------
+
+        [Test]
+        public void test_session_refused_reconnect_waits_base_delay_then_retries_with_same_token()
+        {
+            // Arrange
+            EnterZone();
+            _transport.Listener.OnDisconnected();
+            double refusedAt = _clock.Now;
+
+            // Act
+            _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+            _clock.Now = refusedAt + _config.ReconnectRetryBaseDelaySeconds - 0.01;
+            _session.Update();
+            int loginsBeforeDelay = CountTokenPathLogins(_login);
+            _clock.Now = refusedAt + _config.ReconnectRetryBaseDelaySeconds;
+            _session.Update();
+
+            // Assert
+            Assert.AreEqual(1, loginsBeforeDelay, "no retry before the base delay");
+            Assert.AreEqual(2, CountTokenPathLogins(_login));
+            CollectionAssert.AreEqual(TokenA, _login.Calls[2].Token);
+            Assert.AreEqual("", _login.Calls[2].Password);
+            Assert.AreEqual(ClientZoneSessionState.Reconnecting, _session.State);
+            Assert.AreEqual(0, _endedCount);
+            Assert.IsFalse(_session.IsTokenZeroed());
+            Assert.IsTrue(_logs.Contains("reconnect refused; retry 1/4 in 1 s"));
+        }
+
+        [Test]
+        public void test_session_retry_waits_double_each_time()
+        {
+            // Arrange
+            EnterZone();
+            _transport.Listener.OnDisconnected();
+            double baseDelay = _config.ReconnectRetryBaseDelaySeconds;
+            var gaps = new List<double>();
+
+            // Act: refuse three times, measuring when each retry login goes out
+            for (int retry = 0; retry < 3; retry++)
+            {
+                double refusedAt = _clock.Now;
+                int before = CountTokenPathLogins(_login);
+                _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+                double expected = baseDelay * Math.Pow(2.0, retry);
+                _clock.Now = refusedAt + expected - 0.01;
+                _session.Update();
+                Assert.AreEqual(before, CountTokenPathLogins(_login), "retry " + (retry + 1) + " went out early");
+                _clock.Now = refusedAt + expected;
+                _session.Update();
+                gaps.Add(_clock.Now - refusedAt);
+            }
+
+            // Assert
+            CollectionAssert.AreEqual(new[] { baseDelay, baseDelay * 2, baseDelay * 4 }, gaps);
+            Assert.AreEqual(4, CountTokenPathLogins(_login));
+        }
+
+        [Test]
+        public void test_session_all_reconnect_attempts_refused_ends_session_and_zeroes_token()
+        {
+            // Arrange
+            EnterZone();
+            _transport.Listener.OnDisconnected();
+
+            // Act
+            for (int attempt = 0; attempt < _config.ReconnectLoginAttempts; attempt++)
+            {
+                _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+                _clock.Now += 60.0;
+                _session.Update();
+            }
+
+            // Assert
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(1, _endedCount);
+            Assert.AreEqual(_config.ReconnectLoginAttempts, CountTokenPathLogins(_login));
+            Assert.IsTrue(_logs.Contains("reconnect failed"));
+            Assert.IsTrue(_session.IsTokenZeroed());
+            Assert.AreEqual(0, _failures.Count, "a failed reconnect ends the session without an entry failure");
+        }
+
+        [Test]
+        public void test_session_retry_after_refusal_reconnects_and_reenters()
+        {
+            // Arrange
+            EnterZone();
+            _transport.Listener.OnDisconnected();
+            _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+            _clock.Now += _config.ReconnectRetryBaseDelaySeconds;
+            _session.Update();
+
+            // Act
+            _login.Complete(Ok(TokenB, ZONE_ID, ZONE_PORT));
+            _transport.Listener.OnConnected();
+            FeedFullSnapshot(SNAPSHOT_VERSION + 1);
+
+            // Assert
+            Assert.AreEqual(ClientZoneSessionState.Entered, _session.State);
+            Assert.AreEqual(2, _enteredCount);
+            Assert.IsTrue(_logs.Contains("reconnect ok zone=3 port=7777"));
+            SessionHandshakeCodec.TryReadBody(SentOfType(SessionHandshake.MessageTypeId)[1].AsSpan(ENVELOPE), out SessionHandshake second);
+            CollectionAssert.AreEqual(TokenB, second.SessionToken);
+            Assert.AreEqual(0, _endedCount);
+        }
+
+        [Test]
+        public void test_session_leave_during_retry_wait_ends_without_further_login()
+        {
+            // Arrange
+            EnterZone();
+            _transport.Listener.OnDisconnected();
+            _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+
+            // Act
+            _session.Leave();
+            _clock.Now += 60.0;
+            _session.Update();
+
+            // Assert
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(1, CountTokenPathLogins(_login));
+            Assert.AreEqual(1, _endedCount);
+            Assert.IsTrue(_session.IsTokenZeroed());
+        }
+
+        [Test]
+        public void test_session_completed_entry_restores_all_reconnect_attempts()
+        {
+            // Arrange: first drop uses four of the five attempts, then succeeds
+            EnterZone();
+            _transport.Listener.OnDisconnected();
+            for (int i = 0; i < 3; i++)
+            {
+                _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+                _clock.Now += 60.0;
+                _session.Update();
+            }
+
+            _login.Complete(Ok(TokenB, ZONE_ID, ZONE_PORT));
+            _transport.Listener.OnConnected();
+            FeedFullSnapshot(SNAPSHOT_VERSION + 1);
+
+            // Act: a second drop is refused once
+            _transport.Listener.OnDisconnected();
+            _login.Complete(LoginResponse.ForFailure(AuthFailureReason.InvalidCredentials));
+            _clock.Now += 60.0;
+            _session.Update();
+
+            // Assert: it retries instead of ending
+            Assert.AreEqual(ClientZoneSessionState.Reconnecting, _session.State);
+            Assert.AreEqual(6, CountTokenPathLogins(_login));
+            Assert.AreEqual(0, _endedCount);
+        }
+
+        [Test]
+        public void test_session_snapshot_timeout_reconnect_is_also_retried_when_refused()
+        {
+            // Arrange
+            BeginAndConnect();
+            _clock.Now = REASSEMBLY_TIMEOUT;
+            _session.Update();
+
+            // Act
+            _login.Complete(LoginResponse.ForFailure(AuthFailureReason.ServerError));
+            _clock.Now += _config.ReconnectRetryBaseDelaySeconds;
+            _session.Update();
+
+            // Assert
+            Assert.AreEqual(ClientZoneSessionState.Reconnecting, _session.State);
+            Assert.AreEqual(2, CountTokenPathLogins(_login));
+        }
+
+        [Test]
+        public void test_session_config_default_retry_waits_outlast_the_server_heartbeat_timeout()
+        {
+            // Arrange: the zone only frees a dropped session after its heartbeat timeout, so the retries must outlast it.
+            var config = new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL };
+            double totalWait = 0.0;
+
+            // Act
+            for (int retry = 0; retry < config.ReconnectLoginAttempts - 1; retry++)
+            {
+                totalWait += config.ReconnectRetryBaseDelaySeconds * Math.Pow(2.0, retry);
+            }
+
+            // Assert
+            Assert.AreEqual(5, config.ReconnectLoginAttempts);
+            Assert.Greater(totalWait, config.HeartbeatTimeoutSeconds);
+        }
+
+        [Test]
+        public void test_session_config_reconnect_attempts_zero_and_bad_delay_are_rejected()
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, ReconnectLoginAttempts = 0 }.Validate());
+            Assert.Throws<InvalidOperationException>(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, ReconnectRetryBaseDelaySeconds = 0.0 }.Validate());
+            Assert.Throws<InvalidOperationException>(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, ReconnectRetryBaseDelaySeconds = double.NaN }.Validate());
+            Assert.Throws<InvalidOperationException>(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, ReconnectRetryBaseDelaySeconds = double.PositiveInfinity }.Validate());
+            Assert.DoesNotThrow(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, ReconnectLoginAttempts = 1 }.Validate());
         }
 
         [Test]

@@ -626,12 +626,13 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
         private ClientZoneSession _session;
         private ExitCounter _exit;
 
-        private void NewSession()
+        private void NewSession(int reconnectLoginAttempts = 5)
         {
             _transport = new FakeTransport();
             _login = new FakeLogin();
             _session = new ClientZoneSession(
-                new ClientZoneSessionConfig { GatewayBaseUrl = "https://127.0.0.1:8443" }, _login, _transport, new FakeClock(), null);
+                new ClientZoneSessionConfig { GatewayBaseUrl = "https://127.0.0.1:8443", ReconnectLoginAttempts = reconnectLoginAttempts },
+                _login, _transport, new FakeClock(), null);
             _session.SetMessageDispatcher(_dispatcher);
             _exit = new ExitCounter();
             _dispatcher.AddZoneExitListener(_exit);
@@ -873,7 +874,7 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
         [Test]
         public void test_dispatcher_session_reconnect_then_failed_login_does_not_call_exit_twice()
         {
-            NewSession();
+            NewSession(reconnectLoginAttempts: 1); // no retry: the single refused login ends the session
             _session.Begin("alice", "pw");
             ConnectAndEnter();
             _transport.Listener.OnDisconnected();

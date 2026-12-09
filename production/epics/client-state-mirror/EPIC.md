@@ -3,7 +3,7 @@
 > **Layer**: Presentation (Client side, plus one server fix)
 > **GDD**: design/gdd/combat-ui.md (TR-cui-010). No GDD of its own: split out of the Combat UI epic (user decision 2026-11-30)
 > **Architecture Module**: `IronGrind.Client` (`src/Client/`), behind the read-only views and request senders declared in `IronGrind.Foundation` (ADR-012)
-> **Status**: In Progress (001, 002, 003 Complete 2026-12-04)
+> **Status**: Complete (2026-12-09; all 14 stories Complete)
 > **Stories**: 13 (written 2026-12-04) — see Stories below
 
 ## Overview
@@ -59,7 +59,7 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 | 010 | [Client party state (OQ-PP-4)](story-010-party-state.md) | Logic | Complete (2026-12-04) | ADR-012 |
 | 011 | [Client chat state and local cooldown line (OQ-PCP-1)](story-011-chat-state.md) | Logic | Complete (2026-12-09) | ADR-012 |
 | 012 | [Client composition and bootstrap scene](story-012-client-composition-bootstrap.md) | Integration | Complete (2026-12-09) | ADR-012, ADR-016 |
-| 013 | [Combat UI end-to-end checks (TD-127)](story-013-td127-end-to-end-run.md) | Integration | Ready | ADR-008, ADR-012 |
+| 013 | [Combat UI end-to-end checks (TD-127)](story-013-td127-end-to-end-run.md) | Integration | Complete (2026-12-09) | ADR-008, ADR-012 |
 | 014 | [Local player identity message (client's own entity id)](story-014-local-player-identity.md) | Integration | Complete (2026-12-04) | ADR-004, ADR-012 |
 
 *Story 014 added 2026-12-04 (story 004 readiness, user decision): no message told the client its own entity id, which every request envelope needs; 014 must land before 004 and 006.* *Created 2026-12-04 (`/create-stories`, lean — QL-STORY-READY skipped). User decision 2026-12-04: the client gets its own MP through a new self-resource message (story 002); stats and leveling views stay out of this epic. Open at readiness: story 002 id / delivery class; story 005 move `SkillDatabase` types to Foundation vs. a Foundation read interface.*
@@ -76,6 +76,6 @@ This epic is complete when:
 
 ## Next Step
 
-Run `/dev-story production/epics/client-state-mirror/story-013-td127-end-to-end-run.md` (readiness 2026-12-09: Ready; extrapolating tick clock first, then the manual run; real Stab on a mob and AC-CUI-21 stay deferred in TD-127 until client movement).
+Epic complete (2026-12-09). Story 013's run narrowed TD-127 to the rows that need client movement (real Stab on a mob, AC-CUI-21) or a device (AC-AB-02, AC-CUI-17), and logged TD-131 (bar Locked while reconnecting; Combat UI OQ-CUI-8) and TD-132 (server frees a dropped session only after its heartbeat timeout). Next on the post-auth roadmap: client movement + entities with TD-107 / TD-119.
 
 *Created 2026-12-04 (`/create-epics`, lean — PR-EPIC skipped).*

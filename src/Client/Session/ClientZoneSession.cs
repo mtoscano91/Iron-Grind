@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using IronGrind.Authentication;
 using IronGrind.CharacterPersistence;
 using IronGrind.Currency;
@@ -38,7 +39,7 @@ namespace IronGrind.Client.Session
 
     /// <summary>
     /// Pure C# client zone entry (Authentication Story 018): login, connect, <c>SessionHandshake</c>, snapshot reassembly,
-    /// <c>ZoneEntryAck</c>, heartbeat and one token reconnect. Drive it with <see cref="Update"/> every frame and route
+    /// <c>ZoneEntryAck</c>, heartbeat and one token reconnect (retried when refused). Drive it with <see cref="Update"/> every frame and route
     /// the transport callbacks to it (the constructor registers it as the transport listener).
     /// </summary>
     /// <remarks>
@@ -46,6 +47,11 @@ namespace IronGrind.Client.Session
     /// Decision B: on a snapshot timeout no <c>ZoneSnapshotRequest</c> is sent; the session reconnects once.</para>
     /// <para>Reconnect allowance: one per entry chain, shared by the snapshot timeout and the unexpected close after
     /// the ack. It is restored when an entry completes (ack sent), so a later drop may reconnect once again.</para>
+    /// <para>Reconnect retry (Client State Mirror Story 013): a refused token-path login is retried, with the same token,
+    /// up to <c>ReconnectLoginAttempts</c> logins in all, waiting <c>ReconnectRetryBaseDelaySeconds</c> and doubling
+    /// before each retry (the zone refuses the token while it still sees the old connection as live). The session stays
+    /// <see cref="ClientZoneSessionState.Reconnecting"/> while it waits; <see cref="Update"/> sends the retry. When every
+    /// attempt is refused the session ends. <see cref="Leave"/> during the wait ends it with no further login.</para>
     /// <para><c>ZoneSessionEnded</c> from the server is treated exactly like a transport close.</para>
     /// <para>Connect timeout: if the transport has not connected <c>ConnectTimeoutSeconds</c> after it was started
     /// (initial connection or reconnect), the entry fails with <see cref="ZoneEntryFailureReason.ConnectTimeout"/>;
@@ -82,6 +88,9 @@ namespace IronGrind.Client.Session
         private ushort _port;
         private bool _loginIsReconnect;
         private bool _reconnectUsed;
+        private int _reconnectAttempt;
+        private bool _retryPending;
+        private double _retryAt;
         private bool _transportActive;
         private bool _handshakeSent;
         private double _snapshotDeadline;
@@ -214,9 +223,15 @@ namespace IronGrind.Client.Session
             _dispatcher = dispatcher;
         }
 
-        /// <summary>Drives the connect and snapshot deadlines and the heartbeat. Call every frame. Allocation free.</summary>
+        /// <summary>Drives the connect and snapshot deadlines, the reconnect retry wait and the heartbeat. Call every frame. Allocation free.</summary>
         public void Update()
         {
+            if (State == ClientZoneSessionState.Reconnecting && _retryPending && _clock.Now >= _retryAt)
+            {
+                RequestReconnectLogin();
+                return;
+            }
+
             if (State == ClientZoneSessionState.Connecting && _clock.Now >= _connectDeadline)
             {
                 Log("connect timeout");
@@ -468,8 +483,32 @@ namespace IronGrind.Client.Session
 
             LocalEntityId = 0u; // after NotifyZoneExit, so zone exit listeners can still read it
 
+            _reconnectAttempt = 0;
+            RequestReconnectLogin();
+        }
+
+        private void RequestReconnectLogin()
+        {
+            _retryPending = false;
+            _reconnectAttempt++;
             _loginIsReconnect = true;
             _login.Login(_username, "", _token, _onLoginDone);
+        }
+
+        /// <summary>Schedules the next reconnect login; false when every attempt is used.</summary>
+        private bool TryScheduleReconnectRetry()
+        {
+            if (_reconnectAttempt >= _config.ReconnectLoginAttempts)
+            {
+                return false;
+            }
+
+            double delay = _config.ReconnectRetryBaseDelaySeconds * Math.Pow(2.0, _reconnectAttempt - 1);
+            _retryPending = true;
+            _retryAt = _clock.Now + delay;
+            Log("reconnect refused; retry " + _reconnectAttempt + "/" + (_config.ReconnectLoginAttempts - 1) + " in "
+                + delay.ToString("0.###", CultureInfo.InvariantCulture) + " s");
+            return true;
         }
 
         private void OnLoginDone(LoginResponse response)
@@ -484,6 +523,11 @@ namespace IronGrind.Client.Session
             {
                 if (reconnect)
                 {
+                    if (TryScheduleReconnectRetry())
+                    {
+                        return;
+                    }
+
                     Log("reconnect failed");
                     End();
                 }
@@ -507,6 +551,7 @@ namespace IronGrind.Client.Session
         private void StartConnection()
         {
             LocalEntityId = 0u;
+            _retryPending = false;
             State = ClientZoneSessionState.Connecting;
             _collector.Reset();
             _tracker = new HeartbeatActivityTracker();
@@ -537,6 +582,7 @@ namespace IronGrind.Client.Session
             }
 
             bool wasEntered = State == ClientZoneSessionState.Entered;
+            _retryPending = false;
             State = ClientZoneSessionState.Ended;
             NotifyZoneExit(wasEntered);
             LocalEntityId = 0u; // after NotifyZoneExit, so zone exit listeners can still read it

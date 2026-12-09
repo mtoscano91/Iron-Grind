@@ -24,6 +24,21 @@ namespace IronGrind.Client.Session
         /// </summary>
         public int ConnectTimeoutSeconds { get; set; } = 10;
 
+        /// <summary>
+        /// RECONNECT_LOGIN_ATTEMPTS: token-path logins one reconnect may make before the session ends (default 5: the
+        /// first try and 4 retries). A zone refuses the token while it still sees the old connection as live, and it only
+        /// stops seeing it so after its heartbeat timeout (<see cref="HeartbeatTimeoutSeconds"/>, 10 s from the client's
+        /// last packet; closing the transport does not end it sooner). So the retry waits together must exceed that
+        /// timeout: with the defaults they total 1 + 2 + 4 + 8 = 15 s (Client State Mirror Story 013). At least 1.
+        /// </summary>
+        public int ReconnectLoginAttempts { get; set; } = 5;
+
+        /// <summary>
+        /// RECONNECT_RETRY_BASE_DELAY_SECONDS: wait before the first retry of a refused reconnect login; each later wait
+        /// doubles (default 1: retries 1, 2 and 4 seconds after each refusal). Must be positive.
+        /// </summary>
+        public double ReconnectRetryBaseDelaySeconds { get; set; } = 1.0;
+
         /// <summary>MAX_CLIENT_SNAPSHOT_FRAGMENTS: largest accepted <c>totalFragments</c> (default 32).</summary>
         public int MaxClientSnapshotFragments { get; set; } = 32;
 
@@ -57,6 +72,16 @@ namespace IronGrind.Client.Session
             if (ConnectTimeoutSeconds <= 0)
             {
                 throw new InvalidOperationException("ConnectTimeoutSeconds must be positive.");
+            }
+
+            if (ReconnectLoginAttempts < 1)
+            {
+                throw new InvalidOperationException("ReconnectLoginAttempts must be at least 1.");
+            }
+
+            if (!(ReconnectRetryBaseDelaySeconds > 0.0) || double.IsInfinity(ReconnectRetryBaseDelaySeconds))
+            {
+                throw new InvalidOperationException("ReconnectRetryBaseDelaySeconds must be positive and finite.");
             }
 
             if (MaxClientSnapshotFragments < 1)
