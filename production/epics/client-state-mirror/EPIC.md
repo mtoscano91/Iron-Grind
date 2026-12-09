@@ -57,7 +57,7 @@ OQ-DO-3 and OQ-PP-4 say "ADR if needed". No new ADR was written at epic creation
 | 008 | [Inventory and potion mirror](story-008-inventory-potion-mirror.md) | Logic | Complete (2026-12-04) | ADR-012, ADR-008 |
 | 009 | [Local dead state (OQ-DO-3)](story-009-local-dead-state.md) | Logic | Complete (2026-12-04) | ADR-012 |
 | 010 | [Client party state (OQ-PP-4)](story-010-party-state.md) | Logic | Complete (2026-12-04) | ADR-012 |
-| 011 | [Client chat state and local cooldown line (OQ-PCP-1)](story-011-chat-state.md) | Logic | Ready | ADR-012 |
+| 011 | [Client chat state and local cooldown line (OQ-PCP-1)](story-011-chat-state.md) | Logic | Complete (2026-12-09) | ADR-012 |
 | 012 | [Client composition and bootstrap scene](story-012-client-composition-bootstrap.md) | Integration | Ready | ADR-012, ADR-016 |
 | 013 | [Combat UI end-to-end checks (TD-127)](story-013-td127-end-to-end-run.md) | UI | Ready | ADR-008 |
 | 014 | [Local player identity message (client's own entity id)](story-014-local-player-identity.md) | Integration | Complete (2026-12-04) | ADR-004, ADR-012 |
@@ -76,6 +76,6 @@ This epic is complete when:
 
 ## Next Step
 
-Run `/story-readiness production/epics/client-state-mirror/story-011-chat-state.md` (deps 001, 010 Complete). 012 needs 004-011; 013 last.
+Run `/story-readiness production/epics/client-state-mirror/story-012-client-composition-bootstrap.md` (deps 004-011 Complete). 013 last.
 
 *Created 2026-12-04 (`/create-epics`, lean — PR-EPIC skipped).*
