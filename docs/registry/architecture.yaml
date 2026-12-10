@@ -30,7 +30,7 @@
 #   Superseded entries:     Grep pattern="status: superseded"
 
 version: 1
-last_updated: "2026-11-04"
+last_updated: "2026-12-10"
 
 # ─── STATE OWNERSHIP ─────────────────────────────────────────────────────────
 # Who is the authoritative owner of each piece of shared game state.
@@ -103,6 +103,17 @@ state_ownership:
     referenced_by:
       - docs/architecture/ADR-016-gateway-and-authentication-process.md
     added: 2026-11-04
+    revised: ""
+
+  - state: client_zone_entities
+    status: active
+    owner_system: ClientEntityRegistry (IronGrind.Client, plain C#)
+    adr: docs/architecture/ADR-017-client-entity-rendering.md
+    interface: "IClientEntityRegistry (Count, TryGet, GetName, CopyIds, events Added / Removed / StateChanged); filled by the entry snapshot, PlayerJoinedZone/LeftZone, MobEnteredZone/LeftZone, EntityDied/Respawned, EntityPositionUpdate, SelfPositionUpdate, EntityHealthUpdate; cleared on zone exit"
+    write_access: ClientEntityRegistry-only (from its message handlers)
+    referenced_by:
+      - docs/architecture/ADR-017-client-entity-rendering.md
+    added: 2026-12-10
     revised: ""
 
 # Example:
@@ -324,6 +335,20 @@ interfaces:
     added: 2026-11-04
     revised: ""
 
+  - contract: entity_render_pose
+    status: active
+    pattern: direct_call
+    producer: LastServerPositionSource (MVP, last server position); the Client-Side Prediction epic's interpolating / predicting source replaces it at composition
+    consumers:
+      - EntityViewPool (writes view transforms in LateUpdate)
+      - MovementCameraFollow (through the local player's view)
+    adr: docs/architecture/ADR-017-client-entity-rendering.md
+    signal_signature: "IEntityPositionSource (namespace IronGrind.Client.Entities): bool TryGetRenderPose(uint entityId, out Vector3 position, out float facingDegrees) — views never read IClientEntityRegistry positions directly"
+    referenced_by:
+      - docs/architecture/ADR-017-client-entity-rendering.md
+    added: 2026-12-10
+    revised: ""
+
 # Example:
 #
 # interfaces:
@@ -360,6 +385,26 @@ performance_budgets:
     referenced_by:
       - docs/architecture/ADR-011-async-persistence-tick-loop.md
     added: 2026-10-07
+    revised: ""
+
+  - system: client_entity_views
+    status: active
+    budget_ms: 0.5
+    adr: docs/architecture/ADR-017-client-entity-rendering.md
+    notes: "iOS client frame time: EntityViewPool's single LateUpdate over up to 200 views (SetPositionAndRotation), 0 B GC per frame in the steady state. Device verification pending (ADR-017 Engine Compatibility (2))."
+    referenced_by:
+      - docs/architecture/ADR-017-client-entity-rendering.md
+    added: 2026-12-10
+    revised: ""
+
+  - system: client_entity_draw_calls
+    status: active
+    budget_ms: 0.0
+    adr: docs/architecture/ADR-017-client-entity-rendering.md
+    notes: "Draw-call allocation, not frame time: entities get 60 of the 100 draw calls per frame (technical-preferences, mobile); scene, terrain and UI the other 40. Measured as Frame Debugger draw calls (one per renderer) at combat camera distance. Above budget: art-bible LODs, then GPU-instanced mobs (ADR-017 Decision 8)."
+    referenced_by:
+      - docs/architecture/ADR-017-client-entity-rendering.md
+    added: 2026-12-10
     revised: ""
 
 # Example:
@@ -609,6 +654,17 @@ api_decisions:
     added: 2026-11-04
     revised: ""
 
+  - purpose: client_entity_views
+    status: active
+    api: "One pooled GameObject per zone entity (EntityViewPool + EntityView, IronGrind.Client), created at runtime under one root, prewarmed over several frames behind the entry overlay; prefabs referenced directly by the EntityVisualCatalog ScriptableObject (visual key → prefab, fallback prefab for unknown mobTypeId); dead/alive by swapping Renderer.sharedMaterial; execution order ClientCompositionRoot -100 → EntityViewPool LateUpdate -50 → MovementCameraFollow LateUpdate +50"
+    not: "NGO NetworkObject / NetworkTransform for entities (ADR-004); Addressables loading before the package is adopted; Graphics.RenderMeshInstanced as the default (fallback for mob crowds only); entity views placed in zone scenes (ADR-012); GPU Resident Drawer on the Forward mobile renderer"
+    adr: docs/architecture/ADR-017-client-entity-rendering.md
+    reason: "Testable model separate from views; animated characters need per-entity GameObjects; placeholders swap for art by editing the catalog only; the position seam lets Client-Side Prediction plug in without touching views."
+    referenced_by:
+      - docs/architecture/ADR-017-client-entity-rendering.md
+    added: 2026-12-10
+    revised: ""
+
 # Example:
 #
 # api_decisions:
@@ -843,6 +899,13 @@ forbidden_patterns:
     why: "Keeps Argon2id off the tick (CR-AUTH-4) and credentials off NGO UDP; one place to secure."
     adr: docs/architecture/ADR-016-gateway-and-authentication-process.md
     added: 2026-11-04
+
+  - pattern: entity_view_material_clone
+    status: active
+    description: "Entity views never read Renderer.material or set a MaterialPropertyBlock. Visual state (dead / alive, tint) swaps Renderer.sharedMaterial between shared materials from the EntityVisualCatalog."
+    why: "Renderer.material clones a material per entity (memory, lost batching); a MaterialPropertyBlock makes a URP renderer SRP Batcher incompatible. Both raise CPU and SetPass cost against the 60-draw-call entity budget."
+    adr: docs/architecture/ADR-017-client-entity-rendering.md
+    added: 2026-12-10
 
 # Example:
 #
