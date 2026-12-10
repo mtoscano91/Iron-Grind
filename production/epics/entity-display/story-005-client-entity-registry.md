@@ -1,0 +1,87 @@
+# Story 005: ClientEntityRegistry — Lifecycle and HP
+
+> **Epic**: Entity Display
+> **Status**: Ready
+> **Layer**: Presentation (Client code)
+> **Type**: Logic
+> **Manifest Version**: 2026-11-27
+> **Estimate**: M
+
+## Context
+
+**GDD**: `design/quick-specs/mob-lifecycle-messages-2026-12-10.md` R1–R6; `design/gdd/networking-wire-protocol.md` (`EntityState`, `PlayerJoinedZone`, `PlayerLeftZone`, `MobEnteredZone`, `MobLeftZone`, `EntityDied`, `EntityRespawned`, `EntityHealthUpdate`)
+**Requirement**: `TR-ent-005`
+
+**ADR Governing Implementation**: ADR-017 Client Entity Rendering, Decision 1
+**ADR Decision Summary**: A plain C# `ClientEntityRegistry` (namespace `IronGrind.Client.Entities`) is the only client writer of zone entity state; it registers handlers on `ClientMessageDispatcher` and `session.SnapshotAssembled`, implements `IClientZoneExitListener`, and raises `Added` / `Removed` / `StateChanged` after each committed change.
+
+**Engine**: Unity 6.3 LTS | **Risk**: LOW
+**Engine Notes**: No `UnityEngine.Object` use; `Vector3` only as a value type. EditMode-testable without a scene.
+
+**Control Manifest Rules (this layer)**:
+- Required: ADR-017 registry stance (`docs/registry/architecture.yaml` `client_zone_entities`: write access registry-only); client code in `IronGrind.Client`
+- Forbidden: a second store of zone entities in another mirror
+
+---
+
+## Acceptance Criteria
+
+- [ ] `IClientEntityRegistry` and `ClientEntity` as in ADR-017 Key Interfaces (`Count`, `TryGet`, `GetName`, `CopyIds(List<uint>)`, events `Added`, `Removed`, `StateChanged`).
+- [ ] **Snapshot**: on `SnapshotAssembled`, every `EntityState` becomes an entity (Player → LocalPlayer when id = `LocalEntityId`, else RemotePlayer; Mob with `mobTypeId`), with position, facing, HP, dead flag (`isInDeadState` for players); entities missing from a new snapshot are removed.
+- [ ] **Players**: `PlayerJoinedZone` adds (name, level, position); `PlayerLeftZone` removes.
+- [ ] **Mobs**: `MobEnteredZone` adds or overwrites (idempotent); `MobLeftZone` removes.
+- [ ] **Death**: `EntityDied` sets `IsDead` (player or mob); `EntityRespawned` clears it and sets the position.
+- [ ] **HP**: `EntityHealthUpdate` sets current / max HP; a self-slot update for the local player is ignored (own HP stays with `SelfResourceUpdate`, R6).
+- [ ] **Unknown ids** (R4): `PlayerLeftZone`, `MobLeftZone`, `EntityDied`, `EntityRespawned`, `EntityHealthUpdate` for an unknown id change nothing and log nothing.
+- [ ] **Malformed** bodies: dropped, one warning per message type.
+- [ ] **Events**: raised after the state is committed, once per change; a handler reading the registry sees the new state.
+- [ ] **Zone exit**: clears all entities, raising `Removed` for each.
+- [ ] **Entry gap (R5, client half)**: lifecycle messages (`MobEnteredZone`, `MobLeftZone`, `EntityDied`) that arrive after the snapshot but before the session is Entered are applied, not dropped (buffer or exemption from the pre-Entered drop — decide at readiness with story 003's ordering result).
+- [ ] Handlers allocate nothing per message in the steady state except `PlayerJoinedZone` (name string) and the snapshot.
+
+---
+
+## Implementation Notes
+
+- Pattern: the existing mirrors (`ClientTargetMirror`, `ClientDeathStateMirror`): constructor takes `ClientZoneSession` (for `LocalEntityId`); handlers `On…(uint serverTick, ReadOnlySpan<byte> body)`; snapshot via `SnapshotLocalState`-style reader of the assembled buffer.
+- Storage: `Dictionary<uint, entry>` keyed by entity id; names in a separate `Dictionary<uint, string>`.
+- Positions are written here only from the snapshot, `PlayerJoinedZone`, `MobEnteredZone`, `EntityRespawned`; per-tick position handlers are story 006.
+
+---
+
+## Out of Scope
+
+- Story 006: `EntityPositionUpdate`, `SelfPositionUpdate`, tick ordering, facing, position source.
+- Story 007: target clear.
+- Story 009: composition wiring.
+
+---
+
+## QA Test Cases
+
+- **AC-2**: snapshot — snapshot with local player L, remote P, mob M (type 7, dead player D): kinds, positions (metres), HP, D dead; `Added` ×4; second snapshot without P → `Removed(P)`
+- **AC-3/4**: join/leave and mob enter/left — each raises one event; `MobEnteredZone` for an existing id updates and raises `StateChanged` (not `Added`)
+- **AC-5**: death/respawn — `EntityDied(M)` → `IsDead`, `StateChanged`; `EntityRespawned(P, pos)` → alive at pos
+- **AC-6**: HP — `EntityHealthUpdate(M, 30, 100)` stored; `EntityHealthUpdate(L, …)` ignored (no event)
+- **AC-7**: unknown ids — each message type with id 999: no change, no event, no log (LogAssert.NoUnexpectedReceived)
+- **AC-8**: malformed — wrong length per type: dropped, one warning per type even when repeated
+- **AC-9**: event order — `Added` handler calling `TryGet` sees the entity
+- **AC-10**: zone exit — 3 entities → `Removed` ×3, `Count` 0
+- **AC-11**: entry gap — `MobEnteredZone` delivered after snapshot, before Entered → entity exists after Entered
+- **AC-12**: allocation — 1 000 HP / death / mob-left messages: GC 0 B
+
+---
+
+## Test Evidence
+
+**Story Type**: Logic
+**Required evidence**: `tests/EditMode/EntityDisplay/ClientEntityRegistry_tests.cs` — must exist and pass
+
+**Status**: [ ] Not yet created
+
+---
+
+## Dependencies
+
+- Depends on: Story 001 (codecs); Story 003 (ordering result for the entry-gap decision)
+- Unlocks: Story 006, Story 007, Story 008
