@@ -34,7 +34,8 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
             public void SetListener(IZoneClientTransportListener listener) { Listener = listener; }
             public void Start(string host, ushort port) { }
             public void Stop() { }
-            public void Send(ReadOnlySpan<byte> message) { }
+            public int SendCount;
+            public void Send(ReadOnlySpan<byte> message) { SendCount++; }
         }
 
         private sealed class FakeLogin : IZoneLoginService
@@ -146,6 +147,13 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
         {
             var body = new byte[EntityDied.BodySize];
             EntityDiedCodec.WriteBody(body, id);
+            return body;
+        }
+
+        private static byte[] MobLeftBody(uint id)
+        {
+            var body = new byte[MobLeftZone.BodySize];
+            MobLeftZoneCodec.WriteBody(body, id);
             return body;
         }
 
@@ -723,6 +731,111 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
             Assert.That(_targets.FriendlyTargetId, Is.EqualTo(0u));
         }
 
+        // ---------- mob death / removal (Entity Display Story 007, TR-ent-006) ----------
+
+        [Test]
+        public void test_target_mirror_entity_died_for_the_hostile_mob_clears_the_hostile_slot()
+        {
+            EnterDefault();
+            _sender.SendSetTarget(OTHER_PLAYER_ID);
+            _sender.SendSetTarget(MOB_ID);
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(MOB_ID));
+
+            _targets.OnEntityDied(SERVER_TICK, DiedBody(MOB_ID));
+
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(0u));
+            Assert.That(_targets.FriendlyTargetId, Is.EqualTo(OTHER_PLAYER_ID));
+        }
+
+        [Test]
+        public void test_target_mirror_mob_left_zone_for_the_hostile_mob_clears_the_hostile_slot()
+        {
+            EnterDefault();
+            _sender.SendSetTarget(OTHER_PLAYER_ID);
+            _sender.SendSetTarget(MOB_ID);
+
+            _targets.OnMobLeftZone(SERVER_TICK, MobLeftBody(MOB_ID));
+
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(0u));
+            Assert.That(_targets.FriendlyTargetId, Is.EqualTo(OTHER_PLAYER_ID));
+        }
+
+        [Test]
+        public void test_target_mirror_death_or_removal_of_another_mob_leaves_both_slots()
+        {
+            EnterDefault();
+            _sender.SendSetTarget(OTHER_PLAYER_ID);
+            _sender.SendSetTarget(MOB_ID);
+
+            _targets.OnEntityDied(SERVER_TICK, DiedBody(MOB_ID + 1u));
+            _targets.OnMobLeftZone(SERVER_TICK, MobLeftBody(MOB_ID + 1u));
+
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(MOB_ID));
+            Assert.That(_targets.FriendlyTargetId, Is.EqualTo(OTHER_PLAYER_ID));
+        }
+
+        [Test]
+        public void test_target_mirror_mob_left_zone_with_the_friendly_id_leaves_the_friendly_slot()
+        {
+            EnterDefault();
+            _sender.SendSetTarget(OTHER_PLAYER_ID);
+
+            _targets.OnMobLeftZone(SERVER_TICK, MobLeftBody(OTHER_PLAYER_ID));
+
+            Assert.That(_targets.FriendlyTargetId, Is.EqualTo(OTHER_PLAYER_ID));
+        }
+
+        [Test]
+        public void test_target_mirror_malformed_mob_left_zone_is_ignored_and_warns_once()
+        {
+            EnterDefault();
+            _sender.SendSetTarget(MOB_ID);
+            LogAssert.Expect(LogType.Warning, new Regex("malformed MobLeftZone"));
+
+            _targets.OnMobLeftZone(SERVER_TICK, new byte[3]);
+            _targets.OnMobLeftZone(SERVER_TICK, new byte[5]);
+            _targets.OnMobLeftZone(SERVER_TICK, new byte[MobLeftZone.BodySize]); // id 0
+
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(MOB_ID));
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [Test]
+        public void test_target_mirror_retargeting_a_dying_mob_holds_it_until_mob_left_zone()
+        {
+            // Arrange: the mob died; during the death linger the player taps its corpse again
+            EnterDefault();
+            _sender.SendSetTarget(MOB_ID);
+            _targets.OnEntityDied(SERVER_TICK, DiedBody(MOB_ID));
+
+            // Act
+            _sender.SendSetTarget(MOB_ID);
+
+            // Assert: the slot shows the dead mob (the server ignores it) until the mob is removed
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(MOB_ID));
+            _targets.OnMobLeftZone(SERVER_TICK, MobLeftBody(MOB_ID));
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(0u));
+        }
+
+        [Test]
+        public void test_target_mirror_clearing_a_dead_or_removed_mob_sends_no_deselect()
+        {
+            EnterDefault();
+            _sender.SendSetTarget(MOB_ID);
+            int serial = _selection.SelectionSerial;
+            int sends = _transport.SendCount;
+
+            _targets.OnEntityDied(SERVER_TICK, DiedBody(MOB_ID));
+            _targets.OnMobLeftZone(SERVER_TICK, MobLeftBody(MOB_ID));
+            _sender.SendSetTarget(MOB_ID + 1u);
+            _targets.OnMobLeftZone(SERVER_TICK, MobLeftBody(MOB_ID + 1u));
+
+            Assert.That(_targets.HostileTargetId, Is.EqualTo(0u));
+            Assert.That(_selection.SelectionSerial, Is.EqualTo(serial + 1), "only the explicit SetTarget was sent");
+            Assert.That(_selection.LastSentTargetId, Is.EqualTo(MOB_ID + 1u));
+            Assert.That(_transport.SendCount, Is.EqualTo(sends + 1));
+        }
+
         // ---------- no allocation ----------
 
         [Test]
@@ -735,11 +848,13 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
             byte[] cycleLocalLow = CycleBody(LOCAL_ID, 100);
             byte[] cycleOther = CycleBody(OTHER_PLAYER_ID, 500);
             byte[] died = DiedBody(MOB_ID);
+            byte[] mobLeft = MobLeftBody(MOB_ID);
             byte[] left = LeftBody(OTHER_PLAYER_ID);
             byte[] joined = JoinedBody(OTHER_PLAYER_ID);
             _resources.OnSelfResourceUpdate(SERVER_TICK, self);
             _autoAttack.OnCycleTimerBroadcast(SERVER_TICK, cycleLocal);
             _targets.OnEntityDied(SERVER_TICK, died);
+            _targets.OnMobLeftZone(SERVER_TICK, mobLeft);
             _targets.OnPlayerLeftZone(SERVER_TICK, left);
             _targets.OnPlayerJoinedZone(SERVER_TICK, joined);
             _sender.SendSetTarget(MOB_ID);
@@ -752,6 +867,7 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
             Assert.That(() => _autoAttack.OnCycleTimerBroadcast(SERVER_TICK, cycleLocalLow), Is.Not.AllocatingGCMemory());
             Assert.That(() => _autoAttack.OnCycleTimerBroadcast(SERVER_TICK, cycleOther), Is.Not.AllocatingGCMemory());
             Assert.That(() => _targets.OnEntityDied(SERVER_TICK, died), Is.Not.AllocatingGCMemory());
+            Assert.That(() => _targets.OnMobLeftZone(SERVER_TICK, mobLeft), Is.Not.AllocatingGCMemory());
             Assert.That(() => _targets.OnPlayerLeftZone(SERVER_TICK, left), Is.Not.AllocatingGCMemory());
             Assert.That(() => _targets.OnPlayerJoinedZone(SERVER_TICK, joined), Is.Not.AllocatingGCMemory());
             Assert.That(() => _sender.SendSetTarget(OTHER_PLAYER_ID), Is.Not.AllocatingGCMemory());

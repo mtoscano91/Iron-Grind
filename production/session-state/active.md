@@ -8655,3 +8655,19 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Fixes: AC-1 has no change event (the view is polled); `OnEntityDied` already clears either slot, so AC-1 is a regression test with a mob id. New `OnMobLeftZone` clears the hostile slot only; malformed body (≠ 4 bytes or id 0) → one warning. **Decision: no `SetTarget(0)`**: the server re-checks target validity every tick (`AutoAttackCombatSystem.cs:458`), on SetTarget and on toggle; respawned mobs get new ids. Dispatcher: the mirror does not register itself and does not subscribe to registry events; story 009 fans out `EntityDied`, `PlayerJoinedZone`, `PlayerLeftZone`, `MobLeftZone` (registry first, then target mirror). Test file: `tests/EditMode/ClientStateMirror/ResourceTargetAutoAttackMirror_tests.cs`. Estimate S → XS (EPIC.md row updated). ADR-012 summary corrected.
 - Story 009 amended: fan-out AC + AC-2b QA case + implementation note; depends on story 007 too.
 - Next recommended: commit, then `/dev-story` story 007
+
+## Session Extract — /dev-story 2026-12-10
+- Story: production/epics/entity-display/story-007-target-clear-on-mob-death.md — Target clears on mob death or removal (written directly, not committed)
+- Files changed: `src/Client/Mirrors/ClientTargetMirror.cs` (new `OnMobLeftZone`: hostile slot only, `MobLeftZoneCodec.TryReadBody`, malformed → one warning; class doc: no TD-128 line, no deselect, fan-out note for story 009); `OnEntityDied` unchanged (already clears either slot)
+- Test written: `tests/EditMode/ClientStateMirror/ResourceTargetAutoAttackMirror_tests.cs` +6 tests (`MobLeftBody` builder; FakeTransport `SendCount`; allocation test covers `OnMobLeftZone`). Run 1 suite (!Database) 10638/10638 at 18:21Z, 0 error CS.
+- Blockers: None
+- Next: /code-review then /story-done story 007
+
+## Session Extract — /code-review + /story-done 2026-12-10
+- `/code-review` story 007: APPROVED WITH SUGGESTIONS (inline, no specialist agents — ~20-line change) → user "yes" → applied: test re-targeting a dying mob holds it until `MobLeftZone`; story 008 note (decide whether a dead mob's view is tappable). Suite (!Database) 10639/10639 (18:25Z).
+- `/story-done` Verdict: COMPLETE (6/6 ACs; lean, QL-TEST-COVERAGE + LP-CODE-REVIEW skipped)
+- Story: production/epics/entity-display/story-007-target-clear-on-mob-death.md — Target clears on mob death or removal
+- EPIC.md row 007 Complete + Next Step → story 008; index.md 7 Complete; TD-128 RESOLVED in tech-debt register.
+- Tech debt logged: None
+- Uncommitted: ClientTargetMirror.cs, ResourceTargetAutoAttackMirror_tests.cs, story 007, story 008 note, EPIC.md, index.md, tech-debt-register.md, active.md (leave ProjectSettings/Packages/ and SceneTemplateSettings.json out)
+- Next recommended: `/story-readiness` production/epics/entity-display/story-008-entity-view-pool.md

@@ -43,6 +43,7 @@
 - Material swap: cache the renderers' alive materials per key from the catalog, never read `renderer.material`.
 - Tests: EditMode can create GameObjects and call the pool's apply method directly (expose an internal `ApplyPoses()` called from `LateUpdate`); prewarm over frames is tested by calling the step method N times.
 - From story 006 (2026-12-10): remote facing is derived from 1 cm-quantised server positions, so a slow diagonal mover can jitter up to about ±11° between updates. If story 010 shows it, smooth the yaw in the view (turn-rate limit), not in the registry. `EntityDisplayConfig` (story 006) is where the prewarm counts go. Views must read `IsDead`, never infer death from HP (story 005).
+- From story 007 code review (2026-12-10): decide whether a dead mob's view is tappable as a target during the death linger. If it is, a tap re-targets the corpse (the server ignores it) and the hostile slot shows it until `MobLeftZone` clears it (tested in story 007). If not, the tap targeting path should skip entities with `IsDead`, which belongs to the tap-to-target owner, not the pool. Record the decision in this story.
 
 ---
 
