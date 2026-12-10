@@ -1,6 +1,6 @@
 # Epics Index
 
-Last Updated: 2026-12-09
+Last Updated: 2026-12-10
 Engine: Unity 6.3 LTS (6000.3)
 Control Manifest Version: 2026-11-06
 
@@ -35,6 +35,7 @@ Control Manifest Version: 2026-11-06
 | [Party Chat](party-chat/EPIC.md) | Feature | Party Chat | design/gdd/party-chat.md | 7 stories (written 2026-11-26), 7 Complete | Complete (2026-11-26) — server only; chat panel and client pending/confirmed display to presentation after `/ux-design` (D1); AC-PC-3c end to end waits for TD-119 (D2) |
 | [Combat UI](combat-ui/EPIC.md) | Presentation | Combat UI (action bar) | design/gdd/combat-ui.md (+ design/ux/action-bar.md, quick spec action-bar-layout-save) | 10 stories (written 2026-11-30; 007b split 2026-12-02), 10 Complete | Complete (2026-12-03, with deferrals: TD-126, TD-127) |
 | [Client State Mirror](client-state-mirror/EPIC.md) | Presentation | Client State Mirror (client message dispatch, view mirrors, request senders; + TD-118 server fix) | design/gdd/combat-ui.md TR-cui-010 (split out of Combat UI 2026-11-30) | 14 stories (001-013 written 2026-12-04; 014 local player identity added at story 004 readiness): all 14 Complete (013 2026-12-09) | Complete (2026-12-09) |
+| [Entity Display](entity-display/EPIC.md) | Presentation | Entity Display (client entity registry, position receive, entity views, camera, movement intent sender; + server mob lifecycle messages and EntityHealthUpdate producer, TD-128) | design/quick-specs/mob-lifecycle-messages-2026-12-10.md (+ movement-system.md CR-MOV-3/6, ADR-017) | Not yet created | Ready (2026-12-10) |
 
 ## Notes
 
@@ -52,4 +53,4 @@ Control Manifest Version: 2026-11-06
 | Foundation | 4 / 4 (all Complete) | — |
 | Core | 14 created (Equipment added 2026-10-07, Character Persistence 2026-10-12, Movement 2026-10-29, Hit Detection 2026-10-30, Auto-Attack Combat 2026-10-30, Skill System 2026-11-02, Navigation / Pathfinding 2026-11-12) | Combat-loop Gameplay epics decided 2026-11-12 (see Navigation EPIC.md Decisions): Enemy AI created 2026-11-13, Mob Spawning 2026-11-16 (Feature rows); Death & Respawn 2026-11-17 |
 | Feature | 3 (Enhancement, created 2026-10-07 ahead of its two gates; Enemy AI 2026-11-13; Mob Spawning 2026-11-16) | Run `/create-epics layer: feature` for the rest after Core is nearly complete |
-| Presentation | 2 (Combat UI, 2026-11-30; Client State Mirror, 2026-12-04) | HUD, Inventory UI, Enhancement UI and the other presentation systems — `/create-epics layer: presentation` |
+| Presentation | 3 (Combat UI, 2026-11-30; Client State Mirror, 2026-12-04; Entity Display, 2026-12-10) | HUD, Inventory UI, Enhancement UI and the other presentation systems — `/create-epics layer: presentation` |
