@@ -123,7 +123,7 @@ The relevance filter applies to all zone entity types. If the client targets a m
 
 ### RFR-7 — EntityDied Delivery Scope
 
-`EntityDied` is an entity-state change notification, not a health-update sub-message. It does not participate in the `EntityHealthUpdate` or `PartyMemberHealthUpdate` relevance sets defined in RFR-1.
+`EntityDied` is an entity-state change notification for player and mob deaths (mobs added 2026-12-10, quick spec `design/quick-specs/mob-lifecycle-messages-2026-12-10.md`), not a health-update sub-message. It does not participate in the `EntityHealthUpdate` or `PartyMemberHealthUpdate` relevance sets defined in RFR-1.
 
 **Delivery model:** `EntityDied` is an **R-OD zone-wide broadcast** — delivered to all zone clients regardless of party membership, targeting state, or relevance set membership. Zone-wide delivery is required because all clients need to:
 - Remove the nameplate from the dead entity's overhead display

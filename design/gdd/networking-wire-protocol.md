@@ -618,6 +618,29 @@ PlayerLeftZone {
 }
 ```
 
+**MobEnteredZone** (MessageTypeID `0xE1B0`; R-OD, server → all zone clients, 22-byte body; 32 bytes standalone — added 2026-12-10, quick spec `design/quick-specs/mob-lifecycle-messages-2026-12-10.md`):
+```
+MobEnteredZone {
+    EntityID entityId;    // 4 bytes — the new mob entity (never reused, TD-109)
+    ushort   mobTypeId;   // 2 bytes — mob type registry key, as EntityState.mobTypeId
+    short    posX;        // 2 bytes — fixed-point (×100, cm); CR-NET-7.2 guards
+    short    posY;        // 2 bytes
+    short    posZ;        // 2 bytes
+    short    facingAngle; // 2 bytes — angle_degrees × 10, range 0–3599
+    int      currentHP;   // 4 bytes
+    int      maxHP;       // 4 bytes
+}
+```
+*Priority path, not cap-exempt. Sent in the tick `TryAddMob` succeeds, for every spawn after the zone has reached Active (respawns, deferred recovery, spawns outside the spawn table); the T-2 initial fill sends nothing (no client is connected yet). The client creates the mob, or overwrites it if the id is already known (idempotent). A body that is not exactly 22 bytes, `entityId` 0 or `facingAngle` above 3599 is malformed: dropped with one warning per message type. Entry gap: from the tick the server builds a joining client's `ZoneStateSnapshot`, that client also receives `MobEnteredZone`, `MobLeftZone` and mob `EntityDied`; they follow the snapshot fragments on the same R-OD pipeline, and the client applies them after reassembly (buffered or exempt from the pre-Entered drop; hook settled at story readiness). Ids 0xE1B0–0xE1BF are reserved for mob lifecycle messages.*
+
+**MobLeftZone** (MessageTypeID `0xE1B1`; R-OD, server → all zone clients, 4-byte body; 14 bytes standalone — added 2026-12-10, same quick spec):
+```
+MobLeftZone {
+    EntityID entityId; // 4 bytes — the removed mob entity
+}
+```
+*Priority path, not cap-exempt. Sent on every `RemoveMob` (corpse-linger expiry, `mob-spawning.md` transition 4, and any other removal path); not sent at zone teardown (`ZoneSessionEnded` ends every client's view; Mob Spawning does not call `RemoveMob` while cancelling). The client removes the entity and clears a hostile target pointing at it. An unknown id is ignored silently: the client also ignores `EntityPositionUpdate`, `EntityHealthUpdate` and `EntityDied` for unknown entities (normal after a spawn or despawn race, not a warning). A body that is not exactly 4 bytes, or `entityId` 0, is malformed: dropped with one warning per message type.*
+
 **ZoneSessionEnded** (R-OD, server → client, 9-byte body; 19 bytes standalone):
 ```
 ZoneSessionEnded {
@@ -666,7 +689,7 @@ EntityDied {
     EntityID entityId; // 4 bytes — the entity that died; receivers remove nameplate and apply greyscale material
 }
 ```
-*Not sent for ghost deaths (`EntityState.isGhost == true`) — CR-DR-Ghost. Zone-wide broadcast to all remaining zone clients. Drives death VFX, nameplate removal, and party HP bar zero on all clients. See `networking-relevance-filter.md` RFR-7 for delivery scope definition.*
+*Sent for player and mob deaths (mobs: in the tick `MobEventBus.MobDied` is raised, after loot resolution — quick spec `mob-lifecycle-messages-2026-12-10`; the client clears a hostile target on that entity). Not sent for ghost deaths (`EntityState.isGhost == true`) — CR-DR-Ghost (players only). Zone-wide broadcast to all remaining zone clients. Drives death VFX, nameplate removal, and party HP bar zero on all clients. See `networking-relevance-filter.md` RFR-7 for delivery scope definition.*
 
 ---
 

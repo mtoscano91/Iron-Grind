@@ -309,10 +309,10 @@ cycleTime = killTime + DEATH_LINGER_TICKS + effectiveRespawnDelay
 ## Visual/Audio Requirements
 
 **Mob Spawn (TryAddMob succeeds)**
-When `MobSpawned` is published and Enemy AI initializes the entity, the client receives a `ZoneStateSnapshot` update (on zone join) or a `PlayerJoinedZone`-equivalent mob-entity broadcast on subsequent spawns. The visual: a brief materialize effect (shimmer/fade-in, ~0.5s) at the spawn position. Tier-differentiated: Common mobs — subtle; Elite mobs — more pronounced (larger burst). Sound: a short ambient noise matching the mob family (e.g., chittering for Bandicoots), fading into the mob's idle audio loop. No fanfare — spawn should feel natural, not alarming.
+When `MobSpawned` is published and Enemy AI initializes the entity, the client receives the mob in the `ZoneStateSnapshot` (on zone join) or a `MobEnteredZone` broadcast (`networking-wire-protocol.md`, quick spec `design/quick-specs/mob-lifecycle-messages-2026-12-10.md`) on later spawns. The visual: a brief materialize effect (shimmer/fade-in, ~0.5s) at the spawn position. Tier-differentiated: Common mobs — subtle; Elite mobs — more pronounced (larger burst). Sound: a short ambient noise matching the mob family (e.g., chittering for Bandicoots), fading into the mob's idle audio loop. No fanfare — spawn should feel natural, not alarming.
 
 **Mob Corpse Despawn (Dying → Respawning transition / RemoveMob called)**
-When `DEATH_LINGER_TICKS` expires and `RemoveMob` is called, the mob entity is removed from the zone. Visual: corpse fades out over ~0.5s. No special particle effect — the loot pickup and death animation (owned by Enemy AI/VFX) are the primary visual payoffs of the kill moment; the corpse disappearance should be quiet.
+When `DEATH_LINGER_TICKS` expires and `RemoveMob` is called, the mob entity is removed from the zone. Clients learn of the removal from `MobLeftZone`. Visual: corpse fades out over ~0.5s. No special particle effect — the loot pickup and death animation (owned by Enemy AI/VFX) are the primary visual payoffs of the kill moment; the corpse disappearance should be quiet.
 
 **Audio Director Handoff**
 This section specifies trigger events and emotional intent only. Exact asset names, mix categories, priority levels, and occlusion rules are owned by the Audio Director.

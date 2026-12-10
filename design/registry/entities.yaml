@@ -1980,6 +1980,32 @@ constants:
     added: "2026-12-04"
     revised: ""
 
+  - name: MobEnteredZone
+    status: active
+    source: design/gdd/networking-wire-protocol.md
+    referenced_by:
+      - design/gdd/networking-wire-protocol.md
+      - design/gdd/mob-spawning.md
+      - design/quick-specs/mob-lifecycle-messages-2026-12-10.md
+    type: "message schema"
+    definition: "MobEnteredZone { EntityID entityId; ushort mobTypeId; short posX, posY, posZ; short facingAngle; int currentHP; int maxHP } — 22-byte body, 32 bytes standalone, MessageTypeID 0xE1B0, R-OD priority path (not cap-exempt), S→C all zone clients"
+    note: "Sent in the tick TryAddMob succeeds for every spawn after the zone is Active; none at the T-2 initial fill. Client creates or overwrites (idempotent). Malformed: body ≠ 22, entityId 0, facingAngle > 3599. Entry gap: a joiner receives it from the tick its snapshot is built. Block 0xE1B0–0xE1BF reserved for mob lifecycle messages. TD-128, user decision 2026-12-10."
+    added: "2026-12-10"
+    revised: ""
+
+  - name: MobLeftZone
+    status: active
+    source: design/gdd/networking-wire-protocol.md
+    referenced_by:
+      - design/gdd/networking-wire-protocol.md
+      - design/gdd/mob-spawning.md
+      - design/quick-specs/mob-lifecycle-messages-2026-12-10.md
+    type: "message schema"
+    definition: "MobLeftZone { EntityID entityId } — 4-byte body, 14 bytes standalone, MessageTypeID 0xE1B1, R-OD priority path (not cap-exempt), S→C all zone clients"
+    note: "Sent on every RemoveMob (corpse-linger expiry and any other path); not at zone teardown. Client removes the entity and clears a hostile target on it; unknown id ignored silently. Mob deaths reuse EntityDied (0xE160, RFR-7 extended to mobs). TD-128, user decision 2026-12-10."
+    added: "2026-12-10"
+    revised: ""
+
   - name: CHAT_CORRIDOR_MIN_WIDTH_DP
     status: active
     source: design/gdd/combat-ui.md
