@@ -1259,7 +1259,7 @@ constants:
       - design/gdd/client-side-prediction.md
     type: "struct (network message — R-U batch, S→C)"
     fields: "{EntityID: entityId (4B), posX: short(×100 cm), posY: short(×100 cm), posZ: short(×100 cm)}"
-    note: "Per-tick authoritative self-position delivery. Added 2026-06-14 (CSP amendment) to supply the data source for CR-CSP-7 reconciliation. Sent every tick to the owning client only via R-U batch (not U-U — reconciliation data most critical under packet loss). ServerTickNumber from batch envelope identifies the prediction snapshot. Body: 10B; batch: 14B. Suppressed when ZoneSessionState is Dead or Respawning. entityId field allows client-side SelfPositionDirectionViolation assertion. Defined in networking-wire-protocol.md Movement System Messages section."
+    note: "Per-tick authoritative self-position delivery. Added 2026-06-14 (CSP amendment) to supply the data source for CR-CSP-7 reconciliation. Sent every tick to the owning client only via R-U batch (not U-U — reconciliation data most critical under packet loss). ServerTickNumber from batch envelope identifies the prediction snapshot. Body: 10B; batch: 14B. Suppressed when ZoneSessionState is Dead or Respawning. entityId field allows client-side SelfPositionDirectionViolation assertion. Defined in networking-wire-protocol.md Movement System Messages section. MessageTypeID 0x030C (assigned 2026-12-10, Entity Display Story 004 readiness)."
     added: "2026-06-14"
     revised: ""
 
