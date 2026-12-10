@@ -70,7 +70,7 @@ Created 2026-12-10 (lean: QL-STORY-READY skipped; QA test cases written from the
 | 006 | [Positions, facing and the position source](story-006-positions-facing-position-source.md) | Logic | M | Complete | ADR-017 | TR-ent-004 (client), TR-ent-007 |
 | 007 | [Target clears on mob death or removal](story-007-target-clear-on-mob-death.md) | Logic | XS | Complete | ADR-012, ADR-017 | TR-ent-006 |
 | 008 | [Entity views — pool, view, catalog](story-008-entity-view-pool.md) | Integration | M | Complete | ADR-017 | TR-ent-008 |
-| 009 | [Composition, camera and movement sender](story-009-composition-camera-movement-sender.md) | Integration | M | Ready | ADR-017, ADR-004, ADR-014, ADR-005 | TR-ent-009, TR-ent-010 |
+| 009 | [Composition, camera and movement sender](story-009-composition-camera-movement-sender.md) | Integration | L | Ready | ADR-017, ADR-004, ADR-014, ADR-005 | TR-ent-009, TR-ent-010 |
 | 010 | [Two-client end-to-end run](story-010-two-client-end-to-end-run.md) | Integration (playtest) | S–M | Ready | ADR-017 | TR-ent-011 |
 
 Order: 001 → 002 → 003; 004 independent; client 005 → 006 → 007 → 008 → 009 → 010.

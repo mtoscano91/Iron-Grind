@@ -5,7 +5,7 @@
 > **Layer**: Presentation (Client code)
 > **Type**: Integration
 > **Manifest Version**: 2026-11-27
-> **Estimate**: M
+> **Estimate**: L (was M; readiness 2026-12-10 added the facing adapter, scene wiring and touch blockers)
 
 ## Context
 
@@ -25,13 +25,15 @@
 
 ## Acceptance Criteria
 
-- [ ] `ClientMovementIntentSender` (in `src/Client/Requests/`) implements `IMovementIntentSink`: encodes `MovementIntentMessage` (dirX, dirZ, facingAngle ×10, tickNumber from the session tick clock) and sends it U-U with `LocalEntityId` as `SenderEntityID`; nothing is sent while the session is not Entered or `LocalEntityId` is 0. `ZoneClientDelivery` maps it to Unreliable.
-- [ ] `ClientComposition` builds `ClientEntityRegistry`, `LastServerPositionSource` and the movement sender, registers the registry's handlers, adds it as a zone-exit listener, and disposes it; existing composition tests still pass.
-- [ ] Dispatcher fan-out: `ClientMessageDispatcher.Register` allows one handler per type, so for `EntityDied`, `PlayerJoinedZone`, `PlayerLeftZone` and `MobLeftZone` the composition registers one handler that calls `ClientEntityRegistry` first, then `ClientTargetMirror` (`OnEntityDied`, `OnPlayerJoinedZone`, `OnPlayerLeftZone`, `OnMobLeftZone` — story 007). A test routes each of the four types through the composed dispatcher and sees both consumers react (registry entry changed; target slot cleared / player known).
-- [ ] `ClientCompositionRoot` (or the bootstrap harness) creates the `EntityViewPool` with the catalog asset and wires `MovementCameraFollow` to the local player's view once it exists (and again after a re-entry).
-- [ ] `[DefaultExecutionOrder]`: `EntityViewPool` -50 and `MovementCameraFollow` +50 (root stays -100); a test asserts the three attribute values.
-- [ ] The ClientBootstrap dev scene (`Assets/Scenes/DevHarness/ClientBootstrap.unity`) has the joystick / camera-drag input (Movement client stories' controller and UI) driving `ClientMovementController` with the real sender instead of `LoggingMovementIntentSink`.
-- [ ] Manual smoke (recorded in story 010's evidence or this story's notes): entering the zone shows the local capsule; the joystick moves it (server-confirmed, stepped at 20 Hz); the camera follows.
+- [ ] **AC-1** `ClientMovementIntentSender` (in `src/Client/Requests/`) implements `IMovementIntentSink`. `Send(in MovementIntentMessage)` keeps `DirX`, `DirZ` and `FacingAngle` as given (the producer already encoded them) and **replaces `TickNumber` with `IClientTickClock.CurrentTick`** (the composition's `SessionTickClock`): `ClientMovementController` passes its own counter (`++_tick`, from 1), which the server would drop as stale (`MovementIntentBuffer.HandleMovementIntent`: `TickNumber < DispatchTick − StaleTickTolerance`). It writes the 10-byte body into one reused buffer and sends it through `ClientRequestChannel` (U-U, `LocalEntityId` as `SenderEntityID` from the session envelope); nothing is sent while the session is not Entered or `LocalEntityId` is 0 (the channel's once-per-entry warning). `ZoneClientDelivery` maps 0x0211 to Unreliable (routing entry, already true — asserted by the test).
+- [ ] **AC-2** `ClientComposition` builds `ClientEntityRegistry`, `LastServerPositionSource` (with the AC-2c facing adapter) and `ClientMovementIntentSender`, and exposes them as properties (`Entities`, `PositionSource`, `LocalFacing`, `MovementSender`). It subscribes `Entities.OnSnapshotAssembled` to `session.SnapshotAssembled` (and unsubscribes in `Dispose`), registers directly `MobEnteredZone`, `EntityRespawned`, `EntityHealthUpdate`, `EntityPositionUpdate` and `SelfPositionUpdate` to the registry (none is registered by anything today), registers the four shared handlers of AC-2b, and adds the registry as a zone-exit listener. Existing composition tests still pass.
+- [ ] **AC-2b** Dispatcher fan-out: `ClientMessageDispatcher.Register` allows one handler per type, so for `EntityDied`, `PlayerJoinedZone`, `PlayerLeftZone` and `MobLeftZone` the composition registers one handler that calls `ClientEntityRegistry` first, then `ClientTargetMirror` (`OnEntityDied`, `OnPlayerJoinedZone`, `OnPlayerLeftZone`, `OnMobLeftZone` — story 007). A test routes each of the four types through the composed dispatcher and sees both consumers react (registry entry changed; target slot cleared / player known).
+- [ ] **AC-2c** Local facing: nothing implements `ILocalFacingSource` yet. Add `LocalFacingSource` (in `src/Client/Entities/`): `Bind(CharacterFacing)` / `Unbind()`; `YawDeg` reads the bound facing live (never cached) and returns 0 while unbound. The composition owns one instance (`LocalFacing`); the bootstrap harness binds it to `ClientMovementController.State.Facing` once the controller has started (`AutoRunState` is created in the controller's `Start`, after the composition exists).
+- [ ] **AC-3** The bootstrap dev harness (`ClientBootstrapDevHarness`, not `ClientCompositionRoot`) creates the `EntityViewPool` from the catalog asset `Assets/data/EntityDisplay/EntityVisualCatalog.asset` and a new config asset `Assets/data/EntityDisplay/EntityDisplayConfig.asset` (generated by the same `EntityDisplayPlaceholders` menu; `Initialize` throws on a null config), and disposes it with the composition. Each frame it checks `pool.TryGetView(session.LocalEntityId)` and calls a new `MovementCameraFollow.SetTarget(Transform)` when the local view changed (first appearance, and again after a re-entry rents a new view); `SetTarget(null)` while there is no view.
+- [ ] **AC-4** `[DefaultExecutionOrder]`: `EntityViewPool` -50 (already) and `MovementCameraFollow` +50 (new; root stays -100); a test asserts the three attribute values.
+- [ ] **AC-5** The ClientBootstrap dev scene (`Assets/Scenes/DevHarness/ClientBootstrap.unity`, today: action bar UIDocument, Main Camera, light, root, harness) gets a `ClientMovementController` GameObject with the movement HUD UIDocument (`Assets/UI/HUD/Movement/MovementHud.uxml`) and `MovementCameraFollow` on the Main Camera (assigned to the controller's `_cameraFollow`). The controller GameObject starts **inactive**; after the composition is built the harness calls `Initialize(prohibited, composition.MovementSender)` and then activates it, so the controller's `Start` never falls back to `LoggingMovementIntentSink`. Prohibited source: never prohibited (no client stun / root state exists yet). On zone exit the harness calls `ResetMovement()` (zone-exit listener adapter) and unbinds the facing (re-bound after re-entry).
+- [ ] **AC-5b** Touch arbitration: the joystick / camera drag ignores a touch only when the picked element (or an ancestor) has the `touch-blocker` class (`UiToolkitHitTest`), and the action bar has none. Add `touch-blocker` to the action bar's slots, the auto-attack toggle and the bag button (UXML or `SkillBarPresenter` setup), so a tap on them does not also start the joystick or a camera drag. Both UIDocuments must use the same Panel Settings (one panel), or the pick does not see the action bar — verify in the scene.
+- [ ] **AC-6** Manual smoke (recorded in this story's notes; story 010 repeats it with two clients): entering the zone shows the local capsule at spawn; the joystick moves it (server-confirmed, stepped at 20 Hz); while moving, the capsule stays at the same screen position each frame (the camera moves in the same frame as the view — no lag, no one-frame offset); tapping S1 while holding nothing does not move the character or turn the camera.
 
 ---
 
@@ -39,7 +41,8 @@
 
 - Reuse the Movement client code in `src/Client/Movement/` (controller, producer, joystick, `CameraYaw`, `MovementCameraFollow`) and the movement dev harness (`src/DevHarness/Movement/MovementManualTestHarness.cs`) as the wiring reference.
 - The sender follows `ClientSkillCastRequestSender` (the other U-U sender).
-- Facing for the local player view comes from `CharacterFacing` (story 006's injected source).
+- Facing for the local player view comes from `CharacterFacing` through the new `LocalFacingSource` (AC-2c); story 006 only defined the `ILocalFacingSource` seam.
+- Tick: the producer's dedupe stays on the controller's own counter (one intent per local 20 Hz tick, CR-MOV-10); only the wire `TickNumber` is restamped by the sender. `SessionTickClock` extrapolates between envelopes and never goes backwards while connected, so an idle zone does not make intents stale.
 - Fan-out (stories 005 / 007 readiness): `ClientComposition.cs:239-241` today registers `PlayerJoinedZone`, `PlayerLeftZone` and `EntityDied` straight to `Targets`; replace those with the shared handlers. The target mirror does not subscribe to registry events (the registry keeps dead mobs, no `Removed` on death).
 
 ---
@@ -48,23 +51,34 @@
 
 - Client-Side Prediction (local movement still waits for the server).
 - Story 010: the two-client run.
+- A client stun / root mirror for `IClientProhibitedSource` (never prohibited for now; the server refuses movement anyway).
+- `ClientCompositionRoot` changes beyond its existing -100 order (the pool and camera wiring live in the dev harness).
+
+---
+
+## Performance
+
+- `ClientMovementIntentSender.Send`: 0 B per call (one reused 10-byte body, no string work on the success path; the channel's warnings are once per entry). At most one send per 20 Hz tick.
+- `MovementCameraFollow` LateUpdate cost unchanged; the harness's per-frame `TryGetView` is one dictionary lookup.
+- Entity view costs stay within story 008 / ADR-017 budgets (0.5 ms, 60 draw calls).
 
 ---
 
 ## QA Test Cases
 
-- **AC-1**: sender — Entered, id 42, intent (0.6, −0.8, 123.4°, tick 77) → one U-U send, envelope `SenderEntityID` 42, body decodes to dirX/dirZ, 1234, 77; not Entered → no send; id 0 → no send
-- **AC-2**: composition — registry receives a `MobEnteredZone` routed through the composed dispatcher; `Dispose` removes it from exit listeners
+- **AC-1**: sender — Entered, id 42, tick clock at 5000, message built by `MovementIntentProducer.BuildMessage((0.6, 0, −0.8), 123.4°, tick 77)` → one U-U send, envelope `SenderEntityID` 42, body decodes to the same dirX/dirZ, facing 1234, **tick 5000**; not Entered → no send; id 0 → no send; 100 sends allocate 0 B; `ZoneClientDelivery` for 0x0211 = Unreliable
+- **AC-2**: composition — a snapshot with mob M populates the registry; a `MobEnteredZone`, `EntityRespawned`, `EntityHealthUpdate` (batch sub-message), `EntityPositionUpdate` and `SelfPositionUpdate` each routed through the composed dispatcher change the registry; after `Dispose` a snapshot no longer reaches the registry
+- **AC-2c**: facing adapter — unbound → 0; bound to a `CharacterFacing` at 90° → 90, then the facing turns to 180° → 180 (read live); `Unbind` → 0; `LastServerPositionSource` returns the adapter's yaw for the local id
 - **AC-2b (fan-out)**: through the composed dispatcher — hostile mob M, `EntityDied(M)` → registry M dead and `HostileTargetId` 0; `MobLeftZone(M)` → registry M removed and hostile 0; `PlayerJoinedZone(P)` → registry has P and selecting P goes to the friendly slot; `PlayerLeftZone(P)` → registry removes P and the friendly slot clears
 - **AC-4**: execution order attributes — reflection test reads -100, -50, +50
-- **AC-3/5/6**: manual — Setup: zone server running, dev account; Verify: capsule at spawn, joystick moves it, camera follows without jitter; Pass: all three seen (record in evidence)
+- **AC-3/5/5b/6**: manual — Setup: zone server running, dev account, ClientBootstrap scene; Verify: (1) capsule at spawn after entry; (2) joystick moves it in 20 Hz steps, server-confirmed (no movement with the server stopped); (3) while moving, the capsule keeps its screen position frame to frame; (4) tap S1 / the toggle / the bag → no movement, no camera turn; (5) leave and re-enter the zone → camera follows the new view, joystick still moves it; Pass: all five seen (record in this story's notes)
 
 ---
 
 ## Test Evidence
 
 **Story Type**: Integration
-**Required evidence**: `tests/EditMode/EntityDisplay/MovementIntentSender_tests.cs` and `tests/EditMode/EntityDisplay/EntityDisplayComposition_tests.cs` — must exist and pass; manual smoke note
+**Required evidence**: `tests/EditMode/EntityDisplay/MovementIntentSender_tests.cs` and `tests/EditMode/EntityDisplay/EntityDisplayComposition_tests.cs` (composition, fan-out, facing adapter, execution order) — must exist and pass; manual smoke note in this story
 
 **Status**: [ ] Not yet created
 

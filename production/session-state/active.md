@@ -8698,3 +8698,10 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - EPIC.md row 008 Complete + Next Step → story 009; index.md 8 Complete; TD-117 recurrence (3rd today) noted.
 - Tech debt logged: None
 - Next recommended: `/story-readiness` production/epics/entity-display/story-009-composition-camera-movement-sender.md
+
+## Session Extract — /story-readiness 2026-12-10 (story 009)
+- Story 008 already committed (13bc2a9).
+- `/story-readiness` story 009 (composition, camera, movement sender): NEEDS WORK → user "fix all" → READY (not committed). Lean (QL-STORY-READY skipped).
+- Fixes: AC-1 sender restamps `TickNumber` with `IClientTickClock.CurrentTick` (controller sends its own `++_tick` from 1 → server would drop every intent as stale); AC-2 names the snapshot subscription + 5 direct registrations (MobEnteredZone, EntityRespawned, EHU, EntityPositionUpdate, SelfPositionUpdate) + composition properties; new AC-2c `LocalFacingSource` (Bind/Unbind over `CharacterFacing`, nothing implemented `ILocalFacingSource`); AC-3 dev harness owns pool + new `EntityDisplayConfig.asset` (placeholder menu) + `MovementCameraFollow.SetTarget`; AC-5 scene: controller GameObject starts inactive, harness Initializes then activates, never-prohibited source, ResetMovement on zone exit; AC-5b `touch-blocker` class on action bar slots / toggle / bag, same Panel Settings; AC-6 jitter → capsule keeps screen position; Performance section; Out of Scope + stun mirror, root changes. Estimate M → L (story + EPIC row).
+- Uncommitted: story 009, EPIC.md, active.md (leave ProjectSettings/Packages/ and SceneTemplateSettings.json out).
+- Next recommended: commit, then `/dev-story` story 009
