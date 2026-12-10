@@ -36,7 +36,7 @@
 - [ ] **Malformed** bodies: dropped, one warning per message type.
 - [ ] **Events**: raised after the state is committed, once per change; a handler reading the registry sees the new state.
 - [ ] **Zone exit**: clears all entities, raising `Removed` for each.
-- [ ] **Entry gap (R5, client half)**: lifecycle messages (`MobEnteredZone`, `MobLeftZone`, `EntityDied`) that arrive after the snapshot but before the session is Entered are applied, not dropped (buffer or exemption from the pre-Entered drop — decide at readiness with story 003's ordering result). *Story 003 result (2026-12-10):* the server sends these only after the client's last snapshot fragment, on one ordered pipeline, so no reorder buffer is needed; a snapshot (also a re-request) must replace the registry's entities, since a mob announced live can reappear in a later snapshot.
+- [ ] **Entry gap (R5, client half): no buffer, no exemption** (decided at readiness 2026-12-10). `ClientZoneSession` raises `SnapshotAssembled`, sends the ack and sets `Entered` in the same call that handles the last fragment. The server sends `MobEnteredZone`, `MobLeftZone` and mob `EntityDied` only after that fragment, on the same ordered pipeline (story 003). So these messages always reach the dispatcher once the session is Entered, and the pre-Entered drop stays as it is. A later snapshot (re-request or reconnect) replaces the registry's entities.
 - [ ] Handlers allocate nothing per message in the steady state except `PlayerJoinedZone` (name string) and the snapshot.
 
 ---
@@ -46,6 +46,7 @@
 - Pattern: the existing mirrors (`ClientTargetMirror`, `ClientDeathStateMirror`): constructor takes `ClientZoneSession` (for `LocalEntityId`); handlers `On…(uint serverTick, ReadOnlySpan<byte> body)`; snapshot via `SnapshotLocalState`-style reader of the assembled buffer.
 - Storage: `Dictionary<uint, entry>` keyed by entity id; names in a separate `Dictionary<uint, string>`.
 - Positions are written here only from the snapshot, `PlayerJoinedZone`, `MobEnteredZone`, `EntityRespawned`; per-tick position handlers are story 006.
+- TR-ent-005's "newest tick wins" applies to positions (ADR-017: the position packet and the R-U batch arrive in either order). That is story 006. This story stores no per-entity tick: lifecycle and HP messages are applied in arrival order, which the server's ordered pipeline already guarantees for the lifecycle messages.
 
 ---
 
@@ -60,6 +61,7 @@
 ## QA Test Cases
 
 - **AC-2**: snapshot — snapshot with local player L, remote P, mob M (type 7, dead player D): kinds, positions (metres), HP, D dead; `Added` ×4; second snapshot without P → `Removed(P)`
+- **AC-2b**: snapshot replaces — `MobEnteredZone(M)` is applied, then a new snapshot (re-request) that also contains M and no longer contains P arrives: M is present once with the snapshot's values (`StateChanged(M)`, not a second `Added`), P is removed (`Removed(P)`), and `Count` matches the snapshot.
 - **AC-3/4**: join/leave and mob enter/left — each raises one event; `MobEnteredZone` for an existing id updates and raises `StateChanged` (not `Added`)
 - **AC-5**: death/respawn — `EntityDied(M)` → `IsDead`, `StateChanged`; `EntityRespawned(P, pos)` → alive at pos
 - **AC-6**: HP — `EntityHealthUpdate(M, 30, 100)` stored; `EntityHealthUpdate(L, …)` ignored (no event)
@@ -67,7 +69,7 @@
 - **AC-8**: malformed — wrong length per type: dropped, one warning per type even when repeated
 - **AC-9**: event order — `Added` handler calling `TryGet` sees the entity
 - **AC-10**: zone exit — 3 entities → `Removed` ×3, `Count` 0
-- **AC-11**: entry gap — `MobEnteredZone` delivered after snapshot, before Entered → entity exists after Entered
+- **AC-11**: entry gap — through a real `ClientZoneSession` and dispatcher, deliver the last snapshot fragment, then `MobEnteredZone(M)` as the next message: M is in the registry. A `MobEnteredZone` delivered before the last fragment is dropped (the dispatcher's dropped-before-entry count goes up), which documents why the server gate matters.
 - **AC-12**: allocation — 1 000 HP / death / mob-left messages: GC 0 B
 
 ---
