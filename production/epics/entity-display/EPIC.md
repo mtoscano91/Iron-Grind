@@ -62,7 +62,7 @@ Created 2026-12-10 (lean: QL-STORY-READY skipped; QA test cases written from the
 
 | # | Story | Type | Estimate | Status | ADR | TR |
 |---|-------|------|----------|--------|-----|----|
-| 001 | [Mob lifecycle message codecs](story-001-mob-lifecycle-codecs.md) | Logic | S | Ready | ADR-004, ADR-014, ADR-012 | TR-ent-001 |
+| 001 | [Mob lifecycle message codecs](story-001-mob-lifecycle-codecs.md) | Logic | S | Complete (2026-12-10) | ADR-004, ADR-014, ADR-012 | TR-ent-001 |
 | 002 | [Server mob lifecycle broadcasts](story-002-server-mob-lifecycle-broadcasts.md) | Integration | M | Ready | ADR-014, ADR-009 | TR-ent-002 |
 | 003 | [Entry gap — joiner receives lifecycle messages](story-003-entry-gap-recipients.md) | Integration | S–M | Ready | ADR-009, ADR-014, ADR-004 | TR-ent-002 (R5) |
 | 004 | [EntityHealthUpdate and SelfPositionUpdate producers](story-004-health-and-self-position-producers.md) | Integration | M | Ready | ADR-014, ADR-004 | TR-ent-003, TR-ent-004 (server) |

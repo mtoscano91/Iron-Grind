@@ -424,6 +424,13 @@ namespace IronGrind.Networking
             AddPriority(LocalPlayerIdentity.MessageTypeId, nameof(LocalPlayerIdentity), DesignPillar.Infrastructure,
                 MessageDirection.ServerToOwningClient, "Client identity for request envelopes and self asserts (CR-ZI-8 between steps 5 and 6); must precede the snapshot on the same ordered channel; enqueued cap-exempt with the snapshot (CR-NET-7.7 connection-phase transfer).");
 
+            // Entity Display Story 001: mob lifecycle notices, R-OD priority path (not cap-exempt).
+            // 0xE1B0-0xE1BF reserved for mob lifecycle messages (quick spec mob-lifecycle-messages-2026-12-10 R7).
+            AddPriority(MobEnteredZone.MessageTypeId, nameof(MobEnteredZone), DesignPillar.SocialSignals,
+                MessageDirection.ServerToAllZoneClients, "Zone-wide notice of a mob spawned after the zone is Active (quick spec R1); a lost notice leaves the mob invisible to clients until they re-enter.");
+            AddPriority(MobLeftZone.MessageTypeId, nameof(MobLeftZone), DesignPillar.SocialSignals,
+                MessageDirection.ServerToAllZoneClients, "Zone-wide notice of a mob removed from the zone (quick spec R3); a lost notice leaves a corpse on clients.");
+
             return map;
         }
 
