@@ -200,6 +200,7 @@ GameObject:
   - component: {fileID: 881400161}
   - component: {fileID: 881400160}
   - component: {fileID: 881400159}
+  - component: {fileID: 881400162}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -276,6 +277,90 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &881400162
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 881400158}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 698412a7b06714c4a91cad2f0be7bb8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: IronGrind.Client::IronGrind.Client.Movement.MovementCameraFollow
+  _target: {fileID: 0}
+  _distance: 15
+  _pitchDeg: 45
+--- !u!1 &952002120
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 952002123}
+  - component: {fileID: 952002122}
+  - component: {fileID: 952002121}
+  m_Layer: 0
+  m_Name: Movement
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!114 &952002121
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 952002120}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4711ea036efe150418646401fa99d7b8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: IronGrind.Client::IronGrind.Client.Movement.ClientMovementController
+  _cameraFollow: {fileID: 881400162}
+--- !u!114 &952002122
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 952002120}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
+  m_PanelSettings: {fileID: 11400000, guid: 032ee9f04409db649bbffee3127258e1, type: 2}
+  m_ParentUI: {fileID: 0}
+  sourceAsset: {fileID: 9197481963319205126, guid: cda0eac4f19a83d449d6786edbfcbac3, type: 3}
+  m_SortingOrder: 0
+  m_Position: 0
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_WorldSpaceCollider: {fileID: 0}
+--- !u!4 &952002123
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 952002120}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -470,6 +555,11 @@ MonoBehaviour:
   _classDatabase: {fileID: 11400000, guid: 8ef0df099ca147e4bc0862ca706e2980, type: 2}
   _presenter: {fileID: 602880699}
   _root: {fileID: 1500000003}
+  _entityCatalog: {fileID: 11400000, guid: cfa33be0a8d5c32498a0a2a569f3b34d, type: 2}
+  _entityConfig: {fileID: 11400000, guid: 77259194f4a977548b6df8709e4674e4, type: 2}
+  _movement: {fileID: 952002121}
+  _cameraFollow: {fileID: 881400162}
+  _pauseOnFirstSnapshot: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -478,3 +568,4 @@ SceneRoots:
   - {fileID: 1244770529}
   - {fileID: 602880701}
   - {fileID: 1500000002}
+  - {fileID: 952002123}

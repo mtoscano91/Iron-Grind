@@ -1,5 +1,6 @@
 using System;
 using IronGrind.Client.Catalog;
+using IronGrind.Client.Entities;
 using IronGrind.Client.Mirrors;
 using IronGrind.Client.Requests;
 using IronGrind.Client.Session;
@@ -76,6 +77,12 @@ namespace IronGrind.Client.Composition
             Death = new ClientDeathStateMirror(session, clock);
             Party = new ClientPartyStateMirror(clock);
             Chat = new ClientChatState(session, clock, Party);
+
+            // Entity Display Story 009: registry, render poses, local facing and the movement intent sender.
+            Entities = new ClientEntityRegistry(session);
+            LocalFacing = new LocalFacingSource();
+            PositionSource = new LastServerPositionSource(Entities, LocalFacing);
+            MovementSender = new ClientMovementIntentSender(session, TickClock);
 
             RegisterMessageHandlers();
             AddZoneExitListeners();
@@ -155,6 +162,18 @@ namespace IronGrind.Client.Composition
         /// <summary>Chat state.</summary>
         public ClientChatState Chat { get; }
 
+        /// <summary>Zone entities: players and mobs with kind, position, HP and dead flag (Entity Display Story 009).</summary>
+        public ClientEntityRegistry Entities { get; }
+
+        /// <summary>The local player's facing for the render pose; the bootstrap binds it to the movement controller.</summary>
+        public LocalFacingSource LocalFacing { get; }
+
+        /// <summary>Render poses for entity views (last server position, ADR-017 Decision 4).</summary>
+        public LastServerPositionSource PositionSource { get; }
+
+        /// <summary>Movement intent sender for <c>ClientMovementController</c> (U-U, tick from <see cref="TickClock"/>).</summary>
+        public ClientMovementIntentSender MovementSender { get; }
+
         /// <summary>
         /// Wires <paramref name="presenter"/> with the built views (<c>Initialize</c>, <c>InitializeAutoAttack</c>) and
         /// forwards local skill cast results and use item rejections to it. One presenter per composition.
@@ -227,6 +246,7 @@ namespace IronGrind.Client.Composition
             _session.SnapshotAssembled -= AutoAttack.OnSnapshotAssembled;
             _session.SnapshotAssembled -= Skills.OnSnapshotAssembled;
             _session.SnapshotAssembled -= Death.OnSnapshotAssembled;
+            _session.SnapshotAssembled -= Entities.OnSnapshotAssembled;
             _session.SetMessageDispatcher(null);
             BindingMenuCatalog.Dispose();
             Presentation.Dispose();
@@ -236,9 +256,16 @@ namespace IronGrind.Client.Composition
         {
             ClientMessageDispatcher d = Dispatcher;
             d.Register(SelfResourceUpdate.MessageTypeId, Resources.OnSelfResourceUpdate);
-            d.Register(PlayerJoinedZone.MessageTypeId, Targets.OnPlayerJoinedZone);
-            d.Register(PlayerLeftZone.MessageTypeId, Targets.OnPlayerLeftZone);
-            d.Register(EntityDied.MessageTypeId, Targets.OnEntityDied);
+            // One handler per type (dispatcher rule): the registry first, then the target mirror (Entity Display Story 009).
+            d.Register(PlayerJoinedZone.MessageTypeId, OnPlayerJoinedZone);
+            d.Register(PlayerLeftZone.MessageTypeId, OnPlayerLeftZone);
+            d.Register(EntityDied.MessageTypeId, OnEntityDied);
+            d.Register(MobLeftZone.MessageTypeId, OnMobLeftZone);
+            d.Register(MobEnteredZone.MessageTypeId, Entities.OnMobEnteredZone);
+            d.Register(EntityRespawned.MessageTypeId, Entities.OnEntityRespawned);
+            d.Register(EntityHealthUpdate.MessageTypeId, Entities.OnEntityHealthUpdate);
+            d.Register(EntityPositionUpdate.MessageTypeId, Entities.OnEntityPositionUpdate);
+            d.Register(SelfPositionUpdate.MessageTypeId, Entities.OnSelfPositionUpdate);
             d.Register(CycleTimerBroadcast.MessageTypeId, AutoAttack.OnCycleTimerBroadcast);
             d.Register(SkillCooldownSnapshot.MessageTypeId, Skills.OnSkillCooldownSnapshot);
             d.Register(SkillUnlockNotification.MessageTypeId, Skills.OnSkillUnlockNotification);
@@ -271,6 +298,70 @@ namespace IronGrind.Client.Composition
             d.AddZoneExitListener(Death);
             d.AddZoneExitListener(Party);
             d.AddZoneExitListener(Chat);
+            d.AddZoneExitListener(Entities);
+        }
+
+        // Shared handlers (fan-out): the target mirror does not subscribe to registry events. A throwing registry handler is
+        // logged and the target mirror still runs (a dead or removed mob must not stay targeted).
+        private static void LogFanOutError(Exception e)
+        {
+            UnityEngine.Debug.LogException(e);
+        }
+
+        private void OnPlayerJoinedZone(uint serverTick, ReadOnlySpan<byte> body)
+        {
+            try
+            {
+                Entities.OnPlayerJoinedZone(serverTick, body);
+            }
+            catch (Exception e)
+            {
+                LogFanOutError(e);
+            }
+
+            Targets.OnPlayerJoinedZone(serverTick, body);
+        }
+
+        private void OnPlayerLeftZone(uint serverTick, ReadOnlySpan<byte> body)
+        {
+            try
+            {
+                Entities.OnPlayerLeftZone(serverTick, body);
+            }
+            catch (Exception e)
+            {
+                LogFanOutError(e);
+            }
+
+            Targets.OnPlayerLeftZone(serverTick, body);
+        }
+
+        private void OnEntityDied(uint serverTick, ReadOnlySpan<byte> body)
+        {
+            try
+            {
+                Entities.OnEntityDied(serverTick, body);
+            }
+            catch (Exception e)
+            {
+                LogFanOutError(e);
+            }
+
+            Targets.OnEntityDied(serverTick, body);
+        }
+
+        private void OnMobLeftZone(uint serverTick, ReadOnlySpan<byte> body)
+        {
+            try
+            {
+                Entities.OnMobLeftZone(serverTick, body);
+            }
+            catch (Exception e)
+            {
+                LogFanOutError(e);
+            }
+
+            Targets.OnMobLeftZone(serverTick, body);
         }
 
         private void SubscribeSnapshotHandlers()
@@ -280,6 +371,7 @@ namespace IronGrind.Client.Composition
             _session.SnapshotAssembled += AutoAttack.OnSnapshotAssembled;
             _session.SnapshotAssembled += Skills.OnSnapshotAssembled;
             _session.SnapshotAssembled += Death.OnSnapshotAssembled;
+            _session.SnapshotAssembled += Entities.OnSnapshotAssembled;
         }
     }
 }

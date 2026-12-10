@@ -8,6 +8,8 @@
       Dead dimming does not dim it.
       AutoAttackToggle (Story 009): 44 dp pill above [+], absolute inside ActionBar (so it dims with the bar when Dead);
       its children (sword glyph, diamond, red outline) are built by AutoAttackToggleView.
+      touch-blocker (Entity Display Story 009): slots, [+] and the toggle stop the joystick / camera drag under them
+      (UiToolkitHitTest; the movement controller checks this document as an extra root).
     -->
     <Style src="../USS_HUD_Theme.uss" />
     <Style src="USS_CombatUI.uss" />
@@ -15,19 +17,19 @@
     <ui:VisualElement name="CombatUI_Root" class="combat-ui-root" picking-mode="Ignore">
         <ui:VisualElement name="ActionBar" class="action-bar" picking-mode="Ignore">
             <ui:VisualElement name="ExpandedRow" class="action-bar__row action-bar__row--expanded" picking-mode="Ignore">
-                <ui:VisualElement name="Slot4" />
-                <ui:VisualElement name="Slot5" />
-                <ui:VisualElement name="Slot6" />
-                <ui:VisualElement name="Slot7" />
+                <ui:VisualElement name="Slot4" class="touch-blocker" />
+                <ui:VisualElement name="Slot5" class="touch-blocker" />
+                <ui:VisualElement name="Slot6" class="touch-blocker" />
+                <ui:VisualElement name="Slot7" class="touch-blocker" />
             </ui:VisualElement>
             <ui:VisualElement name="PrimaryRow" class="action-bar__row action-bar__row--primary" picking-mode="Ignore">
-                <ui:VisualElement name="Slot0" />
-                <ui:VisualElement name="Slot1" />
-                <ui:VisualElement name="Slot2" />
-                <ui:VisualElement name="Slot3" />
-                <ui:Button name="ExpandToggle" text="+" class="action-bar__toggle" />
+                <ui:VisualElement name="Slot0" class="touch-blocker" />
+                <ui:VisualElement name="Slot1" class="touch-blocker" />
+                <ui:VisualElement name="Slot2" class="touch-blocker" />
+                <ui:VisualElement name="Slot3" class="touch-blocker" />
+                <ui:Button name="ExpandToggle" text="+" class="action-bar__toggle touch-blocker" />
             </ui:VisualElement>
-            <ui:Button name="AutoAttackToggle" class="auto-attack-toggle" />
+            <ui:Button name="AutoAttackToggle" class="auto-attack-toggle touch-blocker" />
         </ui:VisualElement>
         <ui:Label name="ActionBarToast" class="action-bar__toast" picking-mode="Ignore" />
     </ui:VisualElement>

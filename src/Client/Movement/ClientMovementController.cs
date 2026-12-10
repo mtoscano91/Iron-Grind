@@ -47,6 +47,7 @@ namespace IronGrind.Client.Movement
         private MovementTuningValues _tuning;
         private ITouchFrameSource _source;
         private UiToolkitHitTest _hitTest;
+        private UIDocument _extraHitDocument;
         private TouchZoneRouter _router;
         private CameraYaw _cameraYaw;
         private AutoRunState _autoRun;
@@ -133,6 +134,18 @@ namespace IronGrind.Client.Movement
             _router?.Reset();
         }
 
+        /// <summary>
+        /// Adds a second UI Toolkit panel whose <c>touch-blocker</c> elements also stop the joystick and camera drag (Entity
+        /// Display Story 009: the action bar is its own UIDocument on other Panel Settings). The document's root is read at
+        /// test time, so a rebuilt tree keeps working. Safe at any time; null removes it.
+        /// </summary>
+        /// <param name="document">The other panel's document (the action bar), or null.</param>
+        public void SetExtraHitTestDocument(UIDocument document)
+        {
+            _extraHitDocument = document;
+            _hitTest?.SetExtraDocument(document);
+        }
+
         /// <summary>Zone entry / reconnect: drops touch owners and resets the producer and auto-run state.</summary>
         public void ResetMovement()
         {
@@ -193,6 +206,7 @@ namespace IronGrind.Client.Movement
             _sink ??= new LoggingMovementIntentSink();
 
             _hitTest = new UiToolkitHitTest(null);
+            _hitTest.SetExtraDocument(_extraHitDocument);
             _router = new TouchZoneRouter(_tuning, _hitTest);
             _cameraYaw = new CameraYaw(_tuning);
             _autoRun = new AutoRunState(_prohibited);

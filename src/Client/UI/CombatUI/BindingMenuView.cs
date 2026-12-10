@@ -79,6 +79,8 @@ namespace IronGrind.UI.CombatUI
             // Containers never pick (gaps fall through to the panel when open, and to the world when closed).
             _layer = new VisualElement { name = "BindingMenuLayer", pickingMode = PickingMode.Ignore };
             _layer.AddToClassList("binding-menu-layer");
+            // Entity Display Story 009: while open, a touch on the menu or its blocker does not start the joystick / camera drag.
+            _layer.AddToClassList(IronGrind.Client.Movement.UiToolkitHitTest.TOUCH_BLOCKER_CLASS);
             _blocker = new VisualElement { name = "BindingMenuBlocker" };
             _blocker.AddToClassList("binding-menu__blocker");
             _panel = new VisualElement { name = "BindingMenu" };

@@ -29,7 +29,16 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
             public void SetListener(IZoneClientTransportListener listener) { Listener = listener; }
             public void Start(string host, ushort port) { }
             public void Stop() { }
-            public void Send(ReadOnlySpan<byte> message) { }
+            public readonly byte[] Last = new byte[256];
+            public int LastLength;
+            public int SendCount;
+
+            public void Send(ReadOnlySpan<byte> message)
+            {
+                message.CopyTo(Last);
+                LastLength = message.Length;
+                SendCount++;
+            }
         }
 
         private sealed class FakeLogin : IZoneLoginService
@@ -74,6 +83,26 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
         }
 
         public void Feed(byte[] message) => _transport.Listener.OnMessageReceived(message);
+
+        /// <summary>Messages the session sent so far (story 009 sender checks).</summary>
+        public int SendCount => _transport.SendCount;
+
+        /// <summary>The last message the session sent.</summary>
+        public ReadOnlySpan<byte> LastSent => new ReadOnlySpan<byte>(_transport.Last, 0, _transport.LastLength);
+
+        /// <summary>Drops the connection, completes the token login, reconnects and receives the identity again (AwaitingEntry).</summary>
+        public void ReconnectWithIdentity()
+        {
+            _transport.Listener.OnDisconnected();
+            Assert.AreEqual(ClientZoneSessionState.Reconnecting, Session.State);
+            _login.Complete(LoginResponse.ForSuccess((byte[])Token.Clone(), new CharacterID(7u), new ZoneID(3u), 7777));
+            _transport.Listener.OnConnected();
+            var identity = new byte[LocalPlayerIdentity.WireSize];
+            MessageEnvelopeCodec.Write(identity, new ServerMessageEnvelope(LocalPlayerIdentity.MessageTypeId, 1u, 0u));
+            LocalPlayerIdentityCodec.WriteBody(identity.AsSpan(ENVELOPE), new LocalPlayerIdentity(new EntityID(LOCAL)));
+            Feed(identity);
+            Assert.AreEqual(LOCAL, Session.LocalEntityId);
+        }
 
         /// <summary>One-fragment snapshot message carrying <paramref name="payload"/> (server tick <paramref name="tick"/>).</summary>
         public static byte[] SnapshotFragment(byte[] payload, uint tick)

@@ -5,6 +5,8 @@ using IronGrind.Authentication;
 using IronGrind.CharacterStats;
 using IronGrind.Client.Auth;
 using IronGrind.Client.Composition;
+using IronGrind.Client.Entities;
+using IronGrind.Client.Movement;
 using IronGrind.Client.Session;
 using IronGrind.DevHarness.Session;
 using IronGrind.ItemDatabase;
@@ -23,9 +25,25 @@ namespace IronGrind.DevHarness.ClientBootstrap
     /// Settings come from a <see cref="ZoneEntryHarnessConfig"/> asset with the same command-line overrides as
     /// <see cref="ZoneEntryDevHarness"/>. The local class is the config's class (user decision 2026-12-09, TD-130).
     /// Story 013 adds <see cref="ClientBootstrapRunLog"/> Console lines and an optional Editor pause at the first snapshot.
+    /// Entity Display Story 009 adds the entity views (<see cref="EntityViewPool"/>), the movement controller with the real
+    /// intent sender (its GameObject starts inactive and is activated after <c>Initialize</c>, so its <c>Start</c> never falls
+    /// back to the logging sink), the camera following the local player's view, and the local facing binding.
     /// </summary>
     public sealed class ClientBootstrapDevHarness : MonoBehaviour
     {
+        /// <summary>Zone exit (Entity Display Story 009): resets movement, unbinds the facing, drops the camera target.</summary>
+        private sealed class ZoneExitAdapter : IClientZoneExitListener
+        {
+            private readonly ClientBootstrapDevHarness _owner;
+
+            public ZoneExitAdapter(ClientBootstrapDevHarness owner)
+            {
+                _owner = owner;
+            }
+
+            public void OnZoneExit() => _owner.OnZoneExit();
+        }
+
         private const string LOG_PREFIX = "[ClientBootstrap] ";
         private const string TIMESTAMP_FORMAT = "yyyy-MM-ddTHH:mm:ss.fffZ";
         private const string ITEM_ASSET_FOLDER = "Assets/data/items";
@@ -42,6 +60,16 @@ namespace IronGrind.DevHarness.ClientBootstrap
         [SerializeField] private ClassDatabase _classDatabase;
         [SerializeField] private SkillBarPresenter _presenter;
         [SerializeField] private ClientCompositionRoot _root;
+
+        [Header("Entity Display (Story 009)")]
+        [Tooltip("Assets/data/EntityDisplay/EntityVisualCatalog.asset")]
+        [SerializeField] private EntityVisualCatalog _entityCatalog;
+        [Tooltip("Assets/data/EntityDisplay/EntityDisplayConfig.asset")]
+        [SerializeField] private EntityDisplayConfig _entityConfig;
+        [Tooltip("Movement controller (with the movement HUD UIDocument); its GameObject must start inactive.")]
+        [SerializeField] private ClientMovementController _movement;
+        [Tooltip("The camera follow on the Main Camera (also assigned to the movement controller).")]
+        [SerializeField] private MovementCameraFollow _cameraFollow;
 
         [Tooltip("Story 013 AC-CUI-3: pause the Editor (Debug.Break) at the end of the frame that assembles the first entry "
                  + "snapshot, so the first bar fill can be stepped frame by frame without stepping through the connect.")]
@@ -72,6 +100,9 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private bool _pausedOnSnapshot;
         private ClientBootstrapRunLog _runLog;
         private readonly List<ItemID> _itemIds = new List<ItemID>();
+        private GameObject _poolGo;
+        private EntityViewPool _pool;
+        private EntityView _followedView;
 
         private bool _overridesApplied;
         private bool _previousRunInBackground;
@@ -119,6 +150,30 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 Debug.LogError("ClientBootstrapDevHarness: assign the config, skill database, class database, presenter and root.");
                 enabled = false;
                 return;
+            }
+
+            if (_entityCatalog == null || _entityConfig == null || _movement == null || _cameraFollow == null)
+            {
+                Debug.LogError("ClientBootstrapDevHarness: assign the entity catalog, entity config, movement controller and "
+                               + "camera follow (run IronGrind/Entity Display/Set Up ClientBootstrap Scene).");
+                enabled = false;
+                return;
+            }
+
+            if (_presenter.GetComponent<UnityEngine.UIElements.UIDocument>() == null)
+            {
+                Debug.LogError("ClientBootstrapDevHarness: the presenter has no UIDocument (the action bar document is the "
+                               + "movement controller's second touch-blocker panel).");
+                enabled = false;
+                return;
+            }
+
+            if (_movement.gameObject.activeSelf)
+            {
+                Debug.LogWarning("ClientBootstrapDevHarness: the movement controller's GameObject should start inactive; "
+                                 + "it is deactivated now and re-initialized after the composition is built. A following "
+                                 + "'UIDocument has no root' error from ClientMovementController is expected and harmless.");
+                _movement.gameObject.SetActive(false);
             }
 
             ZoneEntryHarnessSettings settings = ZoneEntryHarnessSettings.Resolve(
@@ -208,6 +263,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 _root.Attach(_composition, _presenter);
                 _runLog = new ClientBootstrapRunLog(_composition, _session, _composition.BindingMenuCatalog.ClassSkills,
                     _itemIds, () => _presenter != null ? _presenter.Layout : null, Milestone);
+                WireEntityDisplayAndMovement();
 
                 _session.SnapshotAssembled += OnSnapshotAssembled;
                 _session.Entered += OnEntered;
@@ -222,6 +278,10 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 _runLog = null;
                 // A half-built setup (e.g. WirePresenter threw after the composition attached to the session) is torn
                 // down here: the root may never have stored the composition, and the buttons must not show.
+                DisposeEntityDisplay();
+                // The controller must not keep the sender of the composition disposed below.
+                _movement.gameObject.SetActive(false);
+                _movement.SetExtraHitTestDocument(null);
                 _composition?.Dispose();
                 _composition = null;
                 _session = null;
@@ -231,6 +291,86 @@ namespace IronGrind.DevHarness.ClientBootstrap
                     _networkGo = null;
                 }
             }
+        }
+
+        // Entity Display Story 009 (AC-3, AC-5): view pool, movement controller with the real sender, zone exit adapter.
+        private void WireEntityDisplayAndMovement()
+        {
+            _poolGo = new GameObject("EntityViewPool");
+            _pool = _poolGo.AddComponent<EntityViewPool>();
+            _pool.Initialize(_composition.Entities, _composition.PositionSource, _entityCatalog, _entityConfig);
+
+            _composition.Dispatcher.AddZoneExitListener(new ZoneExitAdapter(this));
+
+            // Null prohibited source = never prohibited (no client stun / root state yet; the server refuses movement anyway).
+            _movement.Initialize(null, _composition.MovementSender);
+            _movement.SetExtraHitTestDocument(_presenter.GetComponent<UnityEngine.UIElements.UIDocument>());
+            _movement.gameObject.SetActive(true);
+            Milestone("entity view pool and movement controller wired (real MovementIntent sender)");
+        }
+
+        private void Update()
+        {
+            // Runs after the root's Update (-100): this frame's messages are drained and the pool has rented views.
+            if (_composition == null || _session == null || _pool == null)
+            {
+                return;
+            }
+
+            // Rebinds when the controller's facing object changed (Initialize after Start rebuilds its AutoRunState).
+            if (_session.State == ClientZoneSessionState.Entered && _movement != null && _movement.State != null
+                && _composition.LocalFacing.BoundFacing != _movement.State.Facing)
+            {
+                _composition.LocalFacing.Bind(_movement.State.Facing);
+            }
+
+            uint localId = _session.LocalEntityId;
+            EntityView view = null;
+            if (localId != 0u && _pool.TryGetView(localId, out EntityView found))
+            {
+                view = found;
+            }
+
+            if (view != _followedView)
+            {
+                _followedView = view;
+                _cameraFollow.SetTarget(view != null ? view.transform : null);
+                Milestone(view != null
+                    ? "camera follows the local view entity=" + localId.ToString(CultureInfo.InvariantCulture)
+                    : "camera target cleared (no local view)");
+            }
+        }
+
+        private void OnZoneExit()
+        {
+            if (_movement != null)
+            {
+                _movement.ResetMovement();
+            }
+
+            _composition?.LocalFacing.Unbind();
+            _followedView = null;
+            if (_cameraFollow != null)
+            {
+                _cameraFollow.SetTarget(null);
+            }
+        }
+
+        private void DisposeEntityDisplay()
+        {
+            if (_pool != null)
+            {
+                _pool.Dispose();
+                _pool = null;
+            }
+
+            if (_poolGo != null)
+            {
+                Destroy(_poolGo);
+                _poolGo = null;
+            }
+
+            _followedView = null;
         }
 
         private NgoZoneClientTransport CreateNetworkObjects()
@@ -320,7 +460,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
 
             if (GUI.Button(new Rect(BUTTON_X, TARGET_BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Target nearest mob"))
             {
-                // The pick can be stale: mobs move after entry and spawns/deaths are not on the wire (TD-128).
+                // The pick can be stale: it reads the entry snapshot, so mobs that moved, died or spawned since are not
+                // reflected (mob lifecycle messages reach the entity registry, not this snapshot copy).
                 if (SnapshotNearestMob.TryFind(new ReadOnlySpan<byte>(_lastSnapshot, 0, _lastSnapshotLength),
                         _session.LocalEntityId, out uint mobId))
                 {
@@ -367,6 +508,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
             // independent of the two components' OnDestroy order and lets the evidence run see it in the Console.
             _runLog?.Dispose();
             _runLog = null;
+            DisposeEntityDisplay();
             if (_composition != null)
             {
                 _composition.Dispose();

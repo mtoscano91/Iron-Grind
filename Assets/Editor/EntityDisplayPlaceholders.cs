@@ -9,7 +9,8 @@ namespace IronGrind.HudEditorTools
     /// <summary>
     /// Generates the Entity Display placeholder assets (ADR-017 Decision 6; Entity Display Story 008): shared URP Lit
     /// materials and capsule prefabs under <c>Assets/Prefabs/Entities/</c>, and the <see cref="EntityVisualCatalog"/> at
-    /// <c>Assets/data/EntityDisplay/EntityVisualCatalog.asset</c>.
+    /// <c>Assets/data/EntityDisplay/EntityVisualCatalog.asset</c>, and (Story 009, when missing) a default
+    /// <see cref="EntityDisplayConfig"/> at <c>Assets/data/EntityDisplay/EntityDisplayConfig.asset</c>.
     /// </summary>
     /// <remarks>
     /// <para><b>Why an editor script.</b> No prefab or material had been authored in the project, and hand-written prefab /
@@ -27,6 +28,7 @@ namespace IronGrind.HudEditorTools
         private const string PREFAB_FOLDER = "Assets/Prefabs/Entities";
         private const string CATALOG_FOLDER = "Assets/data/EntityDisplay";
         private const string CATALOG_PATH = CATALOG_FOLDER + "/EntityVisualCatalog.asset";
+        private const string CONFIG_PATH = CATALOG_FOLDER + "/EntityDisplayConfig.asset";
         private const string LIT_SHADER = "Universal Render Pipeline/Lit";
         private const string BASE_COLOR = "_BaseColor";
         private const float ELITE_SCALE = 1.4f;
@@ -82,8 +84,15 @@ namespace IronGrind.HudEditorTools
                 new EntityVisualEntry(mobPrefab, mob, dead, 0f),
                 mobs);
             EditorUtility.SetDirty(catalog);
+
+            // Story 009: the pool needs a config asset; created with defaults only when missing (keeps tuned values).
+            if (AssetDatabase.LoadAssetAtPath<EntityDisplayConfig>(CONFIG_PATH) == null)
+            {
+                AssetDatabase.CreateAsset(ScriptableObject.CreateInstance<EntityDisplayConfig>(), CONFIG_PATH);
+            }
+
             AssetDatabase.SaveAssets();
-            Debug.Log(LOG_PREFIX + "placeholder assets written to " + PREFAB_FOLDER + " and " + CATALOG_PATH);
+            Debug.Log(LOG_PREFIX + "placeholder assets written to " + PREFAB_FOLDER + ", " + CATALOG_PATH + " and " + CONFIG_PATH);
         }
 
         private static void EnsureFolder(string parent, string name)

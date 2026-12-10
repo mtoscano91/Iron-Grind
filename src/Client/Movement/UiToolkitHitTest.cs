@@ -14,6 +14,8 @@ namespace IronGrind.Client.Movement
         public const string TOUCH_BLOCKER_CLASS = "touch-blocker";
 
         private VisualElement _root;
+        private VisualElement _extraRoot;
+        private UIDocument _extraDocument;
 
         /// <summary>Creates the hit test.</summary>
         /// <param name="root">Any element of the panel (may be null until attached); its <c>panel</c> is read at test time.</param>
@@ -29,12 +31,52 @@ namespace IronGrind.Client.Movement
             _root = root;
         }
 
+        /// <summary>
+        /// Sets a second panel to test (Entity Display Story 009): the action bar is its own UIDocument on its own Panel
+        /// Settings, so the movement HUD's panel never picks its slots. Null removes it; a root on the same panel as
+        /// <see cref="SetRoot"/>'s is tested once.
+        /// </summary>
+        /// <param name="root">Any element of the other panel, or null.</param>
+        public void SetExtraRoot(VisualElement root)
+        {
+            _extraRoot = root;
+            _extraDocument = null;
+        }
+
+        /// <summary>
+        /// Like <see cref="SetExtraRoot"/>, but reads <see cref="UIDocument.rootVisualElement"/> at test time, so a document
+        /// that rebuilt its tree (disabled and re-enabled) keeps working. Null removes it.
+        /// </summary>
+        /// <param name="document">The other panel's document (the action bar), or null.</param>
+        public void SetExtraDocument(UIDocument document)
+        {
+            _extraDocument = document;
+            _extraRoot = null;
+        }
+
         /// <summary>True when the element picked at the screen position (bottom-left origin) is a touch blocker.</summary>
         /// <param name="screenPosition">Screen pixels, bottom-left origin.</param>
-        /// <returns>True on a touch blocker; false when the panel is not attached.</returns>
+        /// <returns>True on a touch blocker in either panel; false when no panel is attached.</returns>
         public bool IsOnSkillButton(Vector2 screenPosition)
         {
             IPanel panel = _root?.panel;
+            if (IsBlockerAt(panel, screenPosition))
+            {
+                return true;
+            }
+
+            IPanel extra = ExtraPanel;
+            return extra != panel && IsBlockerAt(extra, screenPosition);
+        }
+
+        // Unity null check on the document: a destroyed document has no panel.
+        private IPanel ExtraPanel => _extraDocument != null ? _extraDocument.rootVisualElement?.panel : _extraRoot?.panel;
+
+        /// <summary>True when an extra panel is set and currently attached (tests, diagnostics).</summary>
+        internal bool HasExtraPanel => ExtraPanel != null;
+
+        private static bool IsBlockerAt(IPanel panel, Vector2 screenPosition)
+        {
             if (panel == null)
             {
                 return false;
