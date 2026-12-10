@@ -1513,3 +1513,80 @@ requirements:
     created: 2026-11-30
     revised: ""
     status: active
+  - id: TR-ent-001
+    system: ent
+    gdd: design/quick-specs/mob-lifecycle-messages-2026-12-10.md
+    requirement: "MobEnteredZone (0xE1B0, 22-byte body) and MobLeftZone (0xE1B1, 4-byte body) codecs and routing entries (R-OD, zone-wide, not cap-exempt); malformed rules; block 0xE1B0-0xE1BF reserved (quick spec R1, R3, R7)"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-002
+    system: ent
+    gdd: design/quick-specs/mob-lifecycle-messages-2026-12-10.md
+    requirement: "Server sends MobEnteredZone in the tick TryAddMob succeeds after the T-2 fill (none at the fill), MobLeftZone on every RemoveMob (none at teardown), EntityDied for mob deaths after loot resolution; a joiner receives them from the tick its snapshot is built (quick spec R2, R3, R5)"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-003
+    system: ent
+    gdd: design/quick-specs/mob-lifecycle-messages-2026-12-10.md
+    requirement: "EntityHealthUpdate producer: each tick, RFR-2's set (self-slot + non-party target slot) into each Entered client's R-U batch, HP from authoritative stats; self-slot kept (quick spec R6, user decision 2026-12-10)"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-004
+    system: ent
+    gdd: design/gdd/networking-relevance-filter.md
+    requirement: "Client receives the U-U position packet and decodes its EntityPositionUpdate sub-messages; handles SelfPositionUpdate from the R-U batch; server producer for SelfPositionUpdate (none existed)"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-005
+    system: ent
+    gdd: design/quick-specs/mob-lifecycle-messages-2026-12-10.md
+    requirement: "ClientEntityRegistry: snapshot, PlayerJoinedZone / PlayerLeftZone, MobEnteredZone / MobLeftZone, EntityDied / EntityRespawned, positions, EntityHealthUpdate; metres; newest tick wins; unknown ids ignored silently (R4); entry-gap buffer or exemption (R5); zone exit clears; events after commit"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-006
+    system: ent
+    gdd: design/quick-specs/mob-lifecycle-messages-2026-12-10.md
+    requirement: "Target mirror clears the hostile target on EntityDied or MobLeftZone for that mob (TD-128 client half)"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-007
+    system: ent
+    gdd: docs/architecture/ADR-017-client-entity-rendering.md
+    requirement: "IEntityPositionSource + LastServerPositionSource; facing from the snapshot / MobEnteredZone, then from the last move direction above FACING_MIN_MOVE_M (data-driven, default 0.01 m); local facing from CharacterFacing"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-008
+    system: ent
+    gdd: docs/architecture/ADR-017-client-entity-rendering.md
+    requirement: "EntityViewPool, EntityView, EntityVisualCatalog: runtime root, prewarm 50 + 150 over frames, one LateUpdate with SetPositionAndRotation, placeholder capsules with shared materials, dead/alive by sharedMaterial swap, fallback prefab with one warning per unknown mobTypeId, rebuild after a root is destroyed"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-009
+    system: ent
+    gdd: docs/architecture/ADR-017-client-entity-rendering.md
+    requirement: "MovementCameraFollow follows the local player's view; DefaultExecutionOrder root -100, pool -50, camera +50"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-010
+    system: ent
+    gdd: docs/architecture/ADR-017-client-entity-rendering.md
+    requirement: "Real MovementIntentMessage sender (U-U, 10-byte body) replacing LoggingMovementIntentSink; joystick and camera input wired in the ClientBootstrap scene"
+    created: 2026-12-10
+    revised: ""
+    status: active
+  - id: TR-ent-011
+    system: ent
+    gdd: docs/architecture/ADR-017-client-entity-rendering.md
+    requirement: "Manual run in ClientBootstrap with two clients: each sees the other move, mobs spawn / die (dead material) / despawn after the corpse linger, camera follows; TD-127's open rows tried"
+    created: 2026-12-10
+    revised: ""
+    status: active

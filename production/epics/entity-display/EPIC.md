@@ -30,12 +30,12 @@ The client has mirrors for HP, skills, party, chat and death, but no model of th
 
 ## GDD Requirements
 
-*The TR registry (`docs/architecture/tr-registry.yaml`) has no entries for this system; the IDs below are this epic's placeholders, as in the other epics, to be registered by the next `/architecture-review`.*
+*Registered in `docs/architecture/tr-registry.yaml` (TR-ent-001 to TR-ent-011) at story 002 readiness, 2026-12-10.*
 
 | TR-ID | Requirement | ADR Coverage |
 |-------|-------------|--------------|
 | TR-ent-001 | `MobEnteredZone` (0xE1B0, 22-byte body) and `MobLeftZone` (0xE1B1, 4-byte body) codecs and routing entries (R-OD, zone-wide, not cap-exempt); malformed rules; block 0xE1B0–0xE1BF reserved (quick spec R1, R3, R7) | ADR-004 ✅, ADR-014 ✅ |
-| TR-ent-002 | Server sends `MobEnteredZone` in the tick `TryAddMob` succeeds after the zone is Active (none at the T-2 fill), `MobLeftZone` on every `RemoveMob` (none at teardown), `EntityDied` for mob deaths after loot resolution; a joiner receives them from the tick its snapshot is built (quick spec R2, R3, R5) | ADR-014 ✅, ADR-009 ✅ |
+| TR-ent-002 | Server sends `MobEnteredZone` in the tick `TryAddMob` succeeds after the T-2 fill (none at the fill), `MobLeftZone` on every `RemoveMob` (none at teardown), `EntityDied` for mob deaths after loot resolution; a joiner receives them from the tick its snapshot is built (quick spec R2, R3, R5) | ADR-014 ✅, ADR-009 ✅ |
 | TR-ent-003 | `EntityHealthUpdate` producer: each tick, RFR-2's set (self-slot + non-party target slot) into each Entered client's R-U batch, HP from authoritative stats; self-slot kept (quick spec R6, user decision 2026-12-10) | ADR-014 ✅ |
 | TR-ent-004 | Client receives the U-U position packet and decodes its `EntityPositionUpdate` sub-messages; handles `SelfPositionUpdate` from the R-U batch. **Server half added at `/create-stories` 2026-12-10:** no server code produces `SelfPositionUpdate` (batch category and writer only), so story 004 adds the producer | ADR-004 ✅, ADR-017 ✅ |
 | TR-ent-005 | `ClientEntityRegistry`: snapshot, `PlayerJoinedZone` / `PlayerLeftZone`, `MobEnteredZone` / `MobLeftZone`, `EntityDied` / `EntityRespawned`, positions, `EntityHealthUpdate`; metres; newest tick wins; unknown ids ignored silently (R4); entry-gap buffer or exemption (R5, decided at readiness); zone exit clears; events after commit | ADR-017 ✅ |
@@ -63,7 +63,7 @@ Created 2026-12-10 (lean: QL-STORY-READY skipped; QA test cases written from the
 | # | Story | Type | Estimate | Status | ADR | TR |
 |---|-------|------|----------|--------|-----|----|
 | 001 | [Mob lifecycle message codecs](story-001-mob-lifecycle-codecs.md) | Logic | S | Complete (2026-12-10) | ADR-004, ADR-014, ADR-012 | TR-ent-001 |
-| 002 | [Server mob lifecycle broadcasts](story-002-server-mob-lifecycle-broadcasts.md) | Integration | M | Ready | ADR-014, ADR-009 | TR-ent-002 |
+| 002 | [Server mob lifecycle broadcasts](story-002-server-mob-lifecycle-broadcasts.md) | Integration | M | Complete (2026-12-10) | ADR-014, ADR-009 | TR-ent-002 |
 | 003 | [Entry gap — joiner receives lifecycle messages](story-003-entry-gap-recipients.md) | Integration | S–M | Ready | ADR-009, ADR-014, ADR-004 | TR-ent-002 (R5) |
 | 004 | [EntityHealthUpdate and SelfPositionUpdate producers](story-004-health-and-self-position-producers.md) | Integration | M | Ready | ADR-014, ADR-004 | TR-ent-003, TR-ent-004 (server) |
 | 005 | [ClientEntityRegistry — lifecycle and HP](story-005-client-entity-registry.md) | Logic | M | Ready | ADR-017 | TR-ent-005 |

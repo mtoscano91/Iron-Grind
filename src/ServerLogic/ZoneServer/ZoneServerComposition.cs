@@ -387,6 +387,12 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The zone's mob runtime store, built at S5 (Enemy AI Story 013), also with a navigation seam; null before S5 and after the Dispose pass.</summary>
         internal MobRuntimeStore MobStore { get; private set; }
 
+        /// <summary>
+        /// Announces mob spawns, deaths and despawns zone-wide (Entity Display Story 002), built at S5 right after the
+        /// mob store; armed right after the T-2 fill. Null before S5 and after the Dispose pass.
+        /// </summary>
+        internal MobLifecycleMessageEmitter MobLifecycleMessages { get; private set; }
+
         /// <summary>The zone's Enemy AI system; null before S5, after the Dispose pass, and when a navigation seam was passed (no INavigationProvider).</summary>
         internal EnemyAISystem EnemyAI { get; private set; }
 
@@ -1521,8 +1527,12 @@ namespace IronGrind.ServerLogic.ZoneServer
             }
 
             MobSpawningConfigValues config = MobSpawningConfigOverride ?? MobSpawningConfigValues.Defaults;
+            // Entity Display Story 002: the spawner's RemoveMob calls announce MobLeftZone through the emitter.
+            IZoneMobRoster roster = MobLifecycleMessages == null
+                ? (IZoneMobRoster)ZoneInstancing.MobRoster
+                : new AnnouncingZoneMobRoster(ZoneInstancing.MobRoster, _zoneId, MobLifecycleMessages);
             if (!MobSpawningZoneLoader.TryLoad(_zoneId, _definitionSlot.Current, MobRegistryInUse, validator,
-                    ZoneInstancing.MobRoster, MobEvents, config, _enemyAIConfig.DeathLingerTicks,
+                    roster, MobEvents, config, _enemyAIConfig.DeathLingerTicks,
                     out MobSpawningService spawner))
             {
                 return false;
@@ -1559,6 +1569,8 @@ namespace IronGrind.ServerLogic.ZoneServer
             StateOwner.MarkActive(_zoneId);
             // Mob Spawning Story 006 (CR-MS-7, T-2): populate right after Active, before the first tick.
             PopulateMobSpawner();
+            // Entity Display Story 002: announce spawns, deaths and despawns from here on (not the T-2 fill).
+            MobLifecycleMessages?.Arm();
             _previousTickSeconds = _clock();
             _lastTickSeconds = _previousTickSeconds;
             OpenTickLog();
@@ -1838,6 +1850,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             // destroy the config asset this composition created (never an injected override).
             MobEvents = null;
             MobStore = null;
+            MobLifecycleMessages = null;
             EnemyAI = null;
             // Mob Spawning Story 006: the spawner unsubscribed from the bus at close step 1; drop the references.
             MobSpawner = null;
@@ -2442,6 +2455,12 @@ namespace IronGrind.ServerLogic.ZoneServer
 
                 NavigationPhaseStep navigationStep = BuildMobStoreAndNavigation(wiring, out MobEventBus mobBus,
                     out MobRuntimeStore mobStore, out IMobDefinitionRegistry mobRegistry);
+                // Entity Display Story 002: subscribes after the mob store (which seeds HP in its own spawn handler);
+                // disarmed until StartupSubscribeTick arms it right after the T-2 fill.
+                var mobLifecycle = new MobLifecycleMessageEmitter(_owner._zoneId, mobBus, mobStore,
+                    new CharacterStatsZoneEntityStatReader(_owner.ZoneCharacterStats), outbox);
+                _owner.MobLifecycleMessages = mobLifecycle;
+                _owner.RegisterDisposable(mobLifecycle);
                 StatusEffectsService statusEffects = BuildStatusEffects(wiring);
                 MovementService movement = BuildMovement(dispatcher, wiring, stateSource, statusEffects);
                 var ruBatch = new RUBatchOutboundStep(sendSeam, outbox, wiring.Pool.MaxPlayers);

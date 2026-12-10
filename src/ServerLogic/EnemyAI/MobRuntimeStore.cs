@@ -26,7 +26,7 @@ namespace IronGrind.ServerLogic.EnemyAI
     /// <para>After <see cref="Remove"/>, a new spawn with the same ID would be accepted and seeded again (stats
     /// written twice). This does not happen in practice because mob IDs are never reused.</para>
     /// </remarks>
-    public sealed class MobRuntimeStore : IMobCommittedPositionSource, IDisposable
+    public sealed class MobRuntimeStore : IMobCommittedPositionSource, IMobFacingSource, IDisposable
     {
         private const string LOG_PREFIX = "[MobRuntimeStore]";
 
@@ -66,6 +66,19 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// <param name="entry">The entry, or default.</param>
         /// <returns>True when found.</returns>
         public bool TryGet(EntityID id, out MobRuntimeEntry entry) => _entries.TryGetValue(id, out entry);
+
+        /// <inheritdoc />
+        public bool TryGetFacing(EntityID id, out short facingAngle)
+        {
+            if (_entries.TryGetValue(id, out MobRuntimeEntry entry))
+            {
+                facingAngle = entry.FacingAngle;
+                return true;
+            }
+
+            facingAngle = 0;
+            return false;
+        }
 
         /// <summary>Overwrites a mob's committed position and facing.</summary>
         /// <param name="id">The mob.</param>
