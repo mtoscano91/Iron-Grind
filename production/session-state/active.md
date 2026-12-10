@@ -8629,3 +8629,8 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - EPIC.md row 005 Complete + Next Step → story 006; index.md 5 Complete.
 - Tech debt logged: None
 - Next recommended: `/story-readiness` production/epics/entity-display/story-006-positions-facing-position-source.md
+
+## Session Extract — /story-readiness 2026-12-10
+- Story: production/epics/entity-display/story-006-positions-facing-position-source.md — NEEDS WORK → fixed (READY)
+- Fixes: AC-3 facing convention confirmed (yaw = atan2(x, z), clockwise from +Z, [0, 360); +X 90°, +Z 0°, −X 270°); new AC-3b local facing via injected `ILocalFacingSource` read at `TryGetRenderPose` time (adapter over `CharacterFacing` at story 009).
+- Next recommended: `/dev-story` story 006

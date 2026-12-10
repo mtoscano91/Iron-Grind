@@ -39,7 +39,7 @@
 
 - Register the `EntityPositionUpdate` handler on the dispatcher like any sub-message; the dispatcher hands it the batch's server tick.
 - Wire tick ordering: a U-U packet can arrive after a newer R-U batch for the same entity only for the local player (self uses R-U); remote entities use one channel, but packets can reorder — keep the newest-tick rule for both.
-- The facing source for the local player is injected (an interface over `CharacterFacing`), so the registry stays testable.
+- The facing source for the local player is injected: a new `ILocalFacingSource` (`float YawDeg { get; }`, in `IronGrind.Client.Entities`), implemented at composition (story 009) by an adapter over `CharacterFacing`. The registry or the position source reads it at `TryGetRenderPose` time; the local player's facing is never derived from its position changes.
 
 ---
 
@@ -54,7 +54,8 @@
 
 - **AC-1**: position update — remote P at tick 10 gets (150, 0, −200) → (1.5, 0, −2.0), tick 10; a tick-9 update after it → ignored; tick-10 repeat → ignored; unknown id → silent
 - **AC-2**: self position — `SelfPositionUpdate(L, …)` moves L; `SelfPositionUpdate(other)` → dropped, one warning across 3 repeats
-- **AC-3**: facing — P facing 90° (snapshot); move by 0.005 m → still 90°; move +1 m along +X → 90° (east, per the project's facing convention — confirm at readiness against `MovementIntentMessage.facingAngle`); move +1 m along +Z → 0°
+- **AC-3**: facing — convention (confirmed at readiness 2026-12-10): yaw = `atan2(x, z)` in degrees, clockwise from +Z, wrapped to [0, 360), the same as `CharacterFacing.YawDeg` (`src/Client/Movement/CharacterFacing.cs:49`) and the server's facing encoding (`MobController`, `MovementService`). P facing 90° (snapshot); move by 0.005 m → still 90°; move +1 m along +X → 90°; move +1 m along +Z → 0°; move −1 m along X → 270°
+- **AC-3b**: local facing — a fake `ILocalFacingSource` returns 135°: `TryGetRenderPose(LocalEntityId)` reports 135° whatever the local player's position changes are; the fake changes to 45° → the next `TryGetRenderPose` reports 45° (read at call time, not cached)
 - **AC-4**: position source — known id returns the stored pose; unknown → false
 - **AC-5**: config — test passes a different `FACING_MIN_MOVE_M` (0.5) and the threshold moves
 - **AC-6**: allocation — 1 000 position updates + 1 000 `TryGetRenderPose`: GC 0 B
