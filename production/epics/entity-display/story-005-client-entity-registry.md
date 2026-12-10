@@ -1,7 +1,7 @@
 # Story 005: ClientEntityRegistry — Lifecycle and HP
 
 > **Epic**: Entity Display
-> **Status**: Ready
+> **Status**: Complete (2026-12-10)
 > **Layer**: Presentation (Client code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
@@ -79,7 +79,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/EntityDisplay/ClientEntityRegistry_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 21 tests, 2 fixtures, passing
 
 ---
 
@@ -87,3 +87,20 @@
 
 - Depends on: Story 001 (codecs); Story 003 (ordering result for the entry-gap decision)
 - Unlocks: Story 006, Story 007, Story 008
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-10
+**Criteria**: 11/11 passing, all automated (suite !Database 10615/10615, 17:51Z; only a doc-comment rewrap since)
+**Deviations** (advisory, no tech debt):
+- `ClientEntity` adds `Level` (plus `SameAs` and `ToString`) beyond ADR-017 Key Interfaces; ADR-017's `StateChanged` comment already names level.
+- A mob in the snapshot is dead when its HP is 0 and its max HP is above 0 (not specified by the story).
+- `EntityRespawned` clears the dead flag and sets the position but keeps the old HP until the next `EntityHealthUpdate`: story 008 views must read `IsDead`, never infer death from HP.
+- TR-ent-005 still reads "entry-gap buffer or exemption"; readiness decided neither (AC-11). "Newest tick wins" for positions is story 006.
+**Scope**: `BatchSubMessageCodec.TryReadEntityHealthUpdateBody` added in Foundation (the dispatcher hands handlers the body without the sub-message header; same pattern as the other `…Body` readers).
+**For story 009**: the dispatcher allows one handler per type, and `PlayerJoinedZone`, `PlayerLeftZone` and `EntityDied` are already registered to `ClientTargetMirror`, so composition needs a fan-out.
+**Files**: new `src/Client/Entities/IClientEntityRegistry.cs`, `src/Client/Entities/ClientEntityRegistry.cs`; modified `src/Foundation/Networking/WireProtocol/BatchSubMessageCodec.cs`.
+**Test Evidence**: Logic — `tests/EditMode/EntityDisplay/ClientEntityRegistry_tests.cs` (21 tests, 2 fixtures)
+**Code Review**: Complete (`/code-review` APPROVED WITH SUGGESTIONS, nit applied; QL-TEST-COVERAGE and LP-CODE-REVIEW skipped, lean)
