@@ -8649,3 +8649,9 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - EPIC.md row 006 Complete + Next Step → story 007; index.md 6 Complete; facing-jitter notes added to stories 008 and 010.
 - Tech debt logged: None
 - Next recommended: `/story-readiness` production/epics/entity-display/story-007-target-clear-on-mob-death.md
+
+## Session Extract — /story-readiness 2026-12-10
+- Story: production/epics/entity-display/story-007-target-clear-on-mob-death.md — NEEDS WORK → user "fix all" → READY (lean, QL-STORY-READY skipped; not committed)
+- Fixes: AC-1 has no change event (the view is polled); `OnEntityDied` already clears either slot, so AC-1 is a regression test with a mob id. New `OnMobLeftZone` clears the hostile slot only; malformed body (≠ 4 bytes or id 0) → one warning. **Decision: no `SetTarget(0)`**: the server re-checks target validity every tick (`AutoAttackCombatSystem.cs:458`), on SetTarget and on toggle; respawned mobs get new ids. Dispatcher: the mirror does not register itself and does not subscribe to registry events; story 009 fans out `EntityDied`, `PlayerJoinedZone`, `PlayerLeftZone`, `MobLeftZone` (registry first, then target mirror). Test file: `tests/EditMode/ClientStateMirror/ResourceTargetAutoAttackMirror_tests.cs`. Estimate S → XS (EPIC.md row updated). ADR-012 summary corrected.
+- Story 009 amended: fan-out AC + AC-2b QA case + implementation note; depends on story 007 too.
+- Next recommended: commit, then `/dev-story` story 007
