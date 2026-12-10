@@ -8634,3 +8634,18 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Story: production/epics/entity-display/story-006-positions-facing-position-source.md — NEEDS WORK → fixed (READY)
 - Fixes: AC-3 facing convention confirmed (yaw = atan2(x, z), clockwise from +Z, [0, 360); +X 90°, +Z 0°, −X 270°); new AC-3b local facing via injected `ILocalFacingSource` read at `TryGetRenderPose` time (adapter over `CharacterFacing` at story 009).
 - Next recommended: `/dev-story` story 006
+
+## Session Extract — /dev-story 2026-12-10
+- Story: production/epics/entity-display/story-006-positions-facing-position-source.md — Positions, facing and the position source (written directly, not committed)
+- Files changed: `src/Client/Entities/ClientEntityRegistry.cs` (OnEntityPositionUpdate, OnSelfPositionUpdate, newest tick wins, remote facing above FACING_MIN_MOVE_M on XZ, SelfPositionDirectionViolation once per zone session re-armed at zone exit, wire facing wrapped to [0, 360) in snapshot / MobEnteredZone), `IClientEntityRegistry.cs` (FacingDegrees doc), new `IEntityPositionSource.cs` (+ `ILocalFacingSource`), `LastServerPositionSource.cs`, `EntityDisplayConfig.cs` (SO, FACING_MIN_MOVE_M default 0.01, clamp 0–1; asset at story 009), `BatchSubMessageCodec.TryReadEntityPositionUpdateBody`
+- Test written: `tests/EditMode/EntityDisplay/ClientEntityPositions_tests.cs` 17 tests, 1 fixture. Run 1 compile error (EntityID using); run 2 suite (!Database) 10632/10632 at 18:08Z.
+- Notes for story-done: wire is cm, so the QA case's 0.005 m move is not sendable (tested with Y-only move + 0.5 m threshold); with default 0.01 m a 1 cm move is a float-rounding boundary. Wire facing wrap touches story 005 code.
+- Blockers: None
+- Next: /code-review then /story-done story 006
+
+## Session Extract — /story-done 2026-12-10
+- Verdict: COMPLETE WITH NOTES (7/7 ACs automated; lean, QL-TEST-COVERAGE + LP-CODE-REVIEW skipped; `/code-review` APPROVED WITH SUGGESTIONS, nit applied)
+- Story: production/epics/entity-display/story-006-positions-facing-position-source.md — Positions, facing and the position source
+- EPIC.md row 006 Complete + Next Step → story 007; index.md 6 Complete; facing-jitter notes added to stories 008 and 010.
+- Tech debt logged: None
+- Next recommended: `/story-readiness` production/epics/entity-display/story-007-target-clear-on-mob-death.md

@@ -38,6 +38,7 @@
 
 - Setup follows story 013 of Client State Mirror (`production/qa/evidence/client-state-mirror-013-evidence.md`): portable PostgreSQL, gateway, zone server build, dev accounts; a second dev account / character for client B.
 - Fixes found during the run go back to the owning story or a new tech-debt row, with the user's decision.
+- Watch remote facing (story 006): facing comes from per-tick position deltas at 1 cm resolution; note any visible yaw jitter on slow or diagonal movers (fix in story 008 by view smoothing, or raise `FACING_MIN_MOVE_M`).
 
 ---
 

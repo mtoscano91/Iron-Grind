@@ -1,7 +1,7 @@
 # Story 006: Positions, Facing and the Position Source
 
 > **Epic**: Entity Display
-> **Status**: Ready
+> **Status**: Complete (2026-12-10)
 > **Layer**: Presentation (Client code)
 > **Type**: Logic
 > **Manifest Version**: 2026-11-27
@@ -67,7 +67,7 @@
 **Story Type**: Logic
 **Required evidence**: `tests/EditMode/EntityDisplay/ClientEntityPositions_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 17 tests, 1 fixture, passing
 
 ---
 
@@ -75,3 +75,20 @@
 
 - Depends on: Story 005; Story 004 (server sends `SelfPositionUpdate`; tests here use encoded bodies and do not need it)
 - Unlocks: Story 008, Story 009
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-10
+**Criteria**: 7/7 passing (AC-1–6 + AC-3b), all automated (suite !Database 10632/10632, 18:08Z; only doc-comment rewraps since)
+**Deviations** (advisory, no tech debt):
+- The QA case's 0.005 m move cannot be sent (wire positions are whole cm); the threshold is tested with a vertical-only move and with a 0.5 m threshold.
+- With the default 0.01 m, a 1 cm XZ move sits on the threshold (float rounding decides); entities turn reliably from about 2 cm. Default kept at ADR-017's 0.01 m.
+- Story 005 code changed: snapshot and `MobEnteredZone` facing are wrapped to [0, 360) (the server encodes (−180°, 180°]).
+- `EntityDisplayConfig` is a class only; story 009 creates the asset and passes `ResolveFacingMinMoveM()` to the registry.
+**Known limits** (code review): facing from 1 cm-quantised deltas can jitter up to about ±11° on slow diagonal movers (noted in stories 008 and 010); an `EntityRespawned` / `PlayerJoinedZone` / `MobEnteredZone` arriving after a newer position packet snaps the entity back for at most one tick.
+**Design**: per-tick positions raise no event (views read poses each frame through `IEntityPositionSource`); a `SelfPositionUpdate` for another id warns once per zone session (re-armed at zone exit); the local player's facing is never stored from position changes — `LastServerPositionSource` reads `ILocalFacingSource` per call.
+**Files**: new `src/Client/Entities/IEntityPositionSource.cs` (+ `ILocalFacingSource`), `LastServerPositionSource.cs`, `EntityDisplayConfig.cs`; modified `ClientEntityRegistry.cs`, `IClientEntityRegistry.cs` (doc), `src/Foundation/Networking/WireProtocol/BatchSubMessageCodec.cs` (`TryReadEntityPositionUpdateBody`).
+**Test Evidence**: Logic — `tests/EditMode/EntityDisplay/ClientEntityPositions_tests.cs` (17 tests, 1 fixture)
+**Code Review**: Complete (`/code-review` APPROVED WITH SUGGESTIONS, nit applied, suggestions 1–2 recorded; QL-TEST-COVERAGE and LP-CODE-REVIEW skipped, lean)

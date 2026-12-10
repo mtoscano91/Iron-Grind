@@ -10,7 +10,8 @@ namespace IronGrind.Client.Entities
     /// The client's single store of zone entities (ADR-017 Decision 1; Entity Display Story 005, TR-ent-005). It is the only
     /// client writer of entity state: the entry snapshot, <c>PlayerJoinedZone</c> / <c>PlayerLeftZone</c>,
     /// <c>MobEnteredZone</c> / <c>MobLeftZone</c>, <c>EntityDied</c> / <c>EntityRespawned</c> and <c>EntityHealthUpdate</c>
-    /// fill it; zone exit clears it. Per-tick positions (<c>EntityPositionUpdate</c>, <c>SelfPositionUpdate</c>) are story 006.
+    /// fill it, and the per-tick positions (<c>EntityPositionUpdate</c>, <c>SelfPositionUpdate</c>; story 006) move it; zone exit
+    /// clears it.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -30,6 +31,16 @@ namespace IronGrind.Client.Entities
     /// <para>
     /// <b>Entry gap</b> (quick spec R5): no buffer and no exemption — the session is Entered before any lifecycle message the
     /// server sends after the snapshot reaches the dispatcher (story 005 readiness, ADR-017 note).
+    /// </para>
+    /// <para>
+    /// <b>Positions</b> (story 006, ADR-017 Decisions 2–3): <c>EntityPositionUpdate</c> (U-U position packet) and
+    /// <c>SelfPositionUpdate</c> (R-U batch, local player only) store the position in metres with the batch's server tick; an
+    /// update whose tick is not newer than the stored one is ignored (the two channels and the packets can reorder). A remote
+    /// entity turns to the XZ direction of an update that moves it further than <c>FACING_MIN_MOVE_M</c> on XZ; the local
+    /// player's facing is not stored here (<see cref="LastServerPositionSource"/> reads <see cref="ILocalFacingSource"/>). A
+    /// <c>SelfPositionUpdate</c> for another id is dropped with one <c>SelfPositionDirectionViolation</c> warning per zone
+    /// session (reset at zone exit). Per-tick positions raise no event: views read poses every frame through
+    /// <see cref="IEntityPositionSource"/>.
     /// </para>
     /// <para>
     /// <b>Events</b> are raised after the change is committed, once per change (an update that changes nothing raises nothing);
@@ -58,6 +69,7 @@ namespace IronGrind.Client.Entities
 
         private const float POSITION_SCALE = 100f;
         private const float FACING_SCALE = 10f;
+        private const float FULL_TURN_DEG = 360f;
 
         // One malformed-body warning per message type.
         private enum Source
@@ -70,6 +82,8 @@ namespace IronGrind.Client.Entities
             EntityDied,
             EntityRespawned,
             EntityHealthUpdate,
+            EntityPositionUpdate,
+            SelfPositionUpdate,
             Count,
         }
 
@@ -81,13 +95,29 @@ namespace IronGrind.Client.Entities
         private readonly List<uint> _changed = new List<uint>(INITIAL_CAPACITY);
         private readonly List<uint> _removed = new List<uint>(INITIAL_CAPACITY);
         private readonly bool[] _warned = new bool[(int)Source.Count];
+        private readonly float _facingMinMoveSqr;
+        private bool _selfDirectionWarned;
 
-        /// <summary>Creates an empty registry.</summary>
+        /// <summary>Creates an empty registry with <see cref="EntityDisplayConfig.DEFAULT_FACING_MIN_MOVE_M"/>.</summary>
         /// <param name="session">The session whose <see cref="ClientZoneSession.LocalEntityId"/> is the local player.</param>
         /// <exception cref="ArgumentNullException"><paramref name="session"/> is null.</exception>
         public ClientEntityRegistry(ClientZoneSession session)
+            : this(session, EntityDisplayConfig.DEFAULT_FACING_MIN_MOVE_M)
+        {
+        }
+
+        /// <summary>Creates an empty registry.</summary>
+        /// <param name="session">The session whose <see cref="ClientZoneSession.LocalEntityId"/> is the local player.</param>
+        /// <param name="facingMinMoveM">
+        /// <c>FACING_MIN_MOVE_M</c> (<see cref="EntityDisplayConfig.ResolveFacingMinMoveM"/>); clamped with
+        /// <see cref="EntityDisplayConfig.ClampFacingMinMoveM"/>.
+        /// </param>
+        /// <exception cref="ArgumentNullException"><paramref name="session"/> is null.</exception>
+        public ClientEntityRegistry(ClientZoneSession session, float facingMinMoveM)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
+            float threshold = EntityDisplayConfig.ClampFacingMinMoveM(facingMinMoveM);
+            _facingMinMoveSqr = threshold * threshold;
         }
 
         /// <inheritdoc/>
@@ -178,7 +208,7 @@ namespace IronGrind.Client.Entities
                 uint id = state.EntityId.RawValue;
                 bool isPlayer = state.Type == EntityType.Player;
                 var entity = new ClientEntity(id, KindOf(id, isPlayer), isPlayer ? (ushort)0 : state.MobTypeId,
-                    ToMetres(state.PosX, state.PosY, state.PosZ), state.FacingAngle / FACING_SCALE, tick,
+                    ToMetres(state.PosX, state.PosY, state.PosZ), WireFacingDegrees(state.FacingAngle), tick,
                     state.CurrentHp, state.MaxHp,
                     isPlayer ? state.IsInDeadState : state.CurrentHp <= 0 && state.MaxHp > 0,
                     isPlayer ? state.Level : 0);
@@ -248,7 +278,7 @@ namespace IronGrind.Client.Entities
             }
 
             bool known = _entities.TryGetValue(id, out ClientEntity old);
-            var entity = new ClientEntity(id, ClientEntityKind.Mob, mobTypeId, position, facingAngle / FACING_SCALE, serverTick,
+            var entity = new ClientEntity(id, ClientEntityKind.Mob, mobTypeId, position, WireFacingDegrees(facingAngle), serverTick,
                 currentHP, maxHP, false, 0);
             bool nameChanged = SetName(id, null);
             Commit(id, known, old, entity, nameChanged);
@@ -325,9 +355,102 @@ namespace IronGrind.Client.Entities
             Commit(id, true, old, With(old, old.Position, old.PositionTick, message.CurrentHP, message.MaxHP, old.IsDead), false);
         }
 
-        /// <summary>Zone exit: removes every entity, raising <see cref="Removed"/> for each after the registry is empty.</summary>
+        /// <summary>
+        /// Handler for <see cref="EntityPositionUpdate.MessageTypeId"/> (a U-U position packet sub-message): moves a known entity
+        /// when <paramref name="serverTick"/> is newer than its stored tick. Raises no event.
+        /// </summary>
+        /// <param name="serverTick">The position packet's server tick.</param>
+        /// <param name="body">The sub-message body (without the sub-message framing).</param>
+        public void OnEntityPositionUpdate(uint serverTick, ReadOnlySpan<byte> body)
+        {
+            if (!BatchSubMessageCodec.TryReadEntityPositionUpdateBody(body, out EntityPositionUpdate message))
+            {
+                WarnOnce(Source.EntityPositionUpdate, body.Length);
+                return;
+            }
+
+            ApplyPosition(message.EntityId.RawValue, message.PosX, message.PosY, message.PosZ, serverTick);
+        }
+
+        /// <summary>
+        /// Handler for <see cref="SelfPositionUpdate.MessageTypeId"/> (an R-U batch sub-message): moves the local player when
+        /// <paramref name="serverTick"/> is newer than its stored tick. Another id is dropped with one
+        /// <c>SelfPositionDirectionViolation</c> warning per zone session. Raises no event.
+        /// </summary>
+        /// <param name="serverTick">The R-U batch's server tick.</param>
+        /// <param name="body">The sub-message body (without the sub-message framing).</param>
+        public void OnSelfPositionUpdate(uint serverTick, ReadOnlySpan<byte> body)
+        {
+            if (!BatchSubMessageCodec.TryReadSelfPositionUpdateBody(body, out SelfPositionUpdate message))
+            {
+                WarnOnce(Source.SelfPositionUpdate, body.Length);
+                return;
+            }
+
+            uint id = message.EntityId.RawValue;
+            if (id != _session.LocalEntityId)
+            {
+                if (!_selfDirectionWarned)
+                {
+                    _selfDirectionWarned = true;
+                    Debug.LogWarning(LOG_PREFIX + "SelfPositionDirectionViolation: SelfPositionUpdate for entity " + id
+                        + ", local entity is " + _session.LocalEntityId + "; dropped (logged once per zone session)");
+                }
+
+                return;
+            }
+
+            ApplyPosition(id, message.PosX, message.PosY, message.PosZ, serverTick);
+        }
+
+        // Newest tick wins; a remote entity turns towards an XZ move longer than FACING_MIN_MOVE_M.
+        private void ApplyPosition(uint id, short x, short y, short z, uint tick)
+        {
+            if (!_entities.TryGetValue(id, out ClientEntity old) || tick <= old.PositionTick)
+            {
+                return;
+            }
+
+            Vector3 position = ToMetres(x, y, z);
+            float facing = old.FacingDegrees;
+            if (old.Kind != ClientEntityKind.LocalPlayer)
+            {
+                float dx = position.x - old.Position.x;
+                float dz = position.z - old.Position.z;
+                if (dx * dx + dz * dz > _facingMinMoveSqr)
+                {
+                    facing = YawDegrees(dx, dz);
+                }
+            }
+
+            _entities[id] = new ClientEntity(old.EntityId, old.Kind, old.MobTypeId, position, facing, tick, old.CurrentHP,
+                old.MaxHP, old.IsDead, old.Level);
+        }
+
+        // atan2(x, z) in degrees, clockwise from +Z, wrapped to [0, 360) (the CharacterFacing.YawDeg convention).
+        private static float YawDegrees(float dx, float dz) => WrapDegrees(Mathf.Atan2(dx, dz) * Mathf.Rad2Deg);
+
+        // Wire tenths of a degree (the server encodes atan2 in (-1800, 1800]) to degrees in [0, 360).
+        private static float WireFacingDegrees(short tenths) => WrapDegrees(tenths / FACING_SCALE);
+
+        private static float WrapDegrees(float degrees)
+        {
+            float wrapped = degrees % FULL_TURN_DEG;
+            if (wrapped < 0f)
+            {
+                wrapped += FULL_TURN_DEG;
+            }
+
+            return wrapped >= FULL_TURN_DEG ? wrapped - FULL_TURN_DEG : wrapped;
+        }
+
+        /// <summary>
+        /// Zone exit: removes every entity, raising <see cref="Removed"/> for each after the registry is empty, and re-arms the
+        /// <c>SelfPositionDirectionViolation</c> warning.
+        /// </summary>
         public void OnZoneExit()
         {
+            _selfDirectionWarned = false;
             _removed.Clear();
             foreach (KeyValuePair<uint, ClientEntity> pair in _entities)
             {

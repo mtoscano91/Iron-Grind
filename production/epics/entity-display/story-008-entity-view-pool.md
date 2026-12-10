@@ -42,6 +42,7 @@
 - Views are plain components (`EntityView`) holding the entity id and renderer array; no per-view `Update`.
 - Material swap: cache the renderers' alive materials per key from the catalog, never read `renderer.material`.
 - Tests: EditMode can create GameObjects and call the pool's apply method directly (expose an internal `ApplyPoses()` called from `LateUpdate`); prewarm over frames is tested by calling the step method N times.
+- From story 006 (2026-12-10): remote facing is derived from 1 cm-quantised server positions, so a slow diagonal mover can jitter up to about ±11° between updates. If story 010 shows it, smooth the yaw in the view (turn-rate limit), not in the registry. `EntityDisplayConfig` (story 006) is where the prewarm counts go. Views must read `IsDead`, never infer death from HP (story 005).
 
 ---
 

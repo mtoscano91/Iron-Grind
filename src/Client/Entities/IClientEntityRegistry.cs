@@ -35,7 +35,10 @@ namespace IronGrind.Client.Entities
         /// <summary>The last server position, in metres (wire ×100 cm ÷ 100).</summary>
         public readonly Vector3 Position;
 
-        /// <summary>Facing in degrees (wire tenths of a degree ÷ 10); 0 when the message carried none.</summary>
+        /// <summary>
+        /// Facing in degrees, clockwise from +Z, in [0, 360): wire tenths of a degree ÷ 10, wrapped; for remote entities, then
+        /// the direction of the last move (story 006). 0 when the message carried none.
+        /// </summary>
         public readonly float FacingDegrees;
 
         /// <summary>The server tick <see cref="Position"/> came from.</summary>

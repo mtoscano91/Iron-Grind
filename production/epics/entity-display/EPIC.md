@@ -67,7 +67,7 @@ Created 2026-12-10 (lean: QL-STORY-READY skipped; QA test cases written from the
 | 003 | [Entry gap — joiner receives lifecycle messages](story-003-entry-gap-recipients.md) | Integration | S–M | Complete | ADR-009, ADR-014, ADR-004 | TR-ent-002 (R5) |
 | 004 | [EntityHealthUpdate and SelfPositionUpdate producers](story-004-health-and-self-position-producers.md) | Integration | M | Complete | ADR-014, ADR-004 | TR-ent-003, TR-ent-004 (server) |
 | 005 | [ClientEntityRegistry — lifecycle and HP](story-005-client-entity-registry.md) | Logic | M | Complete | ADR-017 | TR-ent-005 |
-| 006 | [Positions, facing and the position source](story-006-positions-facing-position-source.md) | Logic | M | Ready | ADR-017 | TR-ent-004 (client), TR-ent-007 |
+| 006 | [Positions, facing and the position source](story-006-positions-facing-position-source.md) | Logic | M | Complete | ADR-017 | TR-ent-004 (client), TR-ent-007 |
 | 007 | [Target clears on mob death or removal](story-007-target-clear-on-mob-death.md) | Logic | S | Ready | ADR-012, ADR-017 | TR-ent-006 |
 | 008 | [Entity views — pool, view, catalog](story-008-entity-view-pool.md) | Integration | M | Ready | ADR-017 | TR-ent-008 |
 | 009 | [Composition, camera and movement sender](story-009-composition-camera-movement-sender.md) | Integration | M | Ready | ADR-017, ADR-004, ADR-014, ADR-005 | TR-ent-009, TR-ent-010 |
@@ -77,4 +77,4 @@ Order: 001 → 002 → 003; 004 independent; client 005 → 006 → 007 → 008 
 
 ## Next Step
 
-Run `/story-readiness production/epics/entity-display/story-006-positions-facing-position-source.md`, then `/dev-story`.
+Run `/story-readiness production/epics/entity-display/story-007-target-clear-on-mob-death.md`, then `/dev-story`.

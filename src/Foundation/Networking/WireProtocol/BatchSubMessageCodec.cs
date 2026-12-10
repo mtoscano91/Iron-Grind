@@ -329,6 +329,33 @@ namespace IronGrind.Networking
             return true;
         }
 
+        /// <summary>
+        /// Attempts to decode an <see cref="EntityPositionUpdate"/> from its <see cref="EntityPositionUpdate.BodySize"/>-byte body,
+        /// without the 4-byte sub-message header (the form a message dispatcher hands to a handler; Entity Display Story 006).
+        /// Returns <see langword="false"/> if <paramref name="body"/> is shorter than <see cref="EntityPositionUpdate.BodySize"/>;
+        /// extra trailing bytes are ignored.
+        /// </summary>
+        /// <example>
+        /// <code>
+        /// bool ok = BatchSubMessageCodec.TryReadEntityPositionUpdateBody(body, out EntityPositionUpdate decoded);
+        /// </code>
+        /// </example>
+        public static bool TryReadEntityPositionUpdateBody(ReadOnlySpan<byte> body, out EntityPositionUpdate message)
+        {
+            if (body.Length < EntityPositionUpdate.BodySize)
+            {
+                message = default;
+                return false;
+            }
+
+            message = new EntityPositionUpdate(
+                WireIdCodec.DeserializeEntityId(body.Slice(0, 4)),
+                BinaryPrimitives.ReadInt16LittleEndian(body.Slice(4, 2)),
+                BinaryPrimitives.ReadInt16LittleEndian(body.Slice(6, 2)),
+                BinaryPrimitives.ReadInt16LittleEndian(body.Slice(8, 2)));
+            return true;
+        }
+
         // ---------------------------------------------------------------------------------------
         // EntityHealthUpdate (Story 028)
         // ---------------------------------------------------------------------------------------
