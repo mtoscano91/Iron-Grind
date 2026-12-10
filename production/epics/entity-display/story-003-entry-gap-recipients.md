@@ -15,47 +15,64 @@
 **ADR Governing Implementation**: ADR-009 (zone entry sequence); ADR-014 (send order); ADR-004 (one R-OD pipeline per client, in order)
 **ADR Decision Summary**: A joining client is sent `LocalPlayerIdentity` and the snapshot fragments on the R-OD priority path; messages enqueued later for that client follow them in order.
 
-**Engine**: Unity 6.3 LTS | **Risk**: MEDIUM (NGO reliable-sequenced ordering across the priority path and the fragments)
-**Engine Notes**: Confirm that snapshot fragments (bulk range 0xF000) and R-OD priority messages share one ordered pipeline per client; if not, the client buffer (story 005) must cover the reorder.
+**Engine**: Unity 6.3 LTS | **Risk**: LOW (ordering settled at readiness, see below)
+**Engine Notes**: Settled at readiness (2026-12-10): `ZoneStateSnapshotFragment`, `LocalPlayerIdentity`, `MobEnteredZone`, `MobLeftZone` and `EntityDied` are all `AddPriority` rows (`MessageRoutingRegistry.cs:243`, channel `ReliableOrdered` → NGO `ReliableSequenced` in `NgoClientMessageSender`), and each client has one outbox queue and one sequence counter (`ClientMessageOutbox.FlushClient`). One ordered pipeline per client: story 005 needs no reorder buffer, only acceptance before Entered.
 
 **Control Manifest Rules (this layer)**:
 - Required: composition in `ZoneServerComposition`; sends through the outbox only
 
 ---
 
+## Readiness Findings (2026-12-10)
+
+- **The joiner is not added late; it is added early.** `ClientMessageOutbox.EnqueueToAllClients` sends to every client in the outbox, and the transport adds a client at connect (`AddClient`), before its snapshot, while it is still loading (ADR-015 Decision 1). So nothing after the build is missed today (AC-1, AC-3 already hold), but a mob spawn or death between connect and the snapshot build reaches the joiner **before** its `LocalPlayerIdentity` and fragments (breaks AC-2), and a spawn in that window, or earlier in the build tick, is also in the snapshot (duplicate, breaks AC-4).
+- **In-tick order:** identity and fragments are enqueued cap-exempt (`ZoneEntryCompletion.cs` `SendLocalPlayerIdentity`, `ZoneSnapshotBuilder.SendFragments`); exempt messages go first in a flush and lifecycle messages are not exempt, so anything enqueued for the joiner after the build in the same tick is sent after the last fragment.
+- **Decision (user, 2026-12-10): server-side snapshot gate** for the three lifecycle messages only; the client-side drop alternative was rejected (splits the rule across two stories).
+
+---
+
 ## Acceptance Criteria
 
-- [ ] From the tick the server builds a joining client's `ZoneStateSnapshot`, that client is in the recipient set of `MobEnteredZone`, `MobLeftZone` and mob `EntityDied`, and it never misses a lifecycle change that the snapshot did not include.
-- [ ] A lifecycle message for the joiner is never sent before that joiner's last snapshot fragment.
-- [ ] A mob that spawns and a mob that dies between the joiner's snapshot build and its `ZoneEntryAck` both produce one message each to the joiner (integration test).
-- [ ] A mob already in the snapshot is not also announced by `MobEnteredZone` to that joiner (no duplicate), unless it is a later spawn with a new id.
-- [ ] Ordering assumption recorded: whether fragments and priority messages share one ordered pipeline (code reference or test); if they do not, story 005's buffer is extended to cover it and the story notes say so.
+- [ ] From the moment the server builds a joining client's `ZoneStateSnapshot` (the `SendSnapshot` call, entry and token-path reconnect alike), that client is in the recipient set of `MobEnteredZone`, `MobLeftZone` and mob `EntityDied`, and it never misses a lifecycle change that the snapshot did not include.
+- [ ] Before that moment the client receives none of the three messages: a mob spawn, removal or death between connect and the snapshot build sends nothing to the joiner.
+- [ ] A lifecycle message for the joiner is never sent before that joiner's last snapshot fragment (recorded send order).
+- [ ] A mob that spawns and a mob that dies after the joiner's snapshot build, before it is Entered, each produce exactly one message to the joiner (integration test).
+- [ ] A mob already in the snapshot is not also announced by `MobEnteredZone` to that joiner (no duplicate), whether it spawned before connect, between connect and the build, or earlier in the build tick; a later spawn with a new id is announced.
+- [ ] A disconnected client leaves the gated set; a reconnect under a new connection id enters it at its own `SendSnapshot`.
+- [ ] Ordering assumption recorded: fragments and priority messages share one ordered pipeline per client (code references in Engine Notes; restated in the completion notes).
 
 ---
 
 ## Implementation Notes
 
-- Find where the zone-wide recipient set (`EnqueueToAllClients`) adds a client today (connect? `ZoneEntryAck`? `SessionReady`?). If it adds at `ZoneEntryAck`, the gap is real: add the joiner at its snapshot-build tick for these three message types, or replay the changes since the build tick on ack. Prefer the smallest change that keeps one recipient rule; settle at readiness.
-- Do not change when other zone-wide messages (`PlayerJoinedZone`, chat, appearance) reach a joiner unless the same gap applies and the change is free; note it otherwise.
+- New `SnapshotGatedZoneBroadcastSink` (ZoneServer or ZoneInstancing; name may change) implementing `IZoneClientBroadcastSink` over the outbox: holds the set of client ids whose snapshot was sent; `EnqueueToAllClients` calls `IClientMessageOutbox.Enqueue` per gated client, in the order they were added. Allocates nothing per send.
+- `ZoneSnapshotBuilder.SendSnapshot(clientId)` adds the client to the set **after** enqueuing its fragments (both `OnPlayerEntered` and `OnPlayerReconnected` go through it). Add through a narrow seam (e.g. `ISnapshotRecipientListener`) so the builder does not depend on the sink type.
+- Removal: the sink implements `IClientConnectionListener` and is added to the `ClientConnectionListenerFanOut` in composition; `RemoveClient` drops the id.
+- `MobLifecycleMessageEmitter` is constructed with the gated sink instead of the outbox; its own code does not change.
+- Do **not** change other zone-wide messages (player `EntityDied`, `EntityRespawned`, `AppearanceChanged`, chat relay, `PlayerJoinedZone`): they share the early-delivery behaviour, accepted by ADR-015 Decision 1. Note it in the completion notes; no TD unless the user asks.
+- Keep `CONSTRUCTION_ORDER` and the composition tests green; build the sink before the emitter and the snapshot builder.
 
 ---
 
 ## Out of Scope
 
 - Story 005: the client side (accepting these messages before Entered).
+- Gating any other zone-wide message.
 
 ---
 
 ## QA Test Cases
 
-- **AC-3**: gap covered
-  - Given: zone Active, client A Entered, client B joining; B's snapshot built at tick T (mob M1 alive, mob M2 alive)
-  - When: in T+1 M3 spawns, in T+2 M2 dies; B acks at T+3
-  - Then: B's recorded sends, in order: identity, fragments, `MobEnteredZone(M3)`, `EntityDied(M2)`; A also got both
-  - Edge cases: spawn in the same tick as the build (after it) → sent; before it → in the snapshot, not sent
-- **AC-4**: no duplicate — M1 (in snapshot) produces no `MobEnteredZone` to B
-- **AC-2**: order — no lifecycle message to B precedes B's last fragment in the recorded send order
-- **AC-5**: ordering assumption documented (code reference in the story's completion notes)
+- **AC-4** (after the build): gap covered
+  - Given: zone Active, client A Entered, client B connected; B's snapshot built at tick T (mob M1 alive, mob M2 alive)
+  - When: in T+1 M3 spawns, in T+2 M2 dies; B is still not Entered
+  - Then: B's recorded sends, in order: `LocalPlayerIdentity`, fragments (then the other entry messages: `SessionReady`, cooldown snapshot), `MobEnteredZone(M3)`, `EntityDied(M2)`; A also got both
+- **AC-2** (before the build): B connected at T-3; at T-2 M4 spawns, at T-1 M5 dies → no `MobEnteredZone`/`EntityDied` to B; A got both; B's snapshot contains M4
+- **AC-5** (same tick): spawn in the build tick before `SendSnapshot` → in the snapshot, not sent to B; after it → sent once, after B's last fragment
+- **AC-5** (no duplicate): M1 (in snapshot) produces no `MobEnteredZone` to B
+- **AC-3** (order): no lifecycle message to B precedes B's last fragment in the recorded send order
+- **AC-6** (disconnect/reconnect): B disconnects → later spawns send nothing to B's old id and log no `UnknownClient` warning; reconnect under id B' → gated from B''s `SendSnapshot` on
+- **AC-7**: ordering assumption documented (code references in the completion notes)
 
 ---
 
@@ -70,5 +87,5 @@
 
 ## Dependencies
 
-- Depends on: Story 001, Story 002
-- Unlocks: Story 005 (client buffer decision), Story 010
+- Depends on: Story 001, Story 002 (both Complete)
+- Unlocks: Story 005 (no reorder buffer needed; accept before Entered), Story 010
