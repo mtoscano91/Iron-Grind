@@ -8671,3 +8671,10 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Tech debt logged: None
 - Uncommitted: ClientTargetMirror.cs, ResourceTargetAutoAttackMirror_tests.cs, story 007, story 008 note, EPIC.md, index.md, tech-debt-register.md, active.md (leave ProjectSettings/Packages/ and SceneTemplateSettings.json out)
 - Next recommended: `/story-readiness` production/epics/entity-display/story-008-entity-view-pool.md
+
+## Session Extract — /story-readiness 2026-12-10
+- Story 007 committed (308ae24).
+- `/story-readiness` story 008 (entity view pool): NEEDS WORK → user "fix all" → READY (not committed). Lean (QL-STORY-READY skipped).
+- Fixes: ACs numbered; AC-1 catalog entries get a prewarm weight, placeholders from an Editor menu script `Assets/Editor/EntityDisplayPlaceholders.cs` (HudEditorTools asmdef) → catalog `Assets/data/EntityDisplay/`, prefabs + URP Lit materials `Assets/Prefabs/Entities/`, shadows off, types 1–3 mob / 4 elite; AC-2 `Initialize(registry, source, catalog, config)` rents existing entities, prewarm split by weight, internal `PrewarmStep()`; AC-2b config fields 50 (0–500) / 150 (0–1000) / per-frame 20 (1–200); AC-3b state + pose applied on rent (dead-at-snapshot, reused dead view reset); AC-4 `sharedMaterial` slot 0 only; AC-4b key change on StateChanged re-rents; AC-7 DestroyImmediate outside play mode; AC-8 EditMode 100 calls.
+- **Decision (user): dead entities are not tappable as targets** (CR-DR-3) — rule for the future tap-to-target owner; recorded in story 008 and the `design/ux/interaction-patterns.md` Enemy Tap-to-Target gap row.
+- Next recommended: commit, then `/dev-story` story 008
