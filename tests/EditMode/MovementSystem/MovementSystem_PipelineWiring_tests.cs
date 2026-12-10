@@ -272,7 +272,8 @@ namespace IronGrind.Tests.EditMode.MovementSystem
 
             IList<IZoneSimulationStep> steps = rig.Comp.SimulationSteps;
 
-            Assert.AreEqual(9, steps.Count, "Mob Spawning second (Mob Spawning Story 006), Combat fifth (Auto-Attack Story 006), Skill sixth (Skill System Story 011), the gateway link pump seventh (Gateway Story 011), the party tick step eighth (Party System Story 011), the self resource stream last (Client State Mirror Story 002)");
+            Assert.AreEqual(10, steps.Count, "Mob Spawning second (Mob Spawning Story 006), Combat fifth (Auto-Attack Story 006), Skill sixth (Skill System Story 011), the gateway link pump seventh (Gateway Story 011), the party tick step eighth (Party System Story 011), the self resource stream ninth (Client State Mirror Story 002), the HP / self-position producer last (Entity Display Story 004)");
+            Assert.AreSame(rig.Comp.EntityHealthSelfPosition, steps[9]);
             Assert.AreSame(rig.Comp.SelfResourceStream, steps[8]);
             Assert.AreSame(rig.Comp.PartyTickStep, steps[7]);
             Assert.IsInstanceOf<IronGrind.ServerLogic.Gateway.GatewayLinkPump>(steps[6]);

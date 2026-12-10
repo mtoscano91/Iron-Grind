@@ -643,6 +643,9 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The self HP / MP stream (Client State Mirror Story 002); set while the pipeline is built. For tests.</summary>
         internal SelfResourceStreamStep SelfResourceStream { get; private set; }
 
+        /// <summary>The relevance-filtered HP and self-position producer (Entity Display Story 004); set while the pipeline is built. For tests.</summary>
+        internal EntityHealthSelfPositionStep EntityHealthSelfPosition { get; private set; }
+
         /// <summary>The XP-ineligible notifier (the registry's leader-change listener); null before S5.</summary>
         internal PartyXpIneligibleNotifier PartyNotifier { get; private set; }
 
@@ -2506,8 +2509,19 @@ namespace IronGrind.ServerLogic.ZoneServer
                     new PoolSelfResourceRecipientSource(wiring.Pool, wiring.Reclamation), ruBatch, wiring.Pool.MaxPlayers);
                 _owner.SelfResourceStream = selfResourceStep;
 
+                // Entity Display Story 004: self + target EntityHealthUpdate and SelfPositionUpdate, right after the self
+                // resource stream (after movement, combat and skills, so positions and HP are this tick's; before the mob
+                // position integration step and the R-U flush). Death state from the shared forwarder (Dead or Respawning).
+                var healthPositionStep = new EntityHealthSelfPositionStep(_partyStats,
+                    new PoolSelfResourceRecipientSource(wiring.Pool, wiring.Reclamation), _owner.TargetSlotTracker,
+                    new ZoneEntityIdView(wiring.Pool.GetPlayerEntityIDsInZone(_owner._zoneId),
+                        wiring.Pool.GetMobEntityIDsInZone(_owner._zoneId)),
+                    new PartyRegistryEntityPartyMembership(_partyRegistry), new MovementPlayerPositionReader(movement),
+                    _deathReader, ruBatch, wiring.Pool.MaxPlayers);
+                _owner.EntityHealthSelfPosition = healthPositionStep;
+
                 AddPhaseThreeSteps(navigationStep, statusEffects, movement, enemyAI, linkPump, deathAndRespawn, partyStep,
-                    selfResourceStep);
+                    selfResourceStep, healthPositionStep);
 
                 _owner._linkRegistration = new GatewayLinkRegistration(_owner._linkChannel, linkPump, _owner._gatewayLinkPort,
                     () =>
@@ -2636,7 +2650,8 @@ namespace IronGrind.ServerLogic.ZoneServer
             // composition built the navigation itself (no INavigationProvider with a passed seam).
             private void AddPhaseThreeSteps(NavigationPhaseStep navigationStep, StatusEffectsService statusEffects,
                 MovementService movement, EnemyAISystem enemyAI, GatewayLinkPump linkPump,
-                DeathAndRespawnService deathAndRespawn, PartyTickStep partyStep, SelfResourceStreamStep selfResourceStep)
+                DeathAndRespawnService deathAndRespawn, PartyTickStep partyStep, SelfResourceStreamStep selfResourceStep,
+                EntityHealthSelfPositionStep healthPositionStep)
             {
                 List<IZoneSimulationStep> steps = _owner._simulationSteps;
                 if (navigationStep != null)
@@ -2673,6 +2688,7 @@ namespace IronGrind.ServerLogic.ZoneServer
                 steps.Add(linkPump);
                 steps.Add(partyStep);
                 steps.Add(selfResourceStep);
+                steps.Add(healthPositionStep);
                 if (enemyAI != null)
                 {
                     steps.Add(enemyAI.IntegrationStep);

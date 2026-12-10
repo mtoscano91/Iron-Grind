@@ -696,5 +696,87 @@ namespace IronGrind.Networking
                 BinaryPrimitives.ReadInt32LittleEndian(body.Slice(12, 4)));
             return true;
         }
+
+        // ---------------------------------------------------------------------------------------
+        // SelfPositionUpdate (Entity Display Story 004)
+        // ---------------------------------------------------------------------------------------
+
+        /// <summary>Writes a full <see cref="SelfPositionUpdate"/> sub-message (header + body) to <paramref name="destination"/> at offset 0. Returns <see cref="SelfPositionUpdate.BatchSize"/> (14).</summary>
+        /// <example>
+        /// <code>
+        /// int written = BatchSubMessageCodec.WriteSelfPositionUpdate(buffer, in selfPositionUpdate);
+        /// </code>
+        /// </example>
+        public static int WriteSelfPositionUpdate(Span<byte> destination, in SelfPositionUpdate selfPositionUpdate)
+        {
+            int offset = BatchSubMessageFraming.WriteHeader(destination, SelfPositionUpdate.BodySize, SelfPositionUpdate.MessageTypeId);
+            offset += WriteSelfPositionUpdateBody(destination.Slice(offset), in selfPositionUpdate);
+            return offset;
+        }
+
+        /// <summary>
+        /// Writes only the <see cref="SelfPositionUpdate.BodySize"/>-byte (10) body — entityId, posX, posY, posZ —
+        /// excluding the 4-byte sub-message header. The server step writes body bytes into the R-U batch collector.
+        /// </summary>
+        /// <returns><see cref="SelfPositionUpdate.BodySize"/> (10), always.</returns>
+        /// <exception cref="InvalidOperationException">The entity id is <see cref="EntityID.Invalid"/> (CR-NET-7.3 zero-write guard; logs a warning first).</exception>
+        public static int WriteSelfPositionUpdateBody(Span<byte> destination, in SelfPositionUpdate selfPositionUpdate)
+        {
+            WireIdCodec.SerializeEntityId(destination.Slice(0, 4), selfPositionUpdate.EntityId, SelfPositionUpdate.MessageTypeId, "entityId");
+            BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(4, 2), selfPositionUpdate.PosX);
+            BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(6, 2), selfPositionUpdate.PosY);
+            BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(8, 2), selfPositionUpdate.PosZ);
+            return SelfPositionUpdate.BodySize;
+        }
+
+        /// <summary>
+        /// Attempts to decode a <see cref="SelfPositionUpdate"/> sub-message from <paramref name="source"/>.
+        /// Returns <see langword="false"/> if <paramref name="source"/> is shorter than <see cref="SelfPositionUpdate.BatchSize"/>.
+        /// </summary>
+        /// <example>
+        /// <code>
+        /// bool ok = BatchSubMessageCodec.TryReadSelfPositionUpdate(buffer, out SelfPositionUpdate decoded, out int bytesRead);
+        /// </code>
+        /// </example>
+        public static bool TryReadSelfPositionUpdate(ReadOnlySpan<byte> source, out SelfPositionUpdate selfPositionUpdate, out int bytesRead)
+        {
+            if (source.Length < SelfPositionUpdate.BatchSize || !BatchSubMessageFraming.TryReadHeader(source, out _, out _)
+                || !TryReadSelfPositionUpdateBody(source.Slice(BatchSubMessageFraming.SubMessageHeaderSize), out selfPositionUpdate))
+            {
+                selfPositionUpdate = default;
+                bytesRead = 0;
+                return false;
+            }
+
+            bytesRead = SelfPositionUpdate.BatchSize;
+            return true;
+        }
+
+        /// <summary>
+        /// Attempts to decode a <see cref="SelfPositionUpdate"/> from its <see cref="SelfPositionUpdate.BodySize"/>-byte body,
+        /// without the 4-byte sub-message header (the form a message dispatcher hands to a handler). Returns
+        /// <see langword="false"/> if <paramref name="body"/> is shorter than <see cref="SelfPositionUpdate.BodySize"/>;
+        /// extra trailing bytes are ignored.
+        /// </summary>
+        /// <example>
+        /// <code>
+        /// bool ok = BatchSubMessageCodec.TryReadSelfPositionUpdateBody(body, out SelfPositionUpdate decoded);
+        /// </code>
+        /// </example>
+        public static bool TryReadSelfPositionUpdateBody(ReadOnlySpan<byte> body, out SelfPositionUpdate message)
+        {
+            if (body.Length < SelfPositionUpdate.BodySize)
+            {
+                message = default;
+                return false;
+            }
+
+            message = new SelfPositionUpdate(
+                WireIdCodec.DeserializeEntityId(body.Slice(0, 4)),
+                BinaryPrimitives.ReadInt16LittleEndian(body.Slice(4, 2)),
+                BinaryPrimitives.ReadInt16LittleEndian(body.Slice(6, 2)),
+                BinaryPrimitives.ReadInt16LittleEndian(body.Slice(8, 2)));
+            return true;
+        }
     }
 }

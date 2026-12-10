@@ -1,7 +1,7 @@
 # Story 004: EntityHealthUpdate and SelfPositionUpdate Producers
 
 > **Epic**: Entity Display
-> **Status**: Ready
+> **Status**: Complete (2026-12-10)
 > **Layer**: Core (server networking)
 > **Type**: Integration
 > **Manifest Version**: 2026-11-27
@@ -75,7 +75,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/EditMode/EntityDisplay/EntityHealthSelfPositionProducer_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — 37 tests, 4 fixtures, passing
 
 ---
 
@@ -83,3 +83,17 @@
 
 - Depends on: None (independent of 001–003)
 - Unlocks: Story 006, Story 010
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-10
+**Criteria**: 7/7 passing, all automated (suite !Database 10594/10594, 14:51Z)
+**Deviations** (advisory, no tech debt):
+- Dead / Respawning is read from `IPlayerDeathStateReader.IsDead` (Death and Respawn, the shared forwarding reader), not from `ZoneSessionState`: the slot pool never sets Dead or Respawning in production. Same behaviour (none while dead, resumes the tick after `RespawnConfirmed`), proven through the composition (`…dead_player_gets_no_self_position_and_resumes_the_tick_after_respawn`).
+- Fault handling added at code review: death read and recorded first (a throwing reader counts as dead); self HP, target HP and position each isolated; a failed recipient read keeps the previous dead list; a non-finite position is not sent (`SelfPositionNonFinite`); errors and position warnings logged once until a clean tick.
+**Placement**: phase 3, right after `SelfResourceStreamStep`, before `MobPositionIntegrationStep` and the R-U flush.
+**Files**: new `src/Foundation/Networking/WireProtocol/SelfPositionUpdate.cs`, `src/ServerLogic/ZoneServer/EntityHealthSelfPositionStep.cs` (+ `IEntityPartyMembership`, `PartyRegistryEntityPartyMembership`); modified `BatchSubMessageCodec.cs` (SelfPositionUpdate read/write), `MessageRoutingRegistry.cs` (0x030C entry), `ZoneServerComposition.cs` (step + `EntityHealthSelfPosition` property); tests updated: `AssemblyBoundaryLists.cs`, `MovementSystem_PipelineWiring_tests.cs`, `StatusEffects_PipelineWiring_tests.cs` (step counts 9→10), `EnemyAI_Composition_tests.cs`, `PartyChat_Composition_tests.cs` (step names).
+**Test Evidence**: Integration — `tests/EditMode/EntityDisplay/EntityHealthSelfPositionProducer_tests.cs` (37 tests, 4 fixtures: producer, party adapter, wire, composition)
+**Code Review**: Complete (`/code-review` APPROVED WITH SUGGESTIONS, all applied; QL-TEST-COVERAGE and LP-CODE-REVIEW skipped, lean)

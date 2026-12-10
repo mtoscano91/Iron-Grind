@@ -197,6 +197,18 @@ namespace IronGrind.Networking
                 rationale: "The caster's own HP / MP for skill dimming and potion refusal (action-bar.md); absolute values " +
                            "self-correct on the next change, so a dropped update loses one refresh only (MCR-2); owning client only."));
 
+            // Entity Display Story 004: the owning player's own authoritative position, every tick (R-U batch sub-message 0x030C).
+            Add(new MessageRoutingEntry(
+                messageTypeId: SelfPositionUpdate.MessageTypeId,
+                messageName: nameof(SelfPositionUpdate),
+                pillars: DesignPillar.RhythmMastery,
+                channel: NetworkChannel.ReliableUnordered,
+                direction: MessageDirection.ServerToOwningClient,
+                deliveryContext: MessageDeliveryContext.ReliableUnorderedBatch,
+                isMcr3Exception: false,
+                rationale: "Per-tick reconciliation anchor for the owning client (CR-CSP-7); R-U not U-U because it matters most " +
+                           "under packet loss; absolute, so a dropped one is replaced by the next tick's (MCR-2); owning client only."));
+
             Add(new MessageRoutingEntry(
                 messageTypeId: GoldSyncEventForcedDelivery.MessageTypeId,
                 messageName: nameof(GoldSyncEventForcedDelivery),
