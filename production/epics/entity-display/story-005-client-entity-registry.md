@@ -36,7 +36,7 @@
 - [ ] **Malformed** bodies: dropped, one warning per message type.
 - [ ] **Events**: raised after the state is committed, once per change; a handler reading the registry sees the new state.
 - [ ] **Zone exit**: clears all entities, raising `Removed` for each.
-- [ ] **Entry gap (R5, client half)**: lifecycle messages (`MobEnteredZone`, `MobLeftZone`, `EntityDied`) that arrive after the snapshot but before the session is Entered are applied, not dropped (buffer or exemption from the pre-Entered drop — decide at readiness with story 003's ordering result).
+- [ ] **Entry gap (R5, client half)**: lifecycle messages (`MobEnteredZone`, `MobLeftZone`, `EntityDied`) that arrive after the snapshot but before the session is Entered are applied, not dropped (buffer or exemption from the pre-Entered drop — decide at readiness with story 003's ordering result). *Story 003 result (2026-12-10):* the server sends these only after the client's last snapshot fragment, on one ordered pipeline, so no reorder buffer is needed; a snapshot (also a re-request) must replace the registry's entities, since a mob announced live can reappear in a later snapshot.
 - [ ] Handlers allocate nothing per message in the steady state except `PlayerJoinedZone` (name string) and the snapshot.
 
 ---

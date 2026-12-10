@@ -3,8 +3,9 @@ using System;
 namespace IronGrind.Networking
 {
     /// <summary>
-    /// Sends one message to every client of this zone (ADR-015 Decision 1). Tick thread only.
-    /// Implemented by <see cref="ClientMessageOutbox"/>.
+    /// Sends one message to the clients of this zone the implementation selects (ADR-015 Decision 1). Tick thread only.
+    /// Implemented by <see cref="ClientMessageOutbox"/> (every client in the outbox, from connect) and by
+    /// <c>SnapshotGatedZoneBroadcastSink</c> (only clients whose zone snapshot was sent; Entity Display Story 003).
     /// </summary>
     /// <example>
     /// <code>
@@ -14,7 +15,7 @@ namespace IronGrind.Networking
     public interface IZoneClientBroadcastSink
     {
         /// <summary>
-        /// Calls <c>Enqueue(clientId, messageTypeId, body, isCapExempt)</c> for every client added to this zone's outbox.
+        /// Calls <c>Enqueue(clientId, messageTypeId, body, isCapExempt)</c> for every recipient the implementation selects.
         /// </summary>
         /// <param name="messageTypeId">The wire message type.</param>
         /// <param name="body">The encoded body; valid only during the call.</param>

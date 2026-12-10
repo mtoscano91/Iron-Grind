@@ -1086,8 +1086,9 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
             CollectionAssert.AreEqual(new[] { false }, armedAtFillSpawn, "the T-2 fill ran disarmed");
             Assert.IsTrue(rig.Comp.MobLifecycleMessages.IsArmed, "armed after the fill");
 
-            // Act 2: a client connects, the mob is killed
+            // Act 2: a client connects and gets its snapshot (Story 003's gate), the mob is killed
             rig.Net.ClientListener.AddClient(CLIENT);
+            rig.Comp.ZoneInstancing.SnapshotBuilder.SendSnapshot(CLIENT);
             EntityID first = rig.Comp.MobSpawner.GetPoint(0).CurrentEntityID;
             rig.Net.FireTick();
             rig.Comp.AutoAttackCombat.ReportKill(KILLER, first, Vector3.zero);

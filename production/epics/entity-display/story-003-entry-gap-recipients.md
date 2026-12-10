@@ -1,7 +1,7 @@
 # Story 003: Entry Gap — Joiner Receives Lifecycle Messages
 
 > **Epic**: Entity Display
-> **Status**: Ready
+> **Status**: Complete
 > **Layer**: Feature (server)
 > **Type**: Integration
 > **Manifest Version**: 2026-11-27
@@ -33,13 +33,13 @@
 
 ## Acceptance Criteria
 
-- [ ] From the moment the server builds a joining client's `ZoneStateSnapshot` (the `SendSnapshot` call, entry and token-path reconnect alike), that client is in the recipient set of `MobEnteredZone`, `MobLeftZone` and mob `EntityDied`, and it never misses a lifecycle change that the snapshot did not include.
-- [ ] Before that moment the client receives none of the three messages: a mob spawn, removal or death between connect and the snapshot build sends nothing to the joiner.
-- [ ] A lifecycle message for the joiner is never sent before that joiner's last snapshot fragment (recorded send order).
-- [ ] A mob that spawns and a mob that dies after the joiner's snapshot build, before it is Entered, each produce exactly one message to the joiner (integration test).
-- [ ] A mob already in the snapshot is not also announced by `MobEnteredZone` to that joiner (no duplicate), whether it spawned before connect, between connect and the build, or earlier in the build tick; a later spawn with a new id is announced.
-- [ ] A disconnected client leaves the gated set; a reconnect under a new connection id enters it at its own `SendSnapshot`.
-- [ ] Ordering assumption recorded: fragments and priority messages share one ordered pipeline per client (code references in Engine Notes; restated in the completion notes).
+- [x] From the moment the server builds a joining client's `ZoneStateSnapshot` (the `SendSnapshot` call, entry and token-path reconnect alike), that client is in the recipient set of `MobEnteredZone`, `MobLeftZone` and mob `EntityDied`, and it never misses a lifecycle change that the snapshot did not include.
+- [x] Before that moment the client receives none of the three messages: a mob spawn, removal or death between connect and the snapshot build sends nothing to the joiner.
+- [x] A lifecycle message for the joiner is never sent before that joiner's last snapshot fragment (recorded send order).
+- [x] A mob that spawns and a mob that dies after the joiner's snapshot build, before it is Entered, each produce exactly one message to the joiner (integration test).
+- [x] A mob already in the snapshot is not also announced by `MobEnteredZone` to that joiner (no duplicate), whether it spawned before connect, between connect and the build, or earlier in the build tick; a later spawn with a new id is announced.
+- [x] A disconnected client leaves the gated set; a reconnect under a new connection id enters it at its own `SendSnapshot`.
+- [x] Ordering assumption recorded: fragments and priority messages share one ordered pipeline per client (code references in Engine Notes; restated in the completion notes).
 
 ---
 
@@ -81,7 +81,7 @@
 **Story Type**: Integration
 **Required evidence**: `tests/EditMode/EntityDisplay/MobLifecycleEntryGap_tests.cs` — must exist and pass
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created and passing (18 tests, 2026-12-10)
 
 ---
 
@@ -89,3 +89,19 @@
 
 - Depends on: Story 001, Story 002 (both Complete)
 - Unlocks: Story 005 (no reorder buffer needed; accept before Entered), Story 010
+
+---
+
+## Completion Notes
+**Completed**: 2026-12-10
+**Criteria**: 7/7 passing (all automated; suite !Database 10557/10557, 14:04Z)
+**Deviations**:
+- ADR-015 Decision 1 exception: the three lifecycle messages reach a client only after its snapshot (`SnapshotGatedZoneBroadcastSink`), not from connect; noted in ADR-015 and ADR-017 (user decision at readiness).
+- Snapshot re-request (`ZoneSnapshotRequestService`) keeps the client gated, so a mob announced live can reappear in the re-sent snapshot; story 005 AC updated (a snapshot replaces the registry); pinned by a test.
+- TD-134 logged: the priority-path cap counts exempt messages and defers the OLDEST non-exempt ones, so in theory a same-tick spawn + death under cap pressure sends `EntityDied` before `MobEnteredZone` (pre-existing outbox behaviour).
+- Not applied (code review #7, reviewer advised leaving it): `OnSnapshotSent` fires even when the outbox refused the fragments; an unknown id stays gated (refusal logs) until its disconnect.
+- Other zone-wide messages (player `EntityDied`, `EntityRespawned`, `AppearanceChanged`, relay, `PlayerJoinedZone`) keep the connect-time audience, by design (ADR-015 D1); no TD.
+**AC-7 ordering**: one ordered pipeline per client — every `AddPriority` row is `ReliableOrdered` (`MessageRoutingRegistry.cs` `AddPriority`, NGO `ReliableSequenced` in `NgoClientMessageSender`), one queue and one sequence counter per client (`ClientMessageOutbox.FlushClient`), exempt messages (identity, fragments) first in their flush.
+**Files**: new `src/ServerLogic/ZoneInstancing/IZoneSnapshotRecipientListener.cs`, `src/ServerLogic/ZoneServer/SnapshotGatedZoneBroadcastSink.cs`; modified `ZoneSnapshotBuilder.cs` (`SetRecipientListener`), `ZoneServerComposition.cs` (sink before the emitter, `MobLifecycleRecipients`, 5th fan-out listener), `IZoneClientBroadcastSink.cs` (doc); tests updated: `ZoneServer_CompositionWiring_tests.cs`, `MobLifecycleBroadcast_tests.cs`.
+**Test Evidence**: Integration — `tests/EditMode/EntityDisplay/MobLifecycleEntryGap_tests.cs` (18 tests, 3 fixtures)
+**Code Review**: Complete (`/code-review` APPROVED WITH SUGGESTIONS, "fix all" applied; QL-TEST-COVERAGE and LP-CODE-REVIEW skipped, lean)

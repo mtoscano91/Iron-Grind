@@ -393,6 +393,12 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// </summary>
         internal MobLifecycleMessageEmitter MobLifecycleMessages { get; private set; }
 
+        /// <summary>
+        /// The mob lifecycle messages' recipient set (Entity Display Story 003): clients whose zone state snapshot was sent,
+        /// until they disconnect. Built at S5 with the emitter; null before S5 and after the Dispose pass.
+        /// </summary>
+        internal SnapshotGatedZoneBroadcastSink MobLifecycleRecipients { get; private set; }
+
         /// <summary>The zone's Enemy AI system; null before S5, after the Dispose pass, and when a navigation seam was passed (no INavigationProvider).</summary>
         internal EnemyAISystem EnemyAI { get; private set; }
 
@@ -1851,6 +1857,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             MobEvents = null;
             MobStore = null;
             MobLifecycleMessages = null;
+            MobLifecycleRecipients = null;
             EnemyAI = null;
             // Mob Spawning Story 006: the spawner unsubscribed from the bus at close step 1; drop the references.
             MobSpawner = null;
@@ -2457,8 +2464,13 @@ namespace IronGrind.ServerLogic.ZoneServer
                     out MobRuntimeStore mobStore, out IMobDefinitionRegistry mobRegistry);
                 // Entity Display Story 002: subscribes after the mob store (which seeds HP in its own spawn handler);
                 // disarmed until StartupSubscribeTick arms it right after the T-2 fill.
+                // Entity Display Story 003: it sends only to clients whose snapshot was sent (gate set by the
+                // snapshot builder, cleared by the connection fan-out below).
+                var mobLifecycleRecipients = new SnapshotGatedZoneBroadcastSink(outbox, wiring.Pool.MaxPlayers);
+                wiring.SnapshotBuilder.SetRecipientListener(mobLifecycleRecipients);
+                _owner.MobLifecycleRecipients = mobLifecycleRecipients;
                 var mobLifecycle = new MobLifecycleMessageEmitter(_owner._zoneId, mobBus, mobStore,
-                    new CharacterStatsZoneEntityStatReader(_owner.ZoneCharacterStats), outbox);
+                    new CharacterStatsZoneEntityStatReader(_owner.ZoneCharacterStats), mobLifecycleRecipients);
                 _owner.MobLifecycleMessages = mobLifecycle;
                 _owner.RegisterDisposable(mobLifecycle);
                 StatusEffectsService statusEffects = BuildStatusEffects(wiring);
@@ -2553,7 +2565,9 @@ namespace IronGrind.ServerLogic.ZoneServer
                 IZoneInboundTransport transport = _owner._network.CreateInboundTransport(dispatcher, dispatcher,
                     // Gateway Story 012: outbox first, then admission (drops pending loads), then the handshake intake.
                     // Client State Mirror Story 003: then the owner inventory sync's disconnect listener.
-                    new ClientConnectionListenerFanOut(outbox, wiring.Admission, wiring.HandshakeIntake, _inventorySyncListener));
+                    // Entity Display Story 003: then the mob lifecycle recipient set (drops a disconnected client).
+                    new ClientConnectionListenerFanOut(outbox, wiring.Admission, wiring.HandshakeIntake, _inventorySyncListener,
+                        _owner.MobLifecycleRecipients));
                 Observe("CreateInboundTransport");
 
                 // The NGO shell implements the disconnect seam but only exists after the dispatcher is sealed.

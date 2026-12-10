@@ -51,6 +51,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         private readonly IPlayerDeathStateReader _deathStates;
         private readonly byte[] _stream;
         private readonly byte[] _fragmentBody;
+        private IZoneSnapshotRecipientListener _recipientListener;
 
         /// <summary>Creates a builder for one zone.</summary>
         /// <param name="zone">The zone this process hosts; must not be <see cref="ZoneID.Invalid"/>.</param>
@@ -123,7 +124,20 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             bool warned = false;
             int length = AppendPlayers(tick, 0, ref warned);
             length = AppendMobs(length, ref warned);
-            return SendFragments(clientId, tick, length);
+            int total = SendFragments(clientId, tick, length);
+            // Entity Display Story 003: after the last fragment, so nothing gated reaches the client before it.
+            _recipientListener?.OnSnapshotSent(clientId);
+            return total;
+        }
+
+        /// <summary>
+        /// Sets the listener told after every <see cref="SendSnapshot"/> (Entity Display Story 003). Called once by the
+        /// composition; null means none (the default).
+        /// </summary>
+        /// <param name="listener">The listener, or null.</param>
+        public void SetRecipientListener(IZoneSnapshotRecipientListener listener)
+        {
+            _recipientListener = listener;
         }
 
         // Writes one entry per player in roster order from offset; returns the new stream length.

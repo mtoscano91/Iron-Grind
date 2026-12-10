@@ -151,7 +151,7 @@ namespace IronGrind.Client.Entities
 - **Transform cost grows** once animators and nameplates exist — 200 `SetPositionAndRotation` calls are far below 0.5 ms on iOS; `TransformAccessArray` with a job is the later option.
 - **IL2CPP stripping** — managed stripping can remove types or fields reached only by reflection; the design uses none, and any later reflective lookup must add `[Preserve]` or a `link.xml` entry.
 - **Position packet and R-U batch arrive in either order** — the registry keeps the newest tick per entity and ignores older ticks.
-- **Entry gap** (quick spec R5): lifecycle messages after the snapshot but before Entered must not be dropped — the registry story settles the buffer or exemption.
+- **Entry gap** (quick spec R5): lifecycle messages after the snapshot but before Entered must not be dropped — the registry story settles the buffer or exemption. *Note 2026-12-10 (Entity Display Story 003):* the server sends `MobEnteredZone`, `MobLeftZone` and mob `EntityDied` only to clients whose snapshot was sent (`SnapshotGatedZoneBroadcastSink`), after their last fragment on the one ordered priority pipeline, so the client needs no reorder buffer, only acceptance before Entered; a snapshot replaces the client's entity view (a re-request may repeat a live-announced mob).
 - **Instantiate spikes** when the pool grows mid-play — mitigation: prewarm to the zone caps, spread over frames behind the entry overlay.
 
 ## GDD Requirements Addressed
