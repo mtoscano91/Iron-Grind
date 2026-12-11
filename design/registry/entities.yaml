@@ -37,7 +37,7 @@
 #   Each entry: name, status, source, referenced_by[], attributes{}, added, revised
 
 version: 1
-last_updated: "2026-11-06"  # Story 015 readiness: LOGIN_HTTP_TIMEOUT_SECONDS added (20 s, ADR-016). Prior (same day): Zone Instancing lean re-review: LOGIN_SERVER_STARTING_RETRY_SECONDS + LOGIN_SERVER_STARTING_MAX_RETRIES added; ZONE_IDLE_CLOSE_SECONDS, ZONE_LOAD_TIMEOUT_SECONDS, LoginResponse (ServerStarting=2) revised; migration 003 -> 004 for accounts. Prior (2026-11-02): SkillID note revised (SkillList is uint[], Skill System /create-epics). Prior (2026-10-30): F1_CycleTicks added (Auto-Attack Combat /create-epics). 2026-10-26: MergeResult added (Equipment Story 006 readiness: RejectedInvalidSources = 6). Same day, earlier: OQ-EQS-9 resolved (option a): EquipResult gains ItemLocked and ItemNotInInventory; wire mapping complete. Prior (2026-10-23): Zone Instancing lean re-review fixes: ZONE_ENTRY_STALL_TIMEOUT_SECONDS note (connection closed, session expired + token deleted, case (b) timing/scope); JoinRejectedReason note (Other on entry stall). Same day, earlier: ZoneEntryAck added (C->S, ends the zone-entry entering phase); ZONE_ENTRY_STALL_TIMEOUT_SECONDS revised (now the stall timer, CR-ZI-17). Prior (2026-10-22): Zone lifecycle reconciliation (zone-instancing.md CR-ZI-2 owns the lifecycle; networking-session.md ST-NET-2 becomes occupancy rules): ZONE_DRAIN_GRACE_SECONDS revised (only grace constant, referenced_by + note), ZONE_IDLE_CLOSE_SECONDS added; ZONE_CLOSE_GRACE_PERIOD_SECONDS retired (was never registered). Prior (2026-10-09): TD-046 revision: InventorySlotUpdate note (hold covers InventoryFullSync). Same day, earlier: TD-046 wire-protocol amendment: EnhancementResultCode (values fixed 0-9) and InventorySlotUpdate (with InventoryFullSync) added. Prior (2026-10-01): TD-045/043/044 design session: InventorySlotRecord + InventorySnapshot added (per-slot EnhancementLevel); EquipmentSlotEntry, EquipResult, MAX_ENHANCEMENT_LEVEL revised. Prior (2026-06-14): client-side-prediction.md designed: TICK_RATE_HZ referenced_by updated. Prior: npc-shop.md blockers applied.  # npc-shop.md design review blockers applied: CompensatingRefund=8 added to GoldTransactionReason; npc-shop.md added to referenced_by for GOLD_CAP, SESSION_TTL_SECONDS, INVENTORY_SLOT_COUNT, GoldTransactionReason. Prior: networking-wire-protocol.md Zone Instancing amendment: EntityState restructured as tagged union (EntityType, MobTypeID, isInDeadState, respawnTicksRemaining); EntityType + JoinRejectedReason enums added; ZoneFullResponse + ZoneSnapshotRequest messages added. OQ-ZI-1/2/3/7 resolved. Prior: zone-instancing.md design review: ZONE_OPEN_THRESHOLD, ZONE_DRAIN_GRACE_SECONDS, ZONE_LOAD_TIMEOUT_SECONDS, ZONE_ENTRY_STALL_TIMEOUT_SECONDS, ZoneSessionState added; EntityState characterName encoding clarified. Prior: skill-system.md Phase 5: SkillID, SkillEffectType, TargetConstraint, SkillCastRejectionCode, ISkillSystem, MANA_COST_MULTIPLIER, SKILL_READY_AUDIO_COOLDOWN_THRESHOLD_TICKS added.
+last_updated: "2026-12-11"  # TD-103 quick spec: LogoutRequest (0xE137) and LOGOUT_CLOSE_TIMEOUT_SECONDS (5 s) added. Prior (2026-11-06): Story 015 readiness: LOGIN_HTTP_TIMEOUT_SECONDS added (20 s, ADR-016). Prior (same day): Zone Instancing lean re-review: LOGIN_SERVER_STARTING_RETRY_SECONDS + LOGIN_SERVER_STARTING_MAX_RETRIES added; ZONE_IDLE_CLOSE_SECONDS, ZONE_LOAD_TIMEOUT_SECONDS, LoginResponse (ServerStarting=2) revised; migration 003 -> 004 for accounts. Prior (2026-11-02): SkillID note revised (SkillList is uint[], Skill System /create-epics). Prior (2026-10-30): F1_CycleTicks added (Auto-Attack Combat /create-epics). 2026-10-26: MergeResult added (Equipment Story 006 readiness: RejectedInvalidSources = 6). Same day, earlier: OQ-EQS-9 resolved (option a): EquipResult gains ItemLocked and ItemNotInInventory; wire mapping complete. Prior (2026-10-23): Zone Instancing lean re-review fixes: ZONE_ENTRY_STALL_TIMEOUT_SECONDS note (connection closed, session expired + token deleted, case (b) timing/scope); JoinRejectedReason note (Other on entry stall). Same day, earlier: ZoneEntryAck added (C->S, ends the zone-entry entering phase); ZONE_ENTRY_STALL_TIMEOUT_SECONDS revised (now the stall timer, CR-ZI-17). Prior (2026-10-22): Zone lifecycle reconciliation (zone-instancing.md CR-ZI-2 owns the lifecycle; networking-session.md ST-NET-2 becomes occupancy rules): ZONE_DRAIN_GRACE_SECONDS revised (only grace constant, referenced_by + note), ZONE_IDLE_CLOSE_SECONDS added; ZONE_CLOSE_GRACE_PERIOD_SECONDS retired (was never registered). Prior (2026-10-09): TD-046 revision: InventorySlotUpdate note (hold covers InventoryFullSync). Same day, earlier: TD-046 wire-protocol amendment: EnhancementResultCode (values fixed 0-9) and InventorySlotUpdate (with InventoryFullSync) added. Prior (2026-10-01): TD-045/043/044 design session: InventorySlotRecord + InventorySnapshot added (per-slot EnhancementLevel); EquipmentSlotEntry, EquipResult, MAX_ENHANCEMENT_LEVEL revised. Prior (2026-06-14): client-side-prediction.md designed: TICK_RATE_HZ referenced_by updated. Prior: npc-shop.md blockers applied.  # npc-shop.md design review blockers applied: CompensatingRefund=8 added to GoldTransactionReason; npc-shop.md added to referenced_by for GOLD_CAP, SESSION_TTL_SECONDS, INVENTORY_SLOT_COUNT, GoldTransactionReason. Prior: networking-wire-protocol.md Zone Instancing amendment: EntityState restructured as tagged union (EntityType, MobTypeID, isInDeadState, respawnTicksRemaining); EntityType + JoinRejectedReason enums added; ZoneFullResponse + ZoneSnapshotRequest messages added. OQ-ZI-1/2/3/7 resolved. Prior: zone-instancing.md design review: ZONE_OPEN_THRESHOLD, ZONE_DRAIN_GRACE_SECONDS, ZONE_LOAD_TIMEOUT_SECONDS, ZONE_ENTRY_STALL_TIMEOUT_SECONDS, ZoneSessionState added; EntityState characterName encoding clarified. Prior: skill-system.md Phase 5: SkillID, SkillEffectType, TargetConstraint, SkillCastRejectionCode, ISkillSystem, MANA_COST_MULTIPLIER, SKILL_READY_AUDIO_COOLDOWN_THRESHOLD_TICKS added.
 
 # ─── ENTITIES ────────────────────────────────────────────────────────────────
 # Named game-world objects: enemies, NPCs, characters, factions, bosses.
@@ -339,6 +339,19 @@ constants:
     unit: "seconds (5 minutes)"
     note: "Server-side session TTL for disconnected players (Disconnected_SessionActive state). Server preserves zone membership, HP, stats, gold, inventory, and active respec reservation for this duration after a client disconnect. After expiry: final state written to persistence, all session resources released. Character Persistence GDD must read this constant to understand the save-on-disconnect timing. Party System CR-PS-9 uses this value as the ghost party-slot TTL — ghost slots are released when SESSION_TTL_SECONDS expires. Safe range: [60, 600]. Below 60s: mobile reconnects experience frequent full reload cycles."
     added: "2026-05-02"
+    revised: ""
+
+  - name: LOGOUT_CLOSE_TIMEOUT_SECONDS
+    status: active
+    source: design/quick-specs/client-logout-2026-12-11.md
+    referenced_by:
+      - design/quick-specs/client-logout-2026-12-11.md
+      - design/gdd/networking-wire-protocol.md
+    type: "int constant (client tuning knob)"
+    value: 5
+    unit: "seconds"
+    note: "How long the client waits in Leaving, after sending LogoutRequest, for the server to close the transport before closing it itself. Safe range: [1, 15]. Too low: the client may close before a normal clean-logout save finishes, so the character takes the ghost / TTL path. Too high: a failed logout keeps the client waiting. Added 2026-12-11 (TD-103)."
+    added: "2026-12-11"
     revised: ""
 
   - name: GHOST_COMBAT_TTL_MINUTES
@@ -1503,6 +1516,19 @@ constants:
     wire_size: "24-byte body; 34 bytes standalone (R-OD, C→S, no SenderEntityID)"
     note: "MessageTypeID 0xE136. Client's zone entry request (zone-instancing.md CR-ZI-8 step 2). Connection-level (ADR-014): not session-ready gated, never held or queued. Never carries AccountID (ADR-016 Decision 4). Body length != 24, characterId 0 or all-zero token -> connection closed with no message (CR-TOK-9); targetZoneId other than this zone's -> ZoneFullResponse(ZoneDoesNotExist) from zone admission, before the token check (decided 2026-11-11, Gateway Story 012). Otherwise CR-ZI-8 step 3 validates the token. Server->client session state belongs to SessionReady (CCR-2), not this message. Added 2026-11-11 (quick spec, OQ-NC-SER-2 handshake half)."
     added: "2026-11-11"
+    revised: ""
+
+  - name: LogoutRequest
+    status: active
+    source: design/gdd/networking-wire-protocol.md
+    referenced_by:
+      - design/gdd/networking-wire-protocol.md
+      - design/quick-specs/client-logout-2026-12-11.md
+    type: "struct (network message)"
+    fields: "{} (empty body)"
+    wire_size: "0-byte body; 10 bytes standalone (R-OD, C→S, no SenderEntityID)"
+    note: "MessageTypeID 0xE137. Client explicit disconnect (networking-session.md ST-NET-1, AC-NC-26). Connection-level (ADR-014): not session-ready gated, never held, matched by connection. Account Connected -> SaveSession(CleanLogout), on success ProcessExplicitDisconnect (PlayerLeftZone Graceful, no TTL) and the server closes the transport. No reply (user decision 2026-12-11); failed save -> session stays Connected, client closes after LOGOUT_CLOSE_TIMEOUT_SECONDS (5 s) -> ghost/TTL path. In-flight session end -> ignored; no slot / not Connected -> ignored, one UnexpectedLogoutRequest warning per connection; non-empty body -> dropped, one warning. Added 2026-12-11 (quick spec client-logout, TD-103)."
+    added: "2026-12-11"
     revised: ""
 
   - name: LoginResult
