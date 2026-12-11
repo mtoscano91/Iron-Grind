@@ -115,6 +115,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private EntityViewPool _pool;
         private EntityView _followedView;
         private TargetHealthLog _targetHealthLog;
+        private EntityLifecycleLog _entityLifecycleLog;
         private readonly List<uint> _nearestScratch = new List<uint>();
         private VisualElement _debugRoot;
         private VisualElement _debugPanel;
@@ -327,6 +328,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
             _composition.Dispatcher.AddZoneExitListener(new ZoneExitAdapter(this));
             ClientTargetMirror targets = _composition.Targets;
             _targetHealthLog = new TargetHealthLog(_composition.Entities, () => targets.HostileTargetId, Milestone);
+            _entityLifecycleLog = new EntityLifecycleLog(_composition.Entities, Milestone);
 
             // Null prohibited source = never prohibited (no client stun / root state yet; the server refuses movement anyway).
             _movement.Initialize(null, _composition.MovementSender);
@@ -360,6 +362,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
             {
                 return;
             }
+
+            _targetHealthLog?.Tick();
 
             // Rebinds when the controller's facing object changed (Initialize after Start rebuilds its AutoRunState).
             if (_session.State == ClientZoneSessionState.Entered && _movement != null && _movement.State != null
@@ -404,6 +408,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
         {
             _targetHealthLog?.Dispose();
             _targetHealthLog = null;
+            _entityLifecycleLog?.Dispose();
+            _entityLifecycleLog = null;
             if (_pool != null)
             {
                 _pool.Dispose();

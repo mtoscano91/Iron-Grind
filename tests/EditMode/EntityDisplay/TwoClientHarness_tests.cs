@@ -273,6 +273,183 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
             Assert.Throws<ArgumentNullException>(() => new TargetHealthLog(_registry, null, _ => { }));
             Assert.Throws<ArgumentNullException>(() => new TargetHealthLog(_registry, () => 0u, null));
         }
+
+        [Test]
+        public void test_targetHealthLog_diesWithUnchangedHp_deadLineLogged()
+        {
+            // EntityDied can arrive with the HP of the last update (the killing EHU may be dropped or come later).
+            _registry.Change(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 27, false));
+            _registry.Change(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 27, true));
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target hp=27/50 id=20", "target hp=27/50 id=20 dead" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_targetClearedBeforeDeathEvent_deadLineStillLogged()
+        {
+            // The mirror clears the hostile target on EntityDied, possibly before the registry's StateChanged reaches us.
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 27, false));
+            _log.Tick();
+            _lines.Clear();
+            _target = 0u;
+
+            _registry.Change(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 27, true));
+            _log.Tick();
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target hp=27/50 id=20 dead", "target cleared id=20" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_tickAfterTargetSet_setLineWithHp()
+        {
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 50, false));
+
+            _log.Tick();
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target set id=20 hp=50/50" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_tickTargetUnknown_setLineSaysUnknown()
+        {
+            _log.Tick();
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target set id=20 (unknown to the registry)" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_tickTargetUnchanged_silent()
+        {
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 50, false));
+            _log.Tick();
+            _lines.Clear();
+
+            _log.Tick();
+
+            Assert.That(_lines, Is.Empty);
+        }
+
+        [Test]
+        public void test_targetHealthLog_tickTargetSwitched_clearedThenSet()
+        {
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 50, false));
+            _registry.Put(TwoClientFakeRegistry.Mob(OTHER_MOB_ID, 0f, 0f, 40, false));
+            _log.Tick();
+            _lines.Clear();
+            _target = OTHER_MOB_ID;
+
+            _log.Tick();
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target cleared id=20", "target set id=21 hp=40/50" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_setLineThenSameHpChange_noDuplicate()
+        {
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 50, false));
+            _log.Tick();
+            _lines.Clear();
+
+            _registry.Change(TwoClientFakeRegistry.Mob(MOB_ID, 2f, 0f, 50, false));
+
+            Assert.That(_lines, Is.Empty);
+        }
+
+        [Test]
+        public void test_targetHealthLog_tickAfterDispose_silent()
+        {
+            _log.Dispose();
+
+            _log.Tick();
+
+            Assert.That(_lines, Is.Empty);
+        }
+    }
+
+    [TestFixture]
+    internal sealed class TwoClientHarness_EntityLifecycleLog_Tests
+    {
+        private TwoClientFakeRegistry _registry;
+        private List<string> _lines;
+        private EntityLifecycleLog _log;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _registry = new TwoClientFakeRegistry();
+            _lines = new List<string>();
+            _log = new EntityLifecycleLog(_registry, _lines.Add);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            _log.Dispose();
+        }
+
+        [Test]
+        public void test_entityLifecycleLog_mobAdded_lineWithTypeAndHp()
+        {
+            _registry.Add(TwoClientFakeRegistry.Mob(20u, 0f, 0f, 50, false));
+
+            Assert.That(_lines, Is.EqualTo(new[] { "entity added id=20 kind=Mob type=1 hp=50/50" }));
+        }
+
+        [Test]
+        public void test_entityLifecycleLog_playerAdded_lineWithoutType()
+        {
+            _registry.Add(TwoClientFakeRegistry.Player(8u, 0f, 0f));
+
+            Assert.That(_lines, Is.EqualTo(new[] { "entity added id=8 kind=RemotePlayer hp=100/100" }));
+        }
+
+        [Test]
+        public void test_entityLifecycleLog_deadMobAdded_deadSuffix()
+        {
+            _registry.Add(TwoClientFakeRegistry.Mob(20u, 0f, 0f, 0, true));
+
+            Assert.That(_lines, Is.EqualTo(new[] { "entity added id=20 kind=Mob type=1 hp=0/50 dead" }));
+        }
+
+        [Test]
+        public void test_entityLifecycleLog_removed_line()
+        {
+            _registry.Add(TwoClientFakeRegistry.Mob(20u, 0f, 0f, 50, false));
+            _lines.Clear();
+
+            _registry.Remove(20u);
+
+            Assert.That(_lines, Is.EqualTo(new[] { "entity removed id=20" }));
+        }
+
+        [Test]
+        public void test_entityLifecycleLog_addedButUnknown_idOnly()
+        {
+            _log.OnAdded(99u);
+
+            Assert.That(_lines, Is.EqualTo(new[] { "entity added id=99" }));
+        }
+
+        [Test]
+        public void test_entityLifecycleLog_afterDispose_silentAndUnsubscribed()
+        {
+            _log.Dispose();
+            _log.Dispose();
+
+            _registry.Add(TwoClientFakeRegistry.Mob(20u, 0f, 0f, 50, false));
+            _registry.Remove(20u);
+
+            Assert.That(_lines, Is.Empty);
+            Assert.That(_registry.AddedSubscriberCount, Is.EqualTo(0));
+            Assert.That(_registry.RemovedSubscriberCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void test_entityLifecycleLog_nullArguments_throw()
+        {
+            Assert.Throws<ArgumentNullException>(() => new EntityLifecycleLog(null, _ => { }));
+            Assert.Throws<ArgumentNullException>(() => new EntityLifecycleLog(_registry, null));
+        }
     }
 
     /// <summary>Minimal registry for the story 010 harness helpers.</summary>
@@ -283,8 +460,20 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
         private Action<uint> _stateChanged;
 
         public int Count => _entities.Count;
-        public event Action<uint> Added { add { } remove { } }
-        public event Action<uint> Removed { add { } remove { } }
+        private Action<uint> _added;
+        private Action<uint> _removed;
+
+        public event Action<uint> Added
+        {
+            add => _added += value;
+            remove => _added -= value;
+        }
+
+        public event Action<uint> Removed
+        {
+            add => _removed += value;
+            remove => _removed -= value;
+        }
 
         public event Action<uint> StateChanged
         {
@@ -293,6 +482,22 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
         }
 
         public int StateChangedSubscriberCount => _stateChanged == null ? 0 : _stateChanged.GetInvocationList().Length;
+
+        public int AddedSubscriberCount => _added == null ? 0 : _added.GetInvocationList().Length;
+
+        public int RemovedSubscriberCount => _removed == null ? 0 : _removed.GetInvocationList().Length;
+
+        public void Add(ClientEntity entity)
+        {
+            _entities[entity.EntityId] = entity;
+            _added?.Invoke(entity.EntityId);
+        }
+
+        public void Remove(uint entityId)
+        {
+            _entities.Remove(entityId);
+            _removed?.Invoke(entityId);
+        }
 
         public static ClientEntity Player(uint id, float x, float z)
         {
