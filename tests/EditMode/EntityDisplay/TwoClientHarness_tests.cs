@@ -80,6 +80,67 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
             Assert.That(VirtualPlayerNames.Apply("Juanperez", null, VirtualPlayerNames.CHARACTER_NAME_MAX_LENGTH), Is.EqualTo("Juanperez"));
             Assert.That(VirtualPlayerNames.Apply("Juanperez", "", VirtualPlayerNames.CHARACTER_NAME_MAX_LENGTH), Is.EqualTo("Juanperez"));
         }
+
+        [Test]
+        public void test_virtualPlayerNames_lowerCaseMarker_suffixFound()
+        {
+            Assert.That(VirtualPlayerNames.GetSuffix("C:/p/library/vp/mppmAB/Assets"), Is.EqualTo("_vab"));
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_folderWithOneLetter_oneCharSuffix()
+        {
+            Assert.That(VirtualPlayerNames.GetSuffix("C:/p/Library/VP/_a_/Assets"), Is.EqualTo("_va"));
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_pathEndsAtFolder_suffixFromFolder()
+        {
+            Assert.That(VirtualPlayerNames.GetSuffix("C:/p/Library/VP/mppm6B3F"), Is.EqualTo("_v3f"));
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_markerWithoutFolder_fixedSuffix()
+        {
+            Assert.That(VirtualPlayerNames.GetSuffix("C:/p/Library/VP/"), Is.EqualTo("_v1"));
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_applyNameThatExactlyFits_notCut()
+        {
+            // Boundary: 12 chars + 4-char suffix = 16 = CHARACTER_NAME_MAX_LENGTH.
+            Assert.That(VirtualPlayerNames.Apply("Abcdefghijkl", "_v3f", VirtualPlayerNames.CHARACTER_NAME_MAX_LENGTH),
+                Is.EqualTo("Abcdefghijkl_v3f"));
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_applyNameOneOverFit_lastCharCut()
+        {
+            Assert.That(VirtualPlayerNames.Apply("Abcdefghijklm", "_v3f", VirtualPlayerNames.CHARACTER_NAME_MAX_LENGTH),
+                Is.EqualTo("Abcdefghijkl_v3f"));
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_applyLongUsername_cutToUsernameLimit()
+        {
+            // Boundary: 24 = USERNAME_MAX_LENGTH; a 24-char username keeps 20 chars + the suffix.
+            string result = VirtualPlayerNames.Apply("abcdefghijklmnopqrstuvwx", "_v3f", VirtualPlayerNames.USERNAME_MAX_LENGTH);
+
+            Assert.That(result, Is.EqualTo("abcdefghijklmnopqrst_v3f"));
+            Assert.That(result.Length, Is.EqualTo(VirtualPlayerNames.USERNAME_MAX_LENGTH));
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_applyNullName_null()
+        {
+            Assert.That(VirtualPlayerNames.Apply(null, "_v3f", VirtualPlayerNames.USERNAME_MAX_LENGTH), Is.Null);
+        }
+
+        [Test]
+        public void test_virtualPlayerNames_applySuffixLongerThanLimit_resultCutToLimit()
+        {
+            Assert.That(VirtualPlayerNames.Apply("abc", "_v3f", 3), Is.EqualTo("_v3"));
+        }
     }
 
     [TestFixture]
@@ -162,6 +223,66 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
             registry.Put(TwoClientFakeRegistry.Mob(21u, 1f, 1f, 50, false));
 
             RegistryNearestMob.TryFind(registry, LOCAL_ID, new List<uint>(), out uint id);
+
+            Assert.That(id, Is.EqualTo(21u));
+        }
+
+        [Test]
+        public void test_registryNearestMob_allMobsDead_falseAndZero()
+        {
+            var registry = new TwoClientFakeRegistry();
+            registry.Put(TwoClientFakeRegistry.Player(LOCAL_ID, 0f, 0f));
+            registry.Put(TwoClientFakeRegistry.Mob(20u, 1f, 0f, 0, true));
+            registry.Put(TwoClientFakeRegistry.Mob(21u, 2f, 0f, 0, true));
+
+            bool found = RegistryNearestMob.TryFind(registry, LOCAL_ID, new List<uint>(), out uint id);
+
+            Assert.That(found, Is.False);
+            Assert.That(id, Is.EqualTo(0u));
+        }
+
+        [Test]
+        public void test_registryNearestMob_emptyRegistry_false()
+        {
+            Assert.That(RegistryNearestMob.TryFind(new TwoClientFakeRegistry(), LOCAL_ID, new List<uint>(), out uint id), Is.False);
+            Assert.That(id, Is.EqualTo(0u));
+        }
+
+        [Test]
+        public void test_registryNearestMob_equalDistanceLowerIdFirst_lowerIdReturned()
+        {
+            // Reverse insertion order of the other tie test: the result must not depend on iteration order.
+            var registry = new TwoClientFakeRegistry();
+            registry.Put(TwoClientFakeRegistry.Player(LOCAL_ID, 0f, 0f));
+            registry.Put(TwoClientFakeRegistry.Mob(30u, -4f, 0f, 50, false));
+            registry.Put(TwoClientFakeRegistry.Mob(31u, 4f, 0f, 50, false));
+
+            RegistryNearestMob.TryFind(registry, LOCAL_ID, new List<uint>(), out uint id);
+
+            Assert.That(id, Is.EqualTo(30u));
+        }
+
+        [Test]
+        public void test_registryNearestMob_scratchPrefilled_staleIdsIgnored()
+        {
+            var registry = new TwoClientFakeRegistry();
+            registry.Put(TwoClientFakeRegistry.Mob(20u, 1f, 0f, 50, false));
+            var scratch = new List<uint> { 999u, 998u };
+
+            RegistryNearestMob.TryFind(registry, LOCAL_ID, scratch, out uint id);
+
+            Assert.That(id, Is.EqualTo(20u));
+            Assert.That(scratch, Is.EqualTo(new[] { 20u }));
+        }
+
+        [Test]
+        public void test_registryNearestMob_localIdZero_originUsed()
+        {
+            var registry = new TwoClientFakeRegistry();
+            registry.Put(TwoClientFakeRegistry.Mob(20u, 50f, 0f, 50, false));
+            registry.Put(TwoClientFakeRegistry.Mob(21u, 1f, 1f, 50, false));
+
+            RegistryNearestMob.TryFind(registry, 0u, new List<uint>(), out uint id);
 
             Assert.That(id, Is.EqualTo(21u));
         }
@@ -356,6 +477,71 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
         }
 
         [Test]
+        public void test_targetHealthLog_idZero_silent()
+        {
+            _target = 0u;
+
+            _log.OnStateChanged(0u);
+
+            Assert.That(_lines, Is.Empty);
+        }
+
+        [Test]
+        public void test_targetHealthLog_targetUnknownToRegistry_silent()
+        {
+            _log.OnStateChanged(MOB_ID);
+
+            Assert.That(_lines, Is.Empty);
+        }
+
+        [Test]
+        public void test_targetHealthLog_maxHpOnlyChange_logged()
+        {
+            _registry.Change(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 40, false));
+            _registry.Change(new ClientEntity(MOB_ID, ClientEntityKind.Mob, 1, Vector3.zero, 0f, 0u, 40, 60, false, 1));
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target hp=40/50 id=20", "target hp=40/60 id=20" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_tickOnDeadTarget_setLineWithDead()
+        {
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 0, true));
+
+            _log.Tick();
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target set id=20 hp=0/50 dead" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_tickTargetToNone_onlyClearedLine()
+        {
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 50, false));
+            _log.Tick();
+            _lines.Clear();
+            _target = 0u;
+
+            _log.Tick();
+
+            Assert.That(_lines, Is.EqualTo(new[] { "target cleared id=20" }));
+        }
+
+        [Test]
+        public void test_targetHealthLog_deathAfterClearedLine_silent()
+        {
+            // Documented: once Tick has logged "target cleared", the old id is no longer followed.
+            _registry.Put(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 27, false));
+            _log.Tick();
+            _target = 0u;
+            _log.Tick();
+            _lines.Clear();
+
+            _registry.Change(TwoClientFakeRegistry.Mob(MOB_ID, 0f, 0f, 27, true));
+
+            Assert.That(_lines, Is.Empty);
+        }
+
+        [Test]
         public void test_targetHealthLog_tickAfterDispose_silent()
         {
             _log.Dispose();
@@ -438,6 +624,8 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
 
             _registry.Add(TwoClientFakeRegistry.Mob(20u, 0f, 0f, 50, false));
             _registry.Remove(20u);
+            _log.OnAdded(21u);
+            _log.OnRemoved(21u);
 
             Assert.That(_lines, Is.Empty);
             Assert.That(_registry.AddedSubscriberCount, Is.EqualTo(0));

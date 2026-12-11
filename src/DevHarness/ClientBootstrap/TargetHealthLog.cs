@@ -13,8 +13,12 @@ namespace IronGrind.DevHarness.ClientBootstrap
     /// <item><c>target set id=&lt;id&gt; hp=&lt;current&gt;/&lt;max&gt;</c> and <c>target cleared id=&lt;id&gt;</c> from
     /// <see cref="Tick"/>, which compares the hostile target id with the last one seen (the target mirror has no event).</item>
     /// </list>
-    /// A death that arrives in the same frame as the target clear is still logged: the <c>dead</c> line is written for the
-    /// id that was the target at the last <see cref="Tick"/> or is the target now. Dispose unsubscribes.
+    /// Today the client composition updates the registry before the target mirror on <c>EntityDied</c>, so the target is
+    /// still set when the <c>dead</c> line is written. As a safety net (dispatch order change, or a target cleared by
+    /// <c>PlayerLeftZone</c> / <c>MobLeftZone</c> before the next <see cref="Tick"/>), changes of the id that was the target at
+    /// the last <see cref="Tick"/> are logged too. After <see cref="Tick"/> has logged <c>target cleared</c>, that id is no
+    /// longer followed and a later death is silent. Within one frame, a <c>target hp=</c> line can come before the
+    /// <c>target set</c> line (Tick runs in the harness Update). Dispose unsubscribes.
     /// </summary>
     public sealed class TargetHealthLog : IDisposable
     {
@@ -49,7 +53,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 return;
             }
 
-            // The previous target counts too: the mirror may clear the target on EntityDied before this handler runs.
+            // The registry runs before the mirror today; following the last-seen target keeps the log right if that changes.
             if (entityId != _hostileTarget() && entityId != _seenTarget)
             {
                 return;

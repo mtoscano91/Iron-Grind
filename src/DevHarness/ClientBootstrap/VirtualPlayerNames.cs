@@ -7,7 +7,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
     /// the same scene and config asset as the main Editor, so without this both would log in with the same username.
     /// A virtual player's project lives under <c>Library/VP/&lt;folder&gt;/</c>; when <see cref="UnityEngine.Application.dataPath"/>
     /// is there, the username and character name get the suffix <c>_v</c> + the last two letters or digits of that folder.
-    /// The main Editor (any other path) keeps the configured names.
+    /// The main Editor (any other path) keeps the configured names. The <c>Library/VP</c> layout is Multiplayer Play Mode
+    /// 2.x behaviour; the harness logs which case applied at startup, so a layout change shows as two "main editor" lines.
     /// </summary>
     public static class VirtualPlayerNames
     {
@@ -68,7 +69,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         /// <param name="name">The configured name.</param>
         /// <param name="suffix">The suffix from <see cref="GetSuffix"/>; null or empty returns the name unchanged.</param>
         /// <param name="maxLength">The maximum length of the result.</param>
-        /// <returns>The name for the virtual player.</returns>
+        /// <returns>The name for the virtual player, never longer than <paramref name="maxLength"/>.</returns>
         public static string Apply(string name, string suffix, int maxLength)
         {
             if (string.IsNullOrEmpty(suffix) || name == null)
@@ -77,7 +78,9 @@ namespace IronGrind.DevHarness.ClientBootstrap
             }
 
             int keep = Math.Max(0, Math.Min(name.Length, maxLength - suffix.Length));
-            return name.Substring(0, keep) + suffix;
+            string result = name.Substring(0, keep) + suffix;
+            // A suffix longer than the limit is cut too, so the result never exceeds maxLength.
+            return maxLength >= 0 && result.Length > maxLength ? result.Substring(0, maxLength) : result;
         }
     }
 }

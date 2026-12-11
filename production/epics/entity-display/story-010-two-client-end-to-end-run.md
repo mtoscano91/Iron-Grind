@@ -1,7 +1,7 @@
 # Story 010: Two-Client End-to-End Run
 
 > **Epic**: Entity Display
-> **Status**: Ready
+> **Status**: Complete (2026-12-11)
 > **Layer**: Presentation
 > **Type**: Integration
 > **Manifest Version**: 2026-11-27
@@ -22,15 +22,15 @@
 
 ## Acceptance Criteria
 
-- [ ] Two clients in the zone: each sees the other's capsule at its server position and moving when the other uses the joystick.
-- [ ] A mob respawning while both are in the zone appears on both (`MobEnteredZone`).
-- [ ] Killing a mob: both see it turn to the dead material; it disappears after the corpse linger (`MobLeftZone`); the killer's hostile target clears.
-- [ ] Targeting a mob shows its HP changing (`EntityHealthUpdate`): the dev harness logs `target hp=<current>/<max> id=<id>` each time the targeted mob's HP changes in the client entity registry; HP goes down on each hit and reaches 0 when the mob dies (`EntityDied`).
-- [ ] Client B leaving: its capsule disappears on client A (`PlayerLeftZone`).
-- [ ] Camera follows the local capsule on each client: during 10 s of joystick movement with at least two turns, the local capsule stays at the same screen position (as story 009 smoke check 3); user sign-off.
-- [ ] TD-127: attempt a real Warrior Stab accepted on a mob in range (AC-CUI-8 as written) and AC-CUI-21 (locked → ready on `SkillUnlockNotification` from a kill's level-up); record pass, fail or not reachable.
-- [ ] TD-128 (already RESOLVED 2026-12-10 by stories 001–007): resolution confirmed in `docs/tech-debt-register.md` if the spawn / death / despawn / HP rows (AC-2–4) pass, or reopened with the failing row; TD-127 narrowed or closed by the result.
-- [ ] Teardown: no exceptions or errors in either console; warnings copied to the evidence.
+- [x] Two clients in the zone: each sees the other's capsule at its server position and moving when the other uses the joystick.
+- [x] A mob respawning while both are in the zone appears on both (`MobEnteredZone`).
+- [x] Killing a mob: both see it turn to the dead material; it disappears after the corpse linger (`MobLeftZone`); the killer's hostile target clears.
+- [x] Targeting a mob shows its HP changing (`EntityHealthUpdate`): the dev harness logs `target hp=<current>/<max> id=<id>` each time the targeted mob's HP changes in the client entity registry; HP goes down on each hit and reaches 0 when the mob dies (`EntityDied`).
+- [x] Client B leaving: its capsule disappears on client A (`PlayerLeftZone`).
+- [x] Camera follows the local capsule on each client: during 10 s of joystick movement with at least two turns, the local capsule stays at the same screen position (as story 009 smoke check 3); user sign-off.
+- [x] TD-127: attempt a real Warrior Stab accepted on a mob in range (AC-CUI-8 as written) and AC-CUI-21 (locked → ready on `SkillUnlockNotification` from a kill's level-up); record pass, fail or not reachable.
+- [x] TD-128 (already RESOLVED 2026-12-10 by stories 001–007): resolution confirmed in `docs/tech-debt-register.md` if the spawn / death / despawn / HP rows (AC-2–4) pass, or reopened with the failing row; TD-127 narrowed or closed by the result.
+- [x] Teardown: no exceptions or errors in either console; warnings copied to the evidence.
 
 ---
 
@@ -68,7 +68,7 @@
 **Story Type**: Integration (documented playtest)
 **Required evidence**: `production/qa/evidence/entity-display-010-evidence.md` — screenshots, console notes, user sign-off
 
-**Status**: [ ] Not yet created
+**Status**: [x] Created — `production/qa/evidence/entity-display-010-evidence.md` (user sign-off 2026-12-11)
 
 ---
 
@@ -76,3 +76,24 @@
 
 - Depends on: Stories 001–009
 - Unlocks: Epic completion
+
+---
+
+## Completion Notes
+
+**Completed**: 2026-12-11
+**Criteria**: 9/9 (AC-1–AC-6, AC-8, AC-9 pass; AC-5 passes only after the 10 s + 300 s ghost TTL, TD-103; AC-7 recorded: AC-CUI-8 Stab PASS, AC-CUI-21 PARTIAL — unlock on a kill's L2 → L5 level-up seen, pre-bound S2 + S6 case not exercised, kept open in TD-127)
+**Test Evidence**: `production/qa/evidence/entity-display-010-evidence.md` (documented two-client playtest, user sign-off); harness helpers covered by `tests/EditMode/EntityDisplay/TwoClientHarness_tests.cs` (60 tests, 4 fixtures). EditMode suite 10777 passed / 0 failed / 137 skipped (Test Runner, 2026-12-11 19:37Z).
+**Code Review**: Complete (`/code-review` 2026-12-11: unity-specialist CLEAN, qa-tester GAPS non-blocking → all applied); LP-CODE-REVIEW and QL-TEST-COVERAGE skipped (lean)
+
+### Deviations (advisory)
+- **Two-client setup**: Multiplayer Play Mode 2.0.2 virtual player instead of the Windows client build chosen at readiness (the ClientBootstrap harness is in the Editor-only `IronGrind.DevHarness` assembly and loads items through `AssetDatabase`). User decision at `/dev-story`. Package recorded in technical-preferences.
+- **AC-5**: the capsule disappears 5 min 8 s after Leave (heartbeat 10 s + `SESSION_TTL_SECONDS` 300 s), because Leave is a transport drop (TD-103, next item per user). Roles swapped in the run (A left, B observed).
+- **AC-7 dev data**: B's experience set to 1740 in the local dev database to reach level 5 (user decision); the level-up itself came from a real kill.
+
+### Scope additions (DevHarness only)
+`VirtualPlayerNames` (virtual player account), `RegistryNearestMob` ("Target nearest mob" from the registry), `TargetHealthLog` (target set / hp / dead / cleared lines), `EntityLifecycleLog` (entity added / removed, added during the run). No game-code change.
+
+### Findings logged
+- TD-136 (new): a fresh login admits a character still present as a ghost (seen on the wire: A received B's ghost 50 and B's new entity 63).
+- TD-127 narrowed (AC-CUI-8 closed); TD-128 stays resolved.

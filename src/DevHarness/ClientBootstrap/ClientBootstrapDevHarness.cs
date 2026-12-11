@@ -201,10 +201,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
             string vpSuffix = VirtualPlayerNames.GetSuffix(Application.dataPath);
             _username = VirtualPlayerNames.Apply(settings.Username, vpSuffix, VirtualPlayerNames.USERNAME_MAX_LENGTH);
             _characterName = VirtualPlayerNames.Apply(settings.CharacterName, vpSuffix, VirtualPlayerNames.CHARACTER_NAME_MAX_LENGTH);
-            if (vpSuffix != null)
-            {
-                Milestone("virtual player: user=" + _username + " character=" + _characterName);
-            }
+            Milestone((vpSuffix != null ? "virtual player" : "main editor") + ": user=" + _username
+                      + " character=" + _characterName);
             _password = settings.Password;
             _gatewayUrl = settings.GatewayUrl;
             _zoneHostOverride = settings.ZoneHostOverride;

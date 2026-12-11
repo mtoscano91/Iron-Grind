@@ -13,7 +13,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         /// <summary>Finds the nearest living mob.</summary>
         /// <param name="registry">The client entity registry.</param>
         /// <param name="localEntityId">The local player's id; when unknown to the registry, the origin is used.</param>
-        /// <param name="scratch">A caller-owned list, cleared and filled with the registry's ids.</param>
+        /// <param name="scratch">A caller-owned list, filled with the registry's ids (cleared by <see cref="IClientEntityRegistry.CopyIds"/>).</param>
         /// <param name="mobId">The nearest living mob's id, or 0.</param>
         /// <returns>True when a living mob was found.</returns>
         public static bool TryFind(IClientEntityRegistry registry, uint localEntityId, List<uint> scratch, out uint mobId)

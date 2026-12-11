@@ -3,7 +3,7 @@
 > **Layer**: Presentation
 > **GDD**: none of its own (user decision 2026-12-10: design first, no full GDD). Sources: `design/quick-specs/mob-lifecycle-messages-2026-12-10.md`; `design/gdd/movement-system.md` CR-MOV-3, CR-MOV-6, TR-mov-008/009; `design/gdd/networking-wire-protocol.md` (entity messages); `design/gdd/networking-relevance-filter.md` RFR-1/2/6/7; `design/gdd/mob-spawning.md` and `design/gdd/death-and-respawn.md` (visual hooks)
 > **Architecture Module**: Client presentation — entity registry, render-pose seam, entity views (ADR-017); server mob lifecycle broadcast and `EntityHealthUpdate` producer
-> **Status**: Ready
+> **Status**: Complete (2026-12-11)
 > **Stories**: 10 stories created 2026-12-10 (001–010) — see Stories below
 > **Manifest Version**: 2026-11-27
 
@@ -71,10 +71,10 @@ Created 2026-12-10 (lean: QL-STORY-READY skipped; QA test cases written from the
 | 007 | [Target clears on mob death or removal](story-007-target-clear-on-mob-death.md) | Logic | XS | Complete | ADR-012, ADR-017 | TR-ent-006 |
 | 008 | [Entity views — pool, view, catalog](story-008-entity-view-pool.md) | Integration | M | Complete | ADR-017 | TR-ent-008 |
 | 009 | [Composition, camera and movement sender](story-009-composition-camera-movement-sender.md) | Integration | L | Complete (2026-12-11) | ADR-017, ADR-004, ADR-014, ADR-005 | TR-ent-009, TR-ent-010 |
-| 010 | [Two-client end-to-end run](story-010-two-client-end-to-end-run.md) | Integration (playtest) | S–M | Ready | ADR-017 | TR-ent-011 |
+| 010 | [Two-client end-to-end run](story-010-two-client-end-to-end-run.md) | Integration (playtest) | S–M | Complete (2026-12-11) | ADR-017 | TR-ent-011 |
 
 Order: 001 → 002 → 003; 004 independent; client 005 → 006 → 007 → 008 → 009 → 010.
 
 ## Next Step
 
-Run `/story-readiness production/epics/entity-display/story-010-two-client-end-to-end-run.md` (consider TD-135 first: mouse input toggle in the ClientBootstrap harness).
+Epic complete (2026-12-11, all 10 stories). Follow-ups: TD-103 (logout message, next per user), TD-136, TD-127 open rows, TD-133, TD-134.
