@@ -8737,3 +8737,9 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Server build side effects still in the working tree (PC_RPAsset, URP global settings, ProjectSettings, UnityConnectSettings modified; ProjectSettings/Packages/ + SceneTemplateSettings.json untracked) — revert not yet approved
 - Services left running: PostgreSQL, Caddy, gateway, zone 1 (pid 14308)
 - Next recommended: TD-135 (optional), then /story-readiness production/epics/entity-display/story-010-two-client-end-to-end-run.md
+
+## Session Extract — TD-135 fix 2026-12-11
+- `ClientBootstrapDevHarness`: "Use Mouse Input" (default on, switchable during Play, logs `touch source: …`); debug buttons now UI Toolkit with `touch-blocker` on the action bar document (IMGUI `OnGUI` removed). `MouseTouchSource` moved to `src/DevHarness/Movement/MouseTouchSource.cs` (shared with `MovementManualTestHarness`).
+- Verified by user: Game view mouse joystick, Device Simulator (box unticked) joystick + buttons. Test Runner 10717 passed / 0 failed (16:33Z).
+- TD-135 marked RESOLVED. Untracked build leftovers `ProjectSettings/Packages/`, `SceneTemplateSettings.json` still present (delete was permission-blocked).
+- Next: `/story-readiness production/epics/entity-display/story-010-two-client-end-to-end-run.md`

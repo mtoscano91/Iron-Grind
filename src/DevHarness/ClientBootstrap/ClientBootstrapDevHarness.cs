@@ -8,6 +8,7 @@ using IronGrind.Client.Composition;
 using IronGrind.Client.Entities;
 using IronGrind.Client.Movement;
 using IronGrind.Client.Session;
+using IronGrind.DevHarness.Movement;
 using IronGrind.DevHarness.Session;
 using IronGrind.ItemDatabase;
 using IronGrind.LevelingSystem;
@@ -16,6 +17,7 @@ using IronGrind.UI.CombatUI;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace IronGrind.DevHarness.ClientBootstrap
 {
@@ -28,6 +30,9 @@ namespace IronGrind.DevHarness.ClientBootstrap
     /// Entity Display Story 009 adds the entity views (<see cref="EntityViewPool"/>), the movement controller with the real
     /// intent sender (its GameObject starts inactive and is activated after <c>Initialize</c>, so its <c>Start</c> never falls
     /// back to the logging sink), the camera following the local player's view, and the local facing binding.
+    /// TD-135: "Use Mouse Input" feeds the left mouse button to the joystick in the Game view (untick it in the Device
+    /// Simulator), and the debug buttons are UI Toolkit buttons on the action bar document with the <c>touch-blocker</c>
+    /// class, so a press on them is a click and never starts the joystick (IMGUI buttons are invisible to the hit test).
     /// </summary>
     public sealed class ClientBootstrapDevHarness : MonoBehaviour
     {
@@ -49,11 +54,11 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private const string ITEM_ASSET_FOLDER = "Assets/data/items";
         private const int HARNESS_FRAME_RATE = 30;
         private const float BUTTON_X = 10f;
-        private const float TARGET_BUTTON_Y = 10f;
-        private const float LEAVE_BUTTON_Y = 60f;
-        private const float DROP_BUTTON_Y = 110f;
+        private const float BUTTON_TOP = 10f;
+        private const float BUTTON_GAP = 10f;
         private const float BUTTON_WIDTH = 160f;
         private const float BUTTON_HEIGHT = 40f;
+        private const string DEBUG_PANEL_NAME = "ClientBootstrapDebugButtons";
 
         [SerializeField] private ZoneEntryHarnessConfig _config;
         [SerializeField] private SkillDatabase _skillDatabase;
@@ -70,6 +75,10 @@ namespace IronGrind.DevHarness.ClientBootstrap
         [SerializeField] private ClientMovementController _movement;
         [Tooltip("The camera follow on the Main Camera (also assigned to the movement controller).")]
         [SerializeField] private MovementCameraFollow _cameraFollow;
+        [Tooltip("TD-135: the left mouse button acts as one finger (the Game view mouse does not reach EnhancedTouch on a "
+                 + "machine with a touchscreen). Untick it in the Device Simulator, whose touches go through EnhancedTouch. "
+                 + "Can be switched during Play.")]
+        [SerializeField] private bool _useMouseInput = true;
 
         [Tooltip("Story 013 AC-CUI-3: pause the Editor (Debug.Break) at the end of the frame that assembles the first entry "
                  + "snapshot, so the first bar fill can be stepped frame by frame without stepping through the connect.")]
@@ -103,6 +112,10 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private GameObject _poolGo;
         private EntityViewPool _pool;
         private EntityView _followedView;
+        private VisualElement _debugRoot;
+        private VisualElement _debugPanel;
+        private Button _dropButton;
+        private bool _appliedMouseInput;
 
         private bool _overridesApplied;
         private bool _previousRunInBackground;
@@ -304,13 +317,31 @@ namespace IronGrind.DevHarness.ClientBootstrap
 
             // Null prohibited source = never prohibited (no client stun / root state yet; the server refuses movement anyway).
             _movement.Initialize(null, _composition.MovementSender);
-            _movement.SetExtraHitTestDocument(_presenter.GetComponent<UnityEngine.UIElements.UIDocument>());
+            // Set while the controller is inactive: its Awake / OnEnable keep this source and enable it.
+            ApplyTouchSource();
+            _movement.SetExtraHitTestDocument(_presenter.GetComponent<UIDocument>());
             _movement.gameObject.SetActive(true);
             Milestone("entity view pool and movement controller wired (real MovementIntent sender)");
         }
 
+        // TD-135: the controller reads the mouse (Game view) or EnhancedTouch (Device Simulator, real touch).
+        private void ApplyTouchSource()
+        {
+            _appliedMouseInput = _useMouseInput;
+            _movement.SetTouchSource(_useMouseInput ? new MouseTouchSource() : new EnhancedTouchSource());
+            Milestone("touch source: " + (_useMouseInput ? "mouse" : "EnhancedTouch"));
+        }
+
         private void Update()
         {
+            UpdateDebugButtons();
+
+            // The Inspector checkbox can be switched during Play (Game view ↔ Device Simulator).
+            if (_movement != null && _composition != null && _useMouseInput != _appliedMouseInput)
+            {
+                ApplyTouchSource();
+            }
+
             // Runs after the root's Update (-100): this frame's messages are drained and the pool has rented views.
             if (_composition == null || _session == null || _pool == null)
             {
@@ -451,43 +482,93 @@ namespace IronGrind.DevHarness.ClientBootstrap
             _lastSnapshotLength = 0;
         }
 
-        private void OnGUI()
+        // TD-135: debug buttons as UI Toolkit elements on the action bar document (the movement controller's extra hit-test
+        // document), each with the touch-blocker class. Re-added when the document rebuilds its tree; shown while a session
+        // is live, "Drop connection" only while Entered.
+        private void UpdateDebugButtons()
         {
-            if (_session == null || _composition == null || _session.State == ClientZoneSessionState.Ended)
+            UIDocument document = _presenter != null ? _presenter.GetComponent<UIDocument>() : null;
+            VisualElement root = document != null ? document.rootVisualElement : null;
+            if (root == null)
             {
                 return;
             }
 
-            if (GUI.Button(new Rect(BUTTON_X, TARGET_BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Target nearest mob"))
+            if (root != _debugRoot || _debugPanel == null || _debugPanel.parent != root)
             {
-                // The pick can be stale: it reads the entry snapshot, so mobs that moved, died or spawned since are not
-                // reflected (mob lifecycle messages reach the entity registry, not this snapshot copy).
-                if (SnapshotNearestMob.TryFind(new ReadOnlySpan<byte>(_lastSnapshot, 0, _lastSnapshotLength),
-                        _session.LocalEntityId, out uint mobId))
-                {
-                    _composition.TargetSender.SendSetTarget(mobId);
-                    Milestone("SetTarget sent id=" + mobId.ToString(CultureInfo.InvariantCulture));
-                }
-                else
-                {
-                    Milestone("no mob in snapshot");
-                }
+                _debugRoot = root;
+                BuildDebugButtons(root);
             }
 
-            if (GUI.Button(new Rect(BUTTON_X, LEAVE_BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Leave"))
+            bool live = _session != null && _composition != null && _session.State != ClientZoneSessionState.Ended;
+            _debugPanel.style.display = live ? DisplayStyle.Flex : DisplayStyle.None;
+            _dropButton.style.display = live && _session.State == ClientZoneSessionState.Entered
+                ? DisplayStyle.Flex
+                : DisplayStyle.None;
+        }
+
+        private void BuildDebugButtons(VisualElement root)
+        {
+            root.Q<VisualElement>(DEBUG_PANEL_NAME)?.RemoveFromHierarchy();
+            _debugPanel = new VisualElement { name = DEBUG_PANEL_NAME, pickingMode = PickingMode.Ignore };
+            _debugPanel.style.position = Position.Absolute;
+            _debugPanel.style.left = BUTTON_X;
+            _debugPanel.style.top = BUTTON_TOP;
+            _debugPanel.Add(MakeDebugButton("Target nearest mob", OnTargetNearestClicked));
+            _debugPanel.Add(MakeDebugButton("Leave", OnLeaveClicked));
+            _dropButton = MakeDebugButton("Drop connection", OnDropClicked);
+            _debugPanel.Add(_dropButton);
+            root.Add(_debugPanel);
+        }
+
+        private static Button MakeDebugButton(string text, Action onClick)
+        {
+            var button = new Button(onClick) { text = text };
+            button.AddToClassList(UiToolkitHitTest.TOUCH_BLOCKER_CLASS);
+            button.style.width = BUTTON_WIDTH;
+            button.style.height = BUTTON_HEIGHT;
+            button.style.marginBottom = BUTTON_GAP;
+            return button;
+        }
+
+        private void OnTargetNearestClicked()
+        {
+            if (_session == null || _composition == null)
             {
-                _session.Leave();
+                return;
             }
 
-            // Story 013 (AC-CUI-9): an unexpected drop, not a Leave. The session stops the transport (the server sees the
-            // connection close and keeps the slot, with its cooldowns) and reconnects with its token, as on a real network
-            // drop. A Leave would release the slot and its cooldowns (skill-system.md EC-SK-13: cooldowns are not saved).
-            if (_session.State == ClientZoneSessionState.Entered
-                && GUI.Button(new Rect(BUTTON_X, DROP_BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT), "Drop connection"))
+            // The pick can be stale: it reads the entry snapshot, so mobs that moved, died or spawned since are not
+            // reflected (mob lifecycle messages reach the entity registry, not this snapshot copy).
+            if (SnapshotNearestMob.TryFind(new ReadOnlySpan<byte>(_lastSnapshot, 0, _lastSnapshotLength),
+                    _session.LocalEntityId, out uint mobId))
             {
-                Milestone("dropping the connection (token reconnect)");
-                ((IZoneClientTransportListener)_session).OnDisconnected();
+                _composition.TargetSender.SendSetTarget(mobId);
+                Milestone("SetTarget sent id=" + mobId.ToString(CultureInfo.InvariantCulture));
             }
+            else
+            {
+                Milestone("no mob in snapshot");
+            }
+        }
+
+        private void OnLeaveClicked()
+        {
+            _session?.Leave();
+        }
+
+        // Story 013 (AC-CUI-9): an unexpected drop, not a Leave. The session stops the transport (the server sees the
+        // connection close and keeps the slot, with its cooldowns) and reconnects with its token, as on a real network
+        // drop. A Leave would release the slot and its cooldowns (skill-system.md EC-SK-13: cooldowns are not saved).
+        private void OnDropClicked()
+        {
+            if (_session == null || _session.State != ClientZoneSessionState.Entered)
+            {
+                return;
+            }
+
+            Milestone("dropping the connection (token reconnect)");
+            ((IZoneClientTransportListener)_session).OnDisconnected();
         }
 
         private void OnDestroy()
