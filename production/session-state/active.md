@@ -8743,3 +8743,10 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Verified by user: Game view mouse joystick, Device Simulator (box unticked) joystick + buttons. Test Runner 10717 passed / 0 failed (16:33Z).
 - TD-135 marked RESOLVED. Untracked build leftovers `ProjectSettings/Packages/`, `SceneTemplateSettings.json` still present (delete was permission-blocked).
 - Next: `/story-readiness production/epics/entity-display/story-010-two-client-end-to-end-run.md`
+
+## Session Extract — /story-readiness entity-display story 010 2026-12-11
+- NEEDS WORK → user "fix all, use a Windows client build" → READY (not committed). Lean (QL-STORY-READY skipped).
+- Setup decided: client A = Editor Play Mode on ClientBootstrap scene; client B = Windows development build from a new `Assets/Settings/Build Profiles/ClientBootstrap.asset`, output `Builds/ClientBootstrap/`, args `-zeUser/-zePassword/-zeCharacter`. No Multiplayer Play Mode.
+- Scope added: harness logs `target hp=<cur>/<max> id=<id>` on registry StateChanged for the hostile target (AC-4 pass = decreasing to 0 / cleared on EntityDied).
+- AC-6 made observable (10 s, two turns, same screen position, sign-off); AC-8 reworded (TD-128 already resolved → confirm or reopen); QA cases cite respawn 60 ticks (3 s) and linger 30 ticks (1.5 s).
+- Next: commit, then `/dev-story production/epics/entity-display/story-010-two-client-end-to-end-run.md`.

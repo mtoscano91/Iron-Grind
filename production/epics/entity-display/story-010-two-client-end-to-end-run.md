@@ -16,7 +16,7 @@
 **ADR Decision Summary**: Two clients see each other move; mobs appear, die (dead material) and disappear after the corpse linger; camera follows the local player.
 
 **Engine**: Unity 6.3 LTS | **Risk**: HIGH (first multi-client visual run)
-**Engine Notes**: Two clients on one machine: Editor + a Windows client build, or Multiplayer Play Mode if installed — decide at readiness. Device draw-call and frame-time checks (ADR-017 (1)–(3)) stay deferred to the iOS build.
+**Engine Notes**: Two clients on one machine (decided at readiness 2026-12-11): client A = the Editor in Play Mode on `Assets/Scenes/DevHarness/ClientBootstrap.unity`; client B = a Windows development client build of the same scene, made from a new build profile `Assets/Settings/Build Profiles/ClientBootstrap.asset` (Windows, Development Build, only that scene), output `Builds/ClientBootstrap/`, launched with `-zeUser <b> -zePassword <pw> -zeCharacter <name>` (`ZoneEntryHarnessSettings` args; the harness registers the account if new). Multiplayer Play Mode is not installed and is not added. Check after the build that no server-only package or setting changed (see the server-build side effects: revert anything besides the new profile). In the build "Use Mouse Input" stays on (default), so the mouse drives the joystick. Device draw-call and frame-time checks (ADR-017 (1)–(3)) stay deferred to the iOS build.
 
 ---
 
@@ -25,18 +25,19 @@
 - [ ] Two clients in the zone: each sees the other's capsule at its server position and moving when the other uses the joystick.
 - [ ] A mob respawning while both are in the zone appears on both (`MobEnteredZone`).
 - [ ] Killing a mob: both see it turn to the dead material; it disappears after the corpse linger (`MobLeftZone`); the killer's hostile target clears.
-- [ ] Targeting a mob shows its HP changing in the target mirror (`EntityHealthUpdate`) — logged or shown in the dev harness.
+- [ ] Targeting a mob shows its HP changing (`EntityHealthUpdate`): the dev harness logs `target hp=<current>/<max> id=<id>` each time the targeted mob's HP changes in the client entity registry; HP goes down on each hit and reaches 0 when the mob dies (`EntityDied`).
 - [ ] Client B leaving: its capsule disappears on client A (`PlayerLeftZone`).
-- [ ] Camera follows the local capsule on each client without visible jitter.
+- [ ] Camera follows the local capsule on each client: during 10 s of joystick movement with at least two turns, the local capsule stays at the same screen position (as story 009 smoke check 3); user sign-off.
 - [ ] TD-127: attempt a real Warrior Stab accepted on a mob in range (AC-CUI-8 as written) and AC-CUI-21 (locked → ready on `SkillUnlockNotification` from a kill's level-up); record pass, fail or not reachable.
-- [ ] TD-128 marked resolved in `docs/tech-debt-register.md` if the death/despawn/HP rows pass; TD-127 narrowed or closed by the result.
+- [ ] TD-128 (already RESOLVED 2026-12-10 by stories 001–007): resolution confirmed in `docs/tech-debt-register.md` if the spawn / death / despawn / HP rows (AC-2–4) pass, or reopened with the failing row; TD-127 narrowed or closed by the result.
 - [ ] Teardown: no exceptions or errors in either console; warnings copied to the evidence.
 
 ---
 
 ## Implementation Notes
 
-- Setup follows story 013 of Client State Mirror (`production/qa/evidence/client-state-mirror-013-evidence.md`): portable PostgreSQL, gateway, zone server build, dev accounts; a second dev account / character for client B.
+- Setup follows story 013 of Client State Mirror (`production/qa/evidence/client-state-mirror-013-evidence.md`): portable PostgreSQL, gateway, zone server build, dev accounts; a second dev account / character for client B (passed by command-line args to the client build, see Engine Notes).
+- Code scope (small): new build profile `ClientBootstrap.asset`; in `ClientBootstrapDevHarness`, subscribe to `IClientEntityRegistry.StateChanged` and log `target hp=<CurrentHP>/<MaxHP> id=<id>` via `Milestone` when the id is the current hostile target and its HP changed since the last line (unsubscribe at teardown). No game-code change.
 - Fixes found during the run go back to the owning story or a new tech-debt row, with the user's decision.
 - Watch remote facing (story 006): facing comes from per-tick position deltas at 1 cm resolution; note any visible yaw jitter on slow or diagonal movers (fix in story 008 by view smoothing, or raise `FACING_MIN_MOVE_M`).
 
@@ -52,11 +53,11 @@
 ## QA Test Cases
 
 - **AC-1**: Setup: two clients entered. Verify: A moves B's capsule only when B moves. Pass: positions match within one tick step on both screens.
-- **AC-2**: Setup: kill a mob, wait for its respawn timer. Verify: new capsule on both clients. Pass: appears on both, at the spawn point.
-- **AC-3**: Setup: A targets and kills a mob. Verify: dead material on both, gone after ~1.5 s, A's target cleared. Pass: all three.
-- **AC-4**: Setup: A targets a mob and hits it. Verify: HP values decrease in the harness log. Pass: values match the damage.
+- **AC-2**: Setup: kill a mob, wait for its respawn timer (common mob: `RESPAWN_DELAY_COMMON_TICKS_DEFAULT` 60 ticks = 3 s after removal). Verify: new capsule on both clients. Pass: appears on both, at the spawn point.
+- **AC-3**: Setup: A targets and kills a mob. Verify: dead material on both, gone after the corpse linger (`DEATH_LINGER_TICKS_DEFAULT` 30 ticks = 1.5 s), A's target cleared. Pass: all three.
+- **AC-4**: Setup: A targets a mob and hits it until it dies. Verify: `target hp=` lines in A's harness log. Pass: each line lower than the one before, last line 0 (or the target clears on `EntityDied`).
 - **AC-5**: Setup: B leaves. Verify: capsule removed on A. Pass: removed.
-- **AC-6**: Verify: camera stays on the local capsule while moving and turning. Pass: no visible jitter.
+- **AC-6**: Verify: camera stays on the local capsule while moving and turning. Setup: 10 s of joystick movement with at least two turns, on each client. Pass: local capsule stays at the same screen position; user signs off.
 - **AC-7/8**: TD-127 rows attempted; register updated per result.
 - **AC-9**: consoles clean at teardown.
 
