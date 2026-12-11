@@ -8721,3 +8721,19 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Checked, not changed: slot elements are pickable (ActionSlotView `Leaf` sets Ignore on children only); id-0 send unreachable (entry fails with MissingLocalIdentity) — note in story at /story-done.
 - Tests: kit (`RegistrySessionKit`) captures sends + `ReconnectWithIdentity`; sender +2 (disconnect → nothing + one warning → re-entry sends; after Leave nothing) = 10; composition −1 weak hit test, +6 (binding menu blocker + bag, real tick clock through composition, local pose ignores snapshot facing, remote pose unaffected by bound facing, re-entry replaces entities, ClientBootstrap scene wiring) = 24. Suite (!Database) 10717/10717 at 19:21Z.
 - Next: manual smoke in ClientBootstrap (5 checks, AC-6), then /story-done story 009 (record AC-5b deviation: two panels + extra hit-test document)
+
+## Session Extract — /story-done 2026-12-10 (story 009) — PAUSED
+- Verdict: BLOCKED only on the manual smoke (AC-6); 9/10 ACs automated (sender 10 tests, composition 24; suite !Database 10717/10717 at 19:21Z). Implementation + review fixes committed 141d315. Story file NOT updated (Status still Ready).
+- User decision: stop here; run the smoke in the next session, then re-run `/story-done` story 009.
+- Smoke checks (ClientBootstrap scene, zone server running): (1) capsule at spawn after entry; (2) joystick moves it in 20 Hz steps, server-confirmed; (3) capsule keeps its screen position while moving; (4) tap S1 / auto-attack toggle / [+] → no movement, no camera turn; (5) Leave + re-enter (or Drop connection) → camera follows the new capsule, joystick still moves it. Record results in the story's notes.
+- Completion notes to write at /story-done: AC-5b deviation (two Panel Settings → `SetExtraHitTestDocument` on the action bar document; binding menu layer is a blocker incl. bag button); scope additions (ClientBootstrapSceneSetup editor menu, UiToolkitHitTest / controller hooks, fan-out try/catch); local id 0 unreachable (entry fails with MissingLocalIdentity).
+- Next: smoke run → `/story-done production/epics/entity-display/story-009-composition-camera-movement-sender.md` → `/story-readiness` story 010.
+
+## Session Extract — /story-done 2026-12-11 (story 009)
+- Verdict: COMPLETE WITH NOTES
+- Story: production/epics/entity-display/story-009-composition-camera-movement-sender.md — Composition, camera and movement sender
+- Manual smoke (AC-6) 2026-12-11 PASS, all 5 checks (joystick checks in the Device Simulator); zone server rebuilt 11:25; login first failed (existing `zetest`, other password) → new username
+- Tech debt logged: 1 (TD-135: ClientBootstrap harness mouse input + IMGUI buttons not blocked)
+- Server build side effects still in the working tree (PC_RPAsset, URP global settings, ProjectSettings, UnityConnectSettings modified; ProjectSettings/Packages/ + SceneTemplateSettings.json untracked) — revert not yet approved
+- Services left running: PostgreSQL, Caddy, gateway, zone 1 (pid 14308)
+- Next recommended: TD-135 (optional), then /story-readiness production/epics/entity-display/story-010-two-client-end-to-end-run.md
