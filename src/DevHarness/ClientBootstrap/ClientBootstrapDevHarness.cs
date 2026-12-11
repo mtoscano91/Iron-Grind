@@ -6,6 +6,7 @@ using IronGrind.CharacterStats;
 using IronGrind.Client.Auth;
 using IronGrind.Client.Composition;
 using IronGrind.Client.Entities;
+using IronGrind.Client.Mirrors;
 using IronGrind.Client.Movement;
 using IronGrind.Client.Session;
 using IronGrind.DevHarness.Movement;
@@ -93,6 +94,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         }
 
         private string _username;
+        private string _characterName;
         private string _password;
         private string _gatewayUrl;
         private string _zoneHostOverride;
@@ -112,6 +114,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private GameObject _poolGo;
         private EntityViewPool _pool;
         private EntityView _followedView;
+        private TargetHealthLog _targetHealthLog;
+        private readonly List<uint> _nearestScratch = new List<uint>();
         private VisualElement _debugRoot;
         private VisualElement _debugPanel;
         private Button _dropButton;
@@ -192,7 +196,14 @@ namespace IronGrind.DevHarness.ClientBootstrap
             ZoneEntryHarnessSettings settings = ZoneEntryHarnessSettings.Resolve(
                 Environment.GetCommandLineArgs(), _config.Username, _config.Password, _config.CharacterName,
                 _config.GatewayBaseUrl, _config.ZoneHostOverride, false);
-            _username = settings.Username;
+            // Story 010: a Multiplayer Play Mode virtual player gets its own account (suffix from its Library/VP folder).
+            string vpSuffix = VirtualPlayerNames.GetSuffix(Application.dataPath);
+            _username = VirtualPlayerNames.Apply(settings.Username, vpSuffix, VirtualPlayerNames.USERNAME_MAX_LENGTH);
+            _characterName = VirtualPlayerNames.Apply(settings.CharacterName, vpSuffix, VirtualPlayerNames.CHARACTER_NAME_MAX_LENGTH);
+            if (vpSuffix != null)
+            {
+                Milestone("virtual player: user=" + _username + " character=" + _characterName);
+            }
             _password = settings.Password;
             _gatewayUrl = settings.GatewayUrl;
             _zoneHostOverride = settings.ZoneHostOverride;
@@ -203,7 +214,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 return;
             }
 
-            RegisterThenStartSession(settings.CharacterName);
+            RegisterThenStartSession(_characterName);
         }
 
         private bool TryBuildAuth()
@@ -314,6 +325,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
             _pool.Initialize(_composition.Entities, _composition.PositionSource, _entityCatalog, _entityConfig);
 
             _composition.Dispatcher.AddZoneExitListener(new ZoneExitAdapter(this));
+            ClientTargetMirror targets = _composition.Targets;
+            _targetHealthLog = new TargetHealthLog(_composition.Entities, () => targets.HostileTargetId, Milestone);
 
             // Null prohibited source = never prohibited (no client stun / root state yet; the server refuses movement anyway).
             _movement.Initialize(null, _composition.MovementSender);
@@ -389,6 +402,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
 
         private void DisposeEntityDisplay()
         {
+            _targetHealthLog?.Dispose();
+            _targetHealthLog = null;
             if (_pool != null)
             {
                 _pool.Dispose();
@@ -538,13 +553,18 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 return;
             }
 
-            // The pick can be stale: it reads the entry snapshot, so mobs that moved, died or spawned since are not
-            // reflected (mob lifecycle messages reach the entity registry, not this snapshot copy).
-            if (SnapshotNearestMob.TryFind(new ReadOnlySpan<byte>(_lastSnapshot, 0, _lastSnapshotLength),
-                    _session.LocalEntityId, out uint mobId))
+            // Story 010: the registry first (living mobs now, including spawns after entry); the entry snapshot copy
+            // only as a fallback (stale: mobs that moved, died or spawned since entry are not reflected).
+            if (RegistryNearestMob.TryFind(_composition.Entities, _session.LocalEntityId, _nearestScratch, out uint mobId))
             {
                 _composition.TargetSender.SendSetTarget(mobId);
-                Milestone("SetTarget sent id=" + mobId.ToString(CultureInfo.InvariantCulture));
+                Milestone("SetTarget sent id=" + mobId.ToString(CultureInfo.InvariantCulture) + " (registry)");
+            }
+            else if (SnapshotNearestMob.TryFind(new ReadOnlySpan<byte>(_lastSnapshot, 0, _lastSnapshotLength),
+                    _session.LocalEntityId, out mobId))
+            {
+                _composition.TargetSender.SendSetTarget(mobId);
+                Milestone("SetTarget sent id=" + mobId.ToString(CultureInfo.InvariantCulture) + " (snapshot)");
             }
             else
             {

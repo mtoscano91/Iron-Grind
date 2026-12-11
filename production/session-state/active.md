@@ -8750,3 +8750,9 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Scope added: harness logs `target hp=<cur>/<max> id=<id>` on registry StateChanged for the hostile target (AC-4 pass = decreasing to 0 / cleared on EntityDied).
 - AC-6 made observable (10 s, two turns, same screen position, sign-off); AC-8 reworded (TD-128 already resolved → confirm or reopen); QA cases cite respawn 60 ticks (3 s) and linger 30 ticks (1.5 s).
 - Next: commit, then `/dev-story production/epics/entity-display/story-010-two-client-end-to-end-run.md`.
+
+## Session Extract — /dev-story entity-display story 010 2026-12-11
+- Readiness committed a75e316. At dev-story: the Windows client build is not possible as is (`IronGrind.DevHarness` is UNITY_EDITOR-only, harness loads items via `AssetDatabase`, assembly references ServerLogic) → user decision: **Multiplayer Play Mode** instead (story Engine Notes updated; package to be added by the user via Package Manager and recorded in technical-preferences allowed libraries).
+- Written directly (DevHarness only): `VirtualPlayerNames` (virtual player under `Library/VP/<folder>` → username/character + `_v` + 2 chars), `RegistryNearestMob` ("Target nearest mob" from the registry, snapshot fallback), `TargetHealthLog` (AC-4 `target hp=` lines); wired in `ClientBootstrapDevHarness`. Tests `tests/EditMode/EntityDisplay/TwoClientHarness_tests.cs` 25 tests, 3 fixtures.
+- Not yet: suite run (Editor open → user Test Runner), package install, manual two-client run + evidence `production/qa/evidence/entity-display-010-evidence.md`.
+- 2026-12-11 17:14Z: first compile error (test fake used `ClientEntityKind.Player` → `RemotePlayer`); then Test Runner 10742 passed / 0 failed / 137 skipped (10717 + 25 new, all 25 TwoClientHarness passed). Multiplayer Play Mode 2.0.2 installed by the user, recorded in technical-preferences. Next: manual two-client run + evidence doc, then `/code-review`, `/story-done`.
