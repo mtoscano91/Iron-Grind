@@ -298,7 +298,7 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
 
             _session.Leave();
 
-            Assert.That(_session.State, Is.EqualTo(ClientZoneSessionState.Ended));
+            Assert.That(_session.State, Is.EqualTo(ClientZoneSessionState.Leaving), "Leave from Entered waits for the server close (TD-103)");
             Assert.That(_session.LocalEntityId, Is.EqualTo(0u));
         }
 

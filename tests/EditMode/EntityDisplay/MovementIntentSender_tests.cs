@@ -235,7 +235,7 @@ namespace IronGrind.Tests.EditMode.EntityDisplay
         {
             Enter();
             _session.Leave();
-            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(ClientZoneSessionState.Leaving, _session.State);
             int afterLeave = _transport.SendCount;
             MovementIntentMessage intent = Intent();
             LogAssert.Expect(LogType.Warning, NotEnteredWarning);

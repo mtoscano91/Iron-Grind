@@ -430,6 +430,10 @@ namespace IronGrind.Networking
             AddPriority(SessionHandshake.MessageTypeId, nameof(SessionHandshake), DesignPillar.Infrastructure,
                 MessageDirection.ClientToServer, "Zone entry handshake (CR-ZI-8 steps 2-3): characterId, targetZoneId, 16-byte token; never an AccountID (ADR-016 Decision 4). " +
                 "A lost handshake leaves the client waiting at the zone gate. Connection-level: not session-ready gated, never held.");
+            // TD-103 (quick spec client-logout-2026-12-11): the client's explicit disconnect, connection-level (ADR-014).
+            AddPriority(LogoutRequest.MessageTypeId, nameof(LogoutRequest), DesignPillar.Infrastructure,
+                MessageDirection.ClientToServer, "Explicit disconnect (ST-NET-1, AC-NC-26): clean-logout save, then PlayerLeftZone(Graceful) and no ghost TTL. " +
+                "A lost request leaves the character as a ghost for SESSION_TTL_SECONDS. Connection-level: not session-ready gated, never held; no reply.");
             AddPriority(ZoneStateSnapshotFragment.MessageTypeId, nameof(ZoneStateSnapshotFragment), DesignPillar.Infrastructure,
                 MessageDirection.ServerToOwningClient, "Bulk snapshot fragment (bulk range 0xF000-0xFFFF); the snapshot must arrive complete and ordered. Cap-exempt via isCapExempt at enqueue; " +
                 "transport fragmentation of the reliable send is the sender's concern. Provisional id (TD-011).");

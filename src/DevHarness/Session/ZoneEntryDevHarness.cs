@@ -182,7 +182,7 @@ namespace IronGrind.DevHarness.Session
                 _session.SnapshotAssembled -= OnSnapshotAssembled;
                 _session.Entered -= OnEntered;
                 _session.SessionEnded -= OnSessionEnded;
-                _session.Leave();
+                _session.LeaveImmediately(); // going away: send the logout, do not wait for the server close (TD-103)
                 _session = null;
             }
 

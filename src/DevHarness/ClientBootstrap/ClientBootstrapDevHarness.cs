@@ -605,7 +605,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 _session.Entered -= OnEntered;
                 _session.EntryFailed -= OnEntryFailed;
                 _session.SessionEnded -= OnSessionEnded;
-                _session.Leave();
+                _session.LeaveImmediately(); // going away: send the logout, do not wait for the server close (TD-103)
                 _session = null;
             }
 

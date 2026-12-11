@@ -1135,6 +1135,166 @@ namespace IronGrind.Tests.EditMode.Client.Session
             Assert.AreEqual(1, _endedCount);
         }
 
+        // ---------- logout (TD-103, quick spec client-logout-2026-12-11) ----------
+
+        [Test]
+        public void test_session_leave_while_entered_sends_one_logout_request_and_moves_to_leaving()
+        {
+            EnterZone();
+            int stopsBefore = _transport.StopCount;
+
+            _session.Leave();
+
+            List<byte[]> logouts = SentOfType(LogoutRequest.MessageTypeId);
+            Assert.AreEqual(1, logouts.Count);
+            Assert.AreEqual(LogoutRequest.WireSize, logouts[0].Length);
+            Assert.AreEqual(10, logouts[0].Length, "envelope only, no SenderEntityID");
+            Assert.AreEqual(ClientZoneSessionState.Leaving, _session.State);
+            Assert.AreEqual(stopsBefore, _transport.StopCount, "the transport stays open while leaving");
+            Assert.AreEqual(0, _endedCount);
+            Assert.AreEqual(0u, _session.LocalEntityId);
+        }
+
+        [Test]
+        public void test_session_logout_request_carries_the_next_sequence_number()
+        {
+            EnterZone();
+            byte[] ack = SentOfType(ZoneEntryAck.MessageTypeId)[0];
+            Assert.IsTrue(MessageEnvelopeCodec.TryRead(ack, out ServerMessageEnvelope ackEnvelope));
+
+            _session.Leave();
+
+            Assert.IsTrue(MessageEnvelopeCodec.TryRead(SentOfType(LogoutRequest.MessageTypeId)[0], out ServerMessageEnvelope envelope));
+            Assert.AreEqual(ackEnvelope.SequenceNumber + 1u, envelope.SequenceNumber);
+        }
+
+        [Test]
+        public void test_session_leaving_transport_disconnect_ends_without_reconnect()
+        {
+            EnterZone();
+            int loginsBefore = _login.Calls.Count;
+            _session.Leave();
+
+            _transport.Listener.OnDisconnected();
+
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(1, _endedCount);
+            Assert.AreEqual(loginsBefore, _login.Calls.Count, "no reconnect login");
+            Assert.AreEqual(0, _failures.Count);
+            Assert.IsTrue(_session.IsTokenZeroed());
+        }
+
+        [Test]
+        public void test_session_leaving_zone_session_ended_from_server_ends_without_reconnect()
+        {
+            EnterZone();
+            int loginsBefore = _login.Calls.Count;
+            _session.Leave();
+
+            Feed(ZoneSessionEndedMessage());
+
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(loginsBefore, _login.Calls.Count);
+        }
+
+        [Test]
+        public void test_session_leaving_ends_at_the_logout_close_timeout_and_not_before()
+        {
+            EnterZone();
+            double sentAt = _clock.Now;
+            _session.Leave();
+            int stopsBefore = _transport.StopCount;
+
+            _clock.Now = sentAt + _config.LogoutCloseTimeoutSeconds - 0.001;
+            _session.Update();
+            Assert.AreEqual(ClientZoneSessionState.Leaving, _session.State);
+            Assert.AreEqual(stopsBefore, _transport.StopCount);
+
+            _clock.Now = sentAt + _config.LogoutCloseTimeoutSeconds;
+            _session.Update();
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(stopsBefore + 1, _transport.StopCount, "the client closes the transport itself");
+            Assert.AreEqual(1, _endedCount);
+        }
+
+        [Test]
+        public void test_session_leaving_sends_no_heartbeat_or_other_message()
+        {
+            EnterZone();
+            _session.Leave();
+            int sentAfterLeave = _transport.Sent.Count;
+
+            for (int i = 1; i <= 90; i++)
+            {
+                _clock.Now += 0.05; // 4.5 s, under the 5 s timeout
+                _session.Update();
+            }
+
+            Assert.AreEqual(ClientZoneSessionState.Leaving, _session.State);
+            Assert.AreEqual(sentAfterLeave, _transport.Sent.Count);
+            Assert.IsFalse(_session.TrySendRequest(0xE050, new byte[1]));
+        }
+
+        [Test]
+        public void test_session_leave_while_leaving_ends_at_once()
+        {
+            EnterZone();
+            _session.Leave();
+
+            _session.Leave();
+
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(1, SentOfType(LogoutRequest.MessageTypeId).Count);
+        }
+
+        [Test]
+        public void test_session_leave_before_entry_sends_no_logout_and_ends()
+        {
+            BeginAndConnect();
+
+            _session.Leave();
+
+            Assert.AreEqual(0, SentOfType(LogoutRequest.MessageTypeId).Count);
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+        }
+
+        [Test]
+        public void test_session_leave_immediately_while_entered_sends_logout_then_ends()
+        {
+            EnterZone();
+
+            _session.LeaveImmediately();
+
+            Assert.AreEqual(1, SentOfType(LogoutRequest.MessageTypeId).Count);
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+            Assert.AreEqual(1, _endedCount);
+        }
+
+        [Test]
+        public void test_session_leave_immediately_before_entry_sends_no_logout()
+        {
+            BeginAndConnect();
+
+            _session.LeaveImmediately();
+
+            Assert.AreEqual(0, SentOfType(LogoutRequest.MessageTypeId).Count);
+            Assert.AreEqual(ClientZoneSessionState.Ended, _session.State);
+        }
+
+        [Test]
+        public void test_session_config_logout_close_timeout_out_of_range_is_rejected()
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, LogoutCloseTimeoutSeconds = 0.5 }.Validate());
+            Assert.Throws<InvalidOperationException>(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, LogoutCloseTimeoutSeconds = 15.5 }.Validate());
+            Assert.Throws<InvalidOperationException>(() =>
+                new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, LogoutCloseTimeoutSeconds = double.NaN }.Validate());
+            Assert.DoesNotThrow(() => new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, LogoutCloseTimeoutSeconds = 1.0 }.Validate());
+            Assert.DoesNotThrow(() => new ClientZoneSessionConfig { GatewayBaseUrl = GATEWAY_URL, LogoutCloseTimeoutSeconds = 15.0 }.Validate());
+            Assert.AreEqual(5.0, new ClientZoneSessionConfig().LogoutCloseTimeoutSeconds);
+        }
+
         [Test]
         public void test_session_login_response_token_array_is_copied_not_referenced()
         {

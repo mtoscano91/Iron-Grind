@@ -28,6 +28,12 @@ namespace IronGrind.Client.Session
         /// <summary>The token-path reconnect login is in flight.</summary>
         Reconnecting,
 
+        /// <summary>
+        /// <see cref="ClientZoneSession.Leave"/> sent <c>LogoutRequest</c> from <see cref="Entered"/>; waiting for the
+        /// server to close the transport, at most <c>LogoutCloseTimeoutSeconds</c> (TD-103). No reconnect, no heartbeat.
+        /// </summary>
+        Leaving,
+
         /// <summary>Terminal state.</summary>
         Ended
     }
@@ -95,6 +101,7 @@ namespace IronGrind.Client.Session
         private bool _handshakeSent;
         private double _snapshotDeadline;
         private double _connectDeadline;
+        private double _leaveDeadline;
         private uint _sequence;
         private uint _lastServerTick;
         private ClientMessageDispatcher _dispatcher;
@@ -226,6 +233,17 @@ namespace IronGrind.Client.Session
         /// <summary>Drives the connect and snapshot deadlines, the reconnect retry wait and the heartbeat. Call every frame. Allocation free.</summary>
         public void Update()
         {
+            if (State == ClientZoneSessionState.Leaving)
+            {
+                if (_clock.Now >= _leaveDeadline)
+                {
+                    Log("logout close timeout");
+                    End();
+                }
+
+                return;
+            }
+
             if (State == ClientZoneSessionState.Reconnecting && _retryPending && _clock.Now >= _retryAt)
             {
                 RequestReconnectLogin();
@@ -252,11 +270,48 @@ namespace IronGrind.Client.Session
             }
         }
 
-        /// <summary>Deliberate stop: shuts the transport down, never reconnects, ends the session.</summary>
+        /// <summary>
+        /// Deliberate stop; never reconnects. While <see cref="ClientZoneSessionState.Entered"/> (TD-103): sends
+        /// <c>LogoutRequest</c>, raises the zone exit, and moves to <see cref="ClientZoneSessionState.Leaving"/>; the session
+        /// ends when the server closes the transport or <c>LogoutCloseTimeoutSeconds</c> after the send, whichever comes
+        /// first (<see cref="Update"/> checks the deadline). In <see cref="ClientZoneSessionState.Leaving"/>: ends at once.
+        /// In any other state: shuts the transport down and ends the session.
+        /// </summary>
         public void Leave()
         {
+            if (State == ClientZoneSessionState.Entered)
+            {
+                Log("leave: logout sent");
+                SendLogout();
+                State = ClientZoneSessionState.Leaving;
+                _leaveDeadline = _clock.Now + _config.LogoutCloseTimeoutSeconds;
+                NotifyZoneExit(true);
+                LocalEntityId = 0u; // after NotifyZoneExit, so zone exit listeners can still read it
+                return;
+            }
+
             Log("leave");
             End();
+        }
+
+        /// <summary>
+        /// Stop for a caller that is going away (scene unload, application quit): like <see cref="Leave"/>, sends
+        /// <c>LogoutRequest</c> while <see cref="ClientZoneSessionState.Entered"/>, but then ends the session at once
+        /// without waiting for the server's close. If the transport shuts down before the request is flushed, the server
+        /// sees a drop and the character takes the ghost path.
+        /// </summary>
+        public void LeaveImmediately()
+        {
+            if (State == ClientZoneSessionState.Entered)
+            {
+                Leave();
+            }
+
+            if (State != ClientZoneSessionState.Ended)
+            {
+                Log("leave now");
+                End();
+            }
         }
 
         /// <summary>Test hook: true when the private token buffer is all zero.</summary>
@@ -291,6 +346,13 @@ namespace IronGrind.Client.Session
         {
             if (!_transportActive)
             {
+                return;
+            }
+
+            if (State == ClientZoneSessionState.Leaving)
+            {
+                Log("closed by server after logout");
+                End();
                 return;
             }
 
@@ -349,7 +411,7 @@ namespace IronGrind.Client.Session
             {
                 _dispatcher.Accept(messageTypeId, serverTick, body);
             }
-            else
+            else if (State != ClientZoneSessionState.Leaving) // after the zone exit, late messages are simply ignored
             {
                 _dispatcher.RecordDroppedBeforeEntry();
             }
@@ -618,6 +680,13 @@ namespace IronGrind.Client.Session
             WriteEnvelope(span, ZoneEntryAck.MessageTypeId);
             ZoneEntryAckCodec.WriteBody(span.Slice(ServerMessageEnvelope.WireSize), new ZoneEntryAck(_zoneId, snapshotVersion));
             Transmit(ServerMessageEnvelope.WireSize + ZoneEntryAck.BodySize);
+        }
+
+        private void SendLogout()
+        {
+            Span<byte> span = _sendBuffer.AsSpan(0, LogoutRequest.WireSize);
+            WriteEnvelope(span, LogoutRequest.MessageTypeId);
+            Transmit(LogoutRequest.WireSize);
         }
 
         private void SendHeartbeat()

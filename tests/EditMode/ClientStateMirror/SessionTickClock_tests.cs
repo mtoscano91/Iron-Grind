@@ -319,7 +319,7 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
             AdvanceTicks(10);
 
             // Act
-            _session.Leave();
+            _session.LeaveImmediately();
 
             // Assert
             Assert.That(_session.State, Is.EqualTo(ClientZoneSessionState.Ended));

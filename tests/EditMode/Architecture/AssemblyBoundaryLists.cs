@@ -153,6 +153,7 @@ namespace IronGrind.Tests.EditMode.Architecture
             "IronGrind.Networking.PlayerLeftZone",                  // consumer (planned): client entity spawner, player left (wire schema; Zone Instancing Story 011)
             "IronGrind.Networking.ZoneEntryAck",                    // consumer (planned): client zone entry flow, dual-gate ack (wire schema; Zone Instancing Story 011)
             "IronGrind.Networking.SessionHandshake",                // consumer (planned): client zone entry flow, handshake sender (wire schema; Gateway Story 012, sent in Authentication Story 017)
+            "IronGrind.Networking.LogoutRequest",                   // consumer: ClientZoneSession.Leave sends it (TD-103, quick spec client-logout-2026-12-11)
             "IronGrind.Networking.EntityState",                     // consumer (planned): client zone snapshot reader, entity spawn state (wire schema; snapshot payload entry)
             "IronGrind.Networking.ZoneStateSnapshotFragment",       // consumer (planned): client zone snapshot reassembly (wire schema)
             "IronGrind.Networking.EquipRequest",                    // consumer (planned): Inventory UI equipment panel, equip/unequip sender (wire schema; Equipment Story 008)

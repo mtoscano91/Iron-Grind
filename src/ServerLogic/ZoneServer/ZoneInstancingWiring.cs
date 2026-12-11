@@ -266,6 +266,7 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>Handshake intake queue size per player slot (a client may resend while the first is still queued).</summary>
         private const int HANDSHAKE_QUEUE_PER_PLAYER = 2;
+        private const int LOGOUT_QUEUE_PER_PLAYER = 2;
 
         /// <summary>
         /// Moves the networking session of an entering account: Connecting when the token validated, Connected when the
@@ -379,6 +380,7 @@ namespace IronGrind.ServerLogic.ZoneServer
         }
 
         private readonly SessionHandshakeIntake _handshakeIntake;
+        private readonly ZoneLogoutIntake _logoutIntake;
         private readonly ZoneID _zone;
         private readonly IServerTickSource _ticks;
         private readonly IClientMessageOutbox _outbox;
@@ -531,6 +533,12 @@ namespace IronGrind.ServerLogic.ZoneServer
                 broadcastGhostExpired: null,
                 deTargetMobsOf: null,
                 sendZoneSessionEnded: null);
+            // TD-103: the client's LogoutRequest (0xE137) is recorded in the receive callback and drained on the tick.
+            _logoutIntake = new ZoneLogoutIntake(_pool,
+                account => _sessions.TryGetSessionState(account, out SessionState s) && s == SessionState.Connected,
+                _sessionEnds.BeginCleanLogout, _reclamation.CloseConnection, options.MaxPlayers * LOGOUT_QUEUE_PER_PLAYER);
+            ZoneLogoutIntake.Register(dispatcher, _logoutIntake);
+
             _gatewayEvict = new GatewayEvictHandler(_admitted, _tokenStore, gatewayOutbox, _admission, _reclamation, _sessions, _sessionEnds);
             _gatewayReconnect = new GatewayReconnectHandler(_sessions, _tokenStore, _sessionEnds, gatewayOutbox, options.ReauthFailureLimit);
 
@@ -571,6 +579,9 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>The <c>Evict</c> handler (Authentication Story 014); the gateway link feeds it decoded messages on the tick thread.</summary>
         internal GatewayEvictHandler GatewayEvict => _gatewayEvict;
+
+        /// <summary>The <c>LogoutRequest</c> intake (TD-103; test accessor).</summary>
+        internal ZoneLogoutIntake LogoutIntake => _logoutIntake;
 
         /// <summary>The <c>Reconnect</c> handler (Authentication Story 014).</summary>
         internal GatewayReconnectHandler GatewayReconnect => _gatewayReconnect;
@@ -728,6 +739,10 @@ namespace IronGrind.ServerLogic.ZoneServer
             _handshakeIntake.Drain(currentTick); // Gateway Story 012: recorded SessionHandshakes start their entries.
 
             DrainActivity();
+
+            // TD-103: logouts after the activity drain and before the timeouts, so a logout received in the tick a heartbeat
+            // timeout would fire starts the clean logout instead of a ghost.
+            _logoutIntake.Drain(currentTick);
 
             // Story 016 (AC-6): heartbeat timeout and connecting timeout, after the activity drain so a packet received
             // this tick prevents a timeout evaluated this tick (AC-8).

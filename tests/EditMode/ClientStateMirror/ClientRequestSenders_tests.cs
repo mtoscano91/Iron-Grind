@@ -493,7 +493,7 @@ namespace IronGrind.Tests.EditMode.ClientStateMirror
             sender.SendSetAutoAttack(true);
             sender.SendSetAutoAttack(true);
 
-            Assert.That(_transport.SendCount, Is.EqualTo(1));
+            Assert.That(_transport.SendCount, Is.EqualTo(2), "only the LogoutRequest of Leave (TD-103) was added");
             LogAssert.NoUnexpectedReceived();
         }
 

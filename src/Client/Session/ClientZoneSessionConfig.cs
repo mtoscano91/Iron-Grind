@@ -39,6 +39,13 @@ namespace IronGrind.Client.Session
         /// </summary>
         public double ReconnectRetryBaseDelaySeconds { get; set; } = 1.0;
 
+        /// <summary>
+        /// LOGOUT_CLOSE_TIMEOUT_SECONDS: after <c>LogoutRequest</c> is sent, how long the session waits in
+        /// <see cref="ClientZoneSessionState.Leaving"/> for the server to close the transport before closing it itself
+        /// (default 5, range [1, 15]; quick spec client-logout-2026-12-11, TD-103).
+        /// </summary>
+        public double LogoutCloseTimeoutSeconds { get; set; } = 5.0;
+
         /// <summary>MAX_CLIENT_SNAPSHOT_FRAGMENTS: largest accepted <c>totalFragments</c> (default 32).</summary>
         public int MaxClientSnapshotFragments { get; set; } = 32;
 
@@ -82,6 +89,11 @@ namespace IronGrind.Client.Session
             if (!(ReconnectRetryBaseDelaySeconds > 0.0) || double.IsInfinity(ReconnectRetryBaseDelaySeconds))
             {
                 throw new InvalidOperationException("ReconnectRetryBaseDelaySeconds must be positive and finite.");
+            }
+
+            if (!(LogoutCloseTimeoutSeconds >= 1.0 && LogoutCloseTimeoutSeconds <= 15.0))
+            {
+                throw new InvalidOperationException("LogoutCloseTimeoutSeconds must be in [1, 15] (was " + LogoutCloseTimeoutSeconds + ").");
             }
 
             if (MaxClientSnapshotFragments < 1)
