@@ -8837,3 +8837,5 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Tap-to-target suite 10893 passed / 0 failed; committed. Next: AC-9 manual run (start zone 1 on 'ready'). EntityEliteMob.mat left uncommitted.
 - Tap-to-target AC-9 PASS; evidence tap-to-target-evidence.md + health-bar.png. User accepts that moving through a crowd is harder (auto-run is for that); re-check on a phone. Services stopped.
 - Next candidates: selection ring on the target mob (small), loot client job (visible drops, bag-full prompt, bidding), player HP/MP bars. EntityEliteMob.mat still modified, not committed.
+- Selection ring WRITTEN (spec selection-ring-2026-12-14.md; TargetRingController/View, TargetRing.mat, EntityDisplayConfig ring values, harness LateUpdate, TargetRing_tests), suite NOT run (Editor open), NOT committed. User approved committing EntityEliteMob.mat with it.
+- Selection ring suite 10913 passed / 0 failed; committed with EntityEliteMob.mat. Next: AC-8 manual run (start zone 1 on 'ready'; no server rebuild).

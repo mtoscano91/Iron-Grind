@@ -119,6 +119,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private EntityView _followedView;
         private TargetHealthLog _targetHealthLog;
         private TargetFrameController _targetFrame;
+        private TargetRingController _targetRing;
         private EntityLifecycleLog _entityLifecycleLog;
         private readonly List<uint> _nearestScratch = new List<uint>();
         private VisualElement _debugRoot;
@@ -333,6 +334,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
             _entityLifecycleLog = new EntityLifecycleLog(_composition.Entities, Milestone);
             _targetFrame = new TargetFrameController(targets, _composition.Entities, _composition.Death,
                 _entityCatalog.GetMobName, OnTargetFrameTapped);
+            _targetRing = new TargetRingController(targets, _composition.Entities, _composition.Death, _pool.TryGetView,
+                _entityConfig);
             var mobTap = new MobTapSelector(_composition.Entities,
                 new EntityViewScreenBounds(_pool, _cameraFollow.GetComponent<Camera>()), targets, _composition.Death,
                 PixelsPerDp, OnMobTapped);
@@ -463,6 +466,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
 
             _targetFrame?.Dispose();
             _targetFrame = null;
+            _targetRing?.Dispose();
+            _targetRing = null;
             _targetHealthLog?.Dispose();
             _targetHealthLog = null;
             _entityLifecycleLog?.Dispose();
@@ -546,6 +551,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
         {
             // After the root's Update (composition tick) and the presenter's Update: logs what this frame received.
             _runLog?.Tick();
+            // After the view pool (-50) moved the views, so the ring sits under the mob as drawn.
+            _targetRing?.Tick();
         }
 
         private void OnEntryFailed(ZoneEntryFailureReason reason)

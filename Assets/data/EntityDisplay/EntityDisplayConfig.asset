@@ -16,3 +16,7 @@ MonoBehaviour:
   _playerViewPrewarm: 50
   _mobViewPrewarm: 150
   _prewarmPerFrame: 20
+  _targetRingMaterial: {fileID: 2100000, guid: ed15bf06da4fe389a3227bd8f94da8d5, type: 2}
+  _targetRingMarginM: 0.25
+  _targetRingThickness: 0.15
+  _targetRingHeightM: 0.03

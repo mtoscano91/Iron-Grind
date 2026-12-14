@@ -1376,7 +1376,7 @@ defined. Add them as new screens are designed.
 | Pattern Needed | Needed By | Notes |
 |---|---|---|
 | **Virtual Joystick** | Movement System, HUD GDD | Touch-based directional input for player movement; needs dead zone spec, visual appearance, and thumb-reach zone definition |
-| ~~**Enemy Tap-to-Target**~~ | Combat, Enemy AI | **Resolved 2026-12-14** — `design/quick-specs/tap-to-target-2026-12-14.md` (touch-down selects, 44 dp minimum area, empty ground keeps the target). Still open: the selection ring and selecting players. Earlier note: Tap on a world-space enemy entity to select it as the target; needs raycasting-to-UI event routing pattern. Decided 2026-12-10 (Entity Display story 008 readiness): a dead entity (`IClientEntityRegistry` `IsDead`) is not tappable; the tap selects nothing (death-and-respawn CR-DR-3) |
+| ~~**Enemy Tap-to-Target**~~ | Combat, Enemy AI | **Resolved 2026-12-14** — `design/quick-specs/tap-to-target-2026-12-14.md` (touch-down selects, 44 dp minimum area, empty ground keeps the target). Selected mob: a blue ring on the ground (`design/quick-specs/selection-ring-2026-12-14.md`). Still open: selecting players. Earlier note: Tap on a world-space enemy entity to select it as the target; needs raycasting-to-UI event routing pattern. Decided 2026-12-10 (Entity Display story 008 readiness): a dead entity (`IClientEntityRegistry` `IsDead`) is not tappable; the tap selects nothing (death-and-respawn CR-DR-3) |
 | ~~**Inventory Grid**~~ | Inventory System | **Resolved 2026-11-27** — `design/ux/inventory-screen.md` (5 × 4 grid of Item Slot; Target-Pick Banner for moves) |
 | ~~**Equipment Slot Display**~~ | Equipment System | **Resolved 2026-11-27** — `design/ux/inventory-screen.md` (gear column of Item Slot; Stat Delta Row in the item card) |
 | **Loading Screen** | Zone Instancing | Transition between zones; progress indicator; Iron Grind visual branding |
@@ -1391,6 +1391,6 @@ defined. Add them as new screens are designed.
 | Question | Owner | Deadline |
 |---|---|---|
 | Does the Virtual Joystick need a fixed-position ring or a dynamic-spawn model (spawns wherever the player first touches the left zone)? | game-designer / ux-designer | Before Movement System implementation sprint |
-| Should Enemy Tap-to-Target use a selection ring in the game world, a highlight effect, or both? | art-director / ux-designer | Before combat implementation sprint |
+| ~~Should Enemy Tap-to-Target use a selection ring in the game world, a highlight effect, or both?~~ **Resolved 2026-12-14** (`design/quick-specs/selection-ring-2026-12-14.md`): a ring on the ground, no highlight on the body | art-director / ux-designer | — |
 | ~~Inventory Grid: drag-to-swap, or tap-to-select + tap-destination to swap?~~ **Resolved 2026-11-27** (`design/ux/inventory-screen.md`): no drag. Tap selects; the card's Move action enters a Target-Pick Banner mode and the next slot tap is the destination | ux-designer | — |
 | Should Toast Notifications dismiss on tap, or always auto-dismiss? HUD GDD says no tap-to-dismiss, but future screens may differ. | ux-designer | Before first non-HUD screen spec |

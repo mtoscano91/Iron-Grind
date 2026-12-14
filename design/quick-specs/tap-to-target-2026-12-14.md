@@ -26,7 +26,7 @@ Every mob on the left half of the screen takes a piece of the joystick area. If 
 
 ## Out of Scope
 
-Selecting players (needed for healing and the player card), a selection ring or highlight on the mob, walls hiding a mob, and a "next target" button.
+Selecting players (needed for healing and the player card), a selection ring or highlight on the mob (ring added later: `selection-ring-2026-12-14.md`), walls hiding a mob, and a "next target" button.
 
 ## Acceptance Criteria
 
