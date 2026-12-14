@@ -77,7 +77,7 @@ Current data that does not fit: the `MobRoster` stats and KillXP (20 / 45 / 100 
 - [x] AC-10: The shipped asset validates against the shipped item database, and every roster `MobTypeID` has a table.
 - [x] AC-11: A missing asset or an invalid table stops startup with a clear error.
 - [x] AC-12: With no ground items and no auctions, the loot step allocates nothing.
-- [ ] AC-13 (manual): in the ClientBootstrap scene, killing Bandicoots raises gold, and walking over the bodies puts items in the bag.
+- [x] AC-13 (manual): in the ClientBootstrap scene, killing Bandicoots raises gold, and walking over the bodies puts items in the bag. PASS 2026-12-14: 7 kills, 40 gold, 8 items; `production/qa/evidence/loot-zone-wiring-evidence.md`.
 - [x] No regression: the EditMode suite passes (`!Database`): 10836 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?

@@ -8820,3 +8820,7 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - User decisions 2026-12-14 (balance, spec to write after the loot suite passes): subspecies step = +10% stats, +20% XP and gold per step. Mob healing: out of combat 5% max HP/s; a mob that gives up heals 10%/s until full, not only while walking; at full HP the loot damage record is dropped; a mob that is hit always attacks whoever hit it.
 - Suite 2026-12-14 16:44Z: 10836 passed / 0 failed (22 new loot tests). Loot spec ACs ticked except AC-13 (manual). Written, not committed: `design/quick-specs/mob-healing-and-retaliation-2026-12-14.md` (user to review; GDD updates not applied).
 - Next: commit loot code (ask) → server rebuild → AC-13 run → TD-107 resolved → healing spec.
+- Loot code committed a214a64; server rebuilt 13:46 (side effects reverted); services up. DB baseline before AC-13: characters 13 and 85 have 0 gold and empty bags. Waiting for the user's manual run.
+- AC-13 loot run PASS 2026-12-14 (7 kills, 40 gold, 8 items). Evidence `production/qa/evidence/loot-zone-wiring-evidence.md`. TD-107 RESOLVED; TD-059 only the ADR-006 wording left. Services stopped.
+- User decision: the auto-attack toggle stays ON after a kill; its border is dimmed while there is no target. In progress.
+- Next: implement `design/quick-specs/mob-healing-and-retaliation-2026-12-14.md`; then the loot client job (messages, visible drops, bag-full prompt, bidding).
