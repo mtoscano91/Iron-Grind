@@ -543,8 +543,7 @@ namespace IronGrind.Networking
                         {
                             // In-place mutation of an existing entry's value — safe mid-enumeration,
                             // no structural dictionary change (see class remarks).
-                            record.State = SessionState.Disconnected_SessionActive;
-                            record.SessionExpiryTick = currentTick + (uint)(CommitBeforeBroadcastSequencer.SESSION_TTL_SECONDS * ServerTickLoop.TICK_RATE_HZ); // CR-NET-6.1
+                            EnterGhost(record, currentTick);
 
 #if UNITY_INCLUDE_TESTS || DEVELOPMENT_BUILD
                             observer?.OnSessionStateTransitioned(entry.Key, SessionState.Connected,
@@ -841,6 +840,42 @@ namespace IronGrind.Networking
             observer?.OnSessionStateTransitioned(accountId, SessionState.Disconnected_SessionActive,
                 SessionState.Reconnecting, "ReconnectAttempt");
 #endif
+        }
+
+        // Connected -> Disconnected_SessionActive with a fresh TTL (CR-NET-6.1); the one place both ghost triggers share.
+        private static void EnterGhost(AccountSessionRecord record, uint currentTick)
+        {
+            record.State = SessionState.Disconnected_SessionActive;
+            record.SessionExpiryTick = currentTick + (uint)(CommitBeforeBroadcastSequencer.SESSION_TTL_SECONDS * ServerTickLoop.TICK_RATE_HZ);
+        }
+
+        /// <summary>
+        /// The client's transport closed (ST-NET-1, quick spec <c>ghost-entry-on-disconnect-2026-12-14</c>): a
+        /// <see cref="SessionState.Connected"/> session moves to <see cref="SessionState.Disconnected_SessionActive"/> at once, with the
+        /// same TTL rule as the heartbeat timeout. Releases nothing. Must not be called while <see cref="EvaluateTimeouts"/> runs.
+        /// </summary>
+        /// <param name="accountId">The account whose connection closed.</param>
+        /// <param name="currentTick">The current server tick; the session TTL starts here.</param>
+        /// <param name="observer">Optional test/dev-build observer; receives trigger <c>"TransportClosed"</c>.</param>
+        /// <returns>False when the account is unknown or in any other state; nothing changed.</returns>
+        /// <example><code>bool isGhost = stateMachine.GhostOnTransportClose(accountId: 7, currentTick: 120u);</code></example>
+        public bool GhostOnTransportClose(uint accountId, uint currentTick
+#if UNITY_INCLUDE_TESTS || DEVELOPMENT_BUILD
+            , INetworkTestObserver observer = null
+#endif
+            )
+        {
+            if (!_sessions.TryGetValue(accountId, out AccountSessionRecord record) || record.State != SessionState.Connected)
+            {
+                return false;
+            }
+
+            EnterGhost(record, currentTick);
+
+#if UNITY_INCLUDE_TESTS || DEVELOPMENT_BUILD
+            observer?.OnSessionStateTransitioned(accountId, SessionState.Connected, SessionState.Disconnected_SessionActive, "TransportClosed");
+#endif
+            return true;
         }
 
         /// <summary>

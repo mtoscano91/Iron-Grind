@@ -545,12 +545,7 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             if (_directory.TryGetCharacterId(clientId, out _))
             {
                 // A connection that played a character may be a ghost's old connection later: remember that it is gone.
-                if (_removedClients.Count >= MAX_TRACKED_REMOVED_CLIENTS)
-                {
-                    _removedClients.Clear();
-                }
-
-                _removedClients.Add(clientId);
+                RememberRemoved(clientId);
             }
 
             _reclamation?.NoteConnectionRemoved(clientId); // Story 011 case (c): recorded here, reclaimed on the next tick.
@@ -563,6 +558,22 @@ namespace IronGrind.ServerLogic.ZoneInstancing
             {
                 reconnect.Dropped = true; // Story 008: reverted to the ghost when its reconciliation ends
             }
+        }
+
+        // Records that a connection is gone; false when that was already known.
+        private bool RememberRemoved(uint clientId)
+        {
+            if (_removedClients.Contains(clientId))
+            {
+                return false;
+            }
+
+            if (_removedClients.Count >= MAX_TRACKED_REMOVED_CLIENTS)
+            {
+                _removedClients.Clear();
+            }
+
+            return _removedClients.Add(clientId);
         }
 
         // Token-path reconnect (CR-TOK-9, CR-ZI-8 token path): no LoadCharacter; the ghost's slot and EntityID are reused.
@@ -738,8 +749,9 @@ namespace IronGrind.ServerLogic.ZoneInstancing
         {
             uint clientId = request.ClientId;
             // The old transport connection is closed only while it is still live; one the transport already removed is skipped
-            // (DisconnectClient on a gone id logs an error and can leave a pending-disconnect entry).
-            if (oldClient != clientId && !_removedClients.Remove(oldClient))
+            // (DisconnectClient on a gone id logs an error and can leave a pending-disconnect entry). The record is kept: a reconnect
+            // that fails later puts the ghost back on the old id, and the next one must not close it again (TD-105).
+            if (oldClient != clientId && RememberRemoved(oldClient))
             {
                 CloseClient(oldClient);
             }

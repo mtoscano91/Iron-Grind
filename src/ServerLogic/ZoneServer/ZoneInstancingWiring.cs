@@ -126,7 +126,7 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>Reclaim session sink (TD-077). Null: <see cref="LoggingZoneEntryReclaimSessionSink"/>.</summary>
         public IZoneEntryReclaimSessionSink ReclaimSessionSink;
 
-        /// <summary>Teardown session sink (TD-079). Null: <see cref="LoggingZoneTeardownSessionSink"/>.</summary>
+        /// <summary>Teardown session sink (TD-079). Null: ghosts are saved with their live state, sessions are not expired.</summary>
         public IZoneTeardownSessionSink TeardownSessionSink;
 
         /// <summary>Entity state read seam. Null: <see cref="LoggingZoneEntityStateSource"/>.</summary>
@@ -225,7 +225,7 @@ namespace IronGrind.ServerLogic.ZoneServer
     /// </para>
     /// <para>
     /// <b>Tick step.</b> <see cref="Run"/> applies the pending quits, activates the tick roster, ticks the entry
-    /// reclamation, evaluates the session TTL of every ghost the injected source lists, drops timed-out gateway
+    /// reclamation, drains logouts and closed connections, evaluates timeouts, marks the slots of ghost sessions, evaluates the session TTL of every ghost the injected source lists, drops timed-out gateway
     /// admissions (<see cref="AdmittedEntries.OnTick"/>), ticks the lifecycle, and last
     /// serves the recorded snapshot requests. It allocates nothing in steady state.
     /// </para>
@@ -245,9 +245,8 @@ namespace IronGrind.ServerLogic.ZoneServer
     /// </para>
     /// <para>
     /// <b>Session end inputs.</b> Story 016 wires the TTL input (the ghost loop in <see cref="Run"/>), the heartbeat timeout
-    /// (<see cref="ConnectionStateMachine.EvaluateTimeouts"/> every tick) and transport close as silence (a closed transport
-    /// stops producing activity, so the heartbeat timeout ghosts the session). Only the clean logout input of
-    /// <see cref="SessionEnds"/> is not wired (TD-103).
+    /// (<see cref="ConnectionStateMachine.EvaluateTimeouts"/> every tick). TD-103 wires the clean logout (<see cref="LogoutIntake"/>)
+    /// and TD-132 the closed transport (<see cref="ConnectionCloses"/>), which ghosts the session on the next tick.
     /// </para>
     /// </remarks>
     /// <example>
@@ -379,8 +378,29 @@ namespace IronGrind.ServerLogic.ZoneServer
             private static void NoOpCharacter(uint characterId) { }
         }
 
+        /// <summary>
+        /// Default teardown sink until ghost snapshots exist (TD-079): a ghost is saved with its live state, like a connected player
+        /// and like its TTL end. Sessions and tokens are not expired (logged once).
+        /// </summary>
+        private sealed class LiveStateTeardownSessionSink : IZoneTeardownSessionSink
+        {
+            private readonly ICharacterPersistence _persistence;
+            private readonly LoggingZoneTeardownSessionSink _expiry = new LoggingZoneTeardownSessionSink();
+
+            public LiveStateTeardownSessionSink(ICharacterPersistence persistence)
+            {
+                _persistence = persistence;
+            }
+
+            public System.Threading.Tasks.Task<CharacterSaveResult> SaveGhostSnapshotAndExpire(CharacterID characterId, uint clientId) =>
+                _persistence.SaveSession(characterId, SessionEndReason.ZoneClosed, System.Threading.CancellationToken.None);
+
+            public void ExpireConnectedSession(uint clientId) => _expiry.ExpireConnectedSession(clientId);
+        }
+
         private readonly SessionHandshakeIntake _handshakeIntake;
         private readonly ZoneLogoutIntake _logoutIntake;
+        private readonly ZoneConnectionCloseIntake _connectionCloses;
         private readonly ZoneID _zone;
         private readonly IServerTickSource _ticks;
         private readonly IClientMessageOutbox _outbox;
@@ -517,7 +537,7 @@ namespace IronGrind.ServerLogic.ZoneServer
 
             _closeSteps = new ZoneCloseSteps(_pool, _directory, _roster, _reclamation, persistence, queue, party,
                 options.MobSpawnTimers ?? new LoggingZoneMobSpawnTimers(),
-                options.TeardownSessionSink ?? new LoggingZoneTeardownSessionSink(), this, outbox, zone,
+                options.TeardownSessionSink ?? new LiveStateTeardownSessionSink(persistence), this, outbox, zone,
                 options.DeathStateReader);
             _playerExit = new ZonePlayerExit(_pool, _reclamation);
             _sessionEnds = new SessionEndCoordinator(persistence, sessionRelease, queue, gate, _sessions, inventory,
@@ -538,6 +558,10 @@ namespace IronGrind.ServerLogic.ZoneServer
                 account => _sessions.TryGetSessionState(account, out SessionState s) && s == SessionState.Connected,
                 _sessionEnds.BeginCleanLogout, _reclamation.CloseConnection, options.MaxPlayers * LOGOUT_QUEUE_PER_PLAYER);
             ZoneLogoutIntake.Register(dispatcher, _logoutIntake);
+
+            // TD-132: a closed connection is recorded in the transport callback and ghosts the session on the tick.
+            _connectionCloses = new ZoneConnectionCloseIntake(_pool, _sessionEnds.IsEndInFlight,
+                (account, tick) => _sessions.GhostOnTransportClose(account, tick));
 
             _gatewayEvict = new GatewayEvictHandler(_admitted, _tokenStore, gatewayOutbox, _admission, _reclamation, _sessions, _sessionEnds);
             _gatewayReconnect = new GatewayReconnectHandler(_sessions, _tokenStore, _sessionEnds, gatewayOutbox, options.ReauthFailureLimit);
@@ -582,6 +606,9 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         /// <summary>The <c>LogoutRequest</c> intake (TD-103; test accessor).</summary>
         internal ZoneLogoutIntake LogoutIntake => _logoutIntake;
+
+        /// <summary>The closed-connection intake (TD-132); the composition registers it as a connection listener.</summary>
+        internal ZoneConnectionCloseIntake ConnectionCloses => _connectionCloses;
 
         /// <summary>The <c>Reconnect</c> handler (Authentication Story 014).</summary>
         internal GatewayReconnectHandler GatewayReconnect => _gatewayReconnect;
@@ -744,9 +771,14 @@ namespace IronGrind.ServerLogic.ZoneServer
             // timeout would fire starts the clean logout instead of a ghost.
             _logoutIntake.Drain(currentTick);
 
+            // TD-132: after the logouts, so a logout and a close in the same tick stay a clean logout.
+            _connectionCloses.Drain(currentTick);
+
             // Story 016 (AC-6): heartbeat timeout and connecting timeout, after the activity drain so a packet received
             // this tick prevents a timeout evaluated this tick (AC-8).
             _sessions.EvaluateTimeouts(currentTick, _heartbeatTimeoutTicks, _connectingTimeoutTicks);
+
+            MarkGhostSlots();
 
             _ghosts.Refresh();
             int ghostCount = _ghosts.Count;
@@ -759,6 +791,23 @@ namespace IronGrind.ServerLogic.ZoneServer
             _admitted.OnTick(currentTick);
             _lifecycle.OnTick(currentTick);
             _snapshotRequests.ServePending(currentTick);
+        }
+
+        // TD-119 / TD-105: the slot follows the session. Whatever made the session a ghost, its slot is marked here, before the
+        // TTL loop; RebindClient clears the mark on a reconnect. Scans the player slots; no allocation.
+        private void MarkGhostSlots()
+        {
+            for (int i = 0; i < _pool.MaxPlayers; i++)
+            {
+                if (_pool.TryGetPlayerAtSlot(i, out EntityID id, out _)
+                    && _pool.TryGetPlayer(id, out ZonePlayerSlot slot)
+                    && slot.State == ZoneSessionState.Connected
+                    && _sessions.TryGetSessionState(slot.Account.RawValue, out SessionState state)
+                    && state == SessionState.Disconnected_SessionActive)
+                {
+                    _pool.SetSessionState(id, ZoneSessionState.Disconnected_SessionActive);
+                }
+            }
         }
 
         // Story 016 (AC-1): moves the activity the receive callback recorded into the session machine. Scans the player

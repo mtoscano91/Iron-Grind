@@ -2580,8 +2580,9 @@ namespace IronGrind.ServerLogic.ZoneServer
                     // Gateway Story 012: outbox first, then admission (drops pending loads), then the handshake intake.
                     // Client State Mirror Story 003: then the owner inventory sync's disconnect listener.
                     // Entity Display Story 003: then the mob lifecycle recipient set (drops a disconnected client).
+                    // TD-132: last, the closed-connection intake (the session becomes a ghost on the next tick).
                     new ClientConnectionListenerFanOut(outbox, wiring.Admission, wiring.HandshakeIntake, _inventorySyncListener,
-                        _owner.MobLifecycleRecipients));
+                        _owner.MobLifecycleRecipients, wiring.ConnectionCloses));
                 Observe("CreateInboundTransport");
 
                 // The NGO shell implements the disconnect seam but only exists after the dispatcher is sealed.

@@ -434,6 +434,52 @@ namespace IronGrind.Tests.EditMode.Integration.ZoneInstancing
             CollectionAssert.AreEqual(new[] { (ulong)CLIENT_A }, _disconnector.Closed);
         }
 
+        // ----- connection closed during a logout (quick spec ghost-entry-on-disconnect AC-4) ---------
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void test_connection_closed_while_the_logout_save_runs_follows_the_save_result(bool saveSucceeds)
+        {
+            // Arrange: logout and close in the same tick
+            _persistence.AutoResult = null;
+            P a = AddConnected(CLIENT_A, 0u);
+            P observer = AddConnected(OBSERVER, 0u);
+            RunTick(1u, _ =>
+            {
+                RecordLogout(CLIENT_A);
+                _wiring.ConnectionCloses.RemoveClient(CLIENT_A);
+            });
+            RunTick(2u);
+            Assert.AreEqual(SessionState.Connected, StateOf(a.Account), "the close waits for the save");
+            Assert.AreEqual(1, _wiring.ConnectionCloses.PendingCount);
+            if (!saveSucceeds)
+            {
+                LogAssert.Expect(LogType.Warning, new Regex("did not succeed"));
+                LogAssert.Expect(LogType.Warning, new Regex("LogoutSaveFailed"));
+            }
+
+            // Act
+            _persistence.Complete(0, saveSucceeds ? CharacterSaveResult.Success : CharacterSaveResult.DatabaseError);
+            RunTick(3u);
+            RunTick(4u);
+
+            // Assert
+            Assert.AreEqual(0, _wiring.ConnectionCloses.PendingCount);
+            Assert.AreEqual(1, _persistence.Saves.Count);
+            List<PlayerLeftZone> left = _outbox.LeftFor(observer.Client);
+            if (saveSucceeds)
+            {
+                Assert.IsFalse(HasSession(a.Account));
+                Assert.AreEqual(1, left.Count);
+                Assert.AreEqual(DisconnectType.Graceful, left[0].DisconnectType);
+            }
+            else
+            {
+                Assert.AreEqual(SessionState.Disconnected_SessionActive, StateOf(a.Account));
+                Assert.AreEqual(0, left.Count);
+            }
+        }
+
         // ----- AC-5 --------------------------------------------------------------------------------
 
         [Test]

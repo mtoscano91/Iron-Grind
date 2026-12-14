@@ -145,6 +145,26 @@ namespace IronGrind.Tests.EditMode.Gateway
             public void SendSkillCooldownSnapshot(uint clientId, EntityID entityId) { }
         }
 
+        /// <summary>No state by default (like the stand-in); <see cref="HasPlayers"/> gives every player a state, so PlayerJoinedZone is sent.</summary>
+        private sealed class ToggleStateSource : IZoneEntityStateSource
+        {
+            public bool HasPlayers;
+
+            public bool TryGetPlayerState(EntityID id, out ZonePlayerStateView view)
+            {
+                view = HasPlayers
+                    ? new ZonePlayerStateView(0, 0, 0, 0, 0, 0, 0, 0, 100, 100, 100, 100, 1, false, 0, 0, "p", 0u)
+                    : default;
+                return HasPlayers;
+            }
+
+            public bool TryGetMobState(EntityID id, out ZoneMobStateView view)
+            {
+                view = default;
+                return false;
+            }
+        }
+
         private sealed class AcceptingApplier : ILoadedRecordApplier
         {
             public CharacterLoadCode ApplyLoadedRecord(EntityID entityId, CharacterRecord record) => CharacterLoadCode.Success;
@@ -219,6 +239,7 @@ namespace IronGrind.Tests.EditMode.Gateway
         private TickCompletionQueue _queue;
         private RecordingGatewayOutbox _gatewayOutbox;
         private ToggleResponder _responder;
+        private ToggleStateSource _state;
         private ZoneInstancingWiring _wiring;
         private byte[] _token0;
 
@@ -232,10 +253,11 @@ namespace IronGrind.Tests.EditMode.Gateway
             _queue = new TickCompletionQueue();
             _gatewayOutbox = new RecordingGatewayOutbox();
             _responder = new ToggleResponder();
+            _state = new ToggleStateSource();
             _token0 = Token(0x01);
             _wiring = new ZoneInstancingWiring(Zone, _ticks, _queue, new RecordingDispatcher(), _outbox, _persistence, _persistence,
                 new AcceptingApplier(), new CharacterMutationGate(), new RecordingInventory(), _disconnector, _ => { },
-                new ZoneInstancingWiringOptions { TickRateHz = HZ, Equipment = new FakeEquipmentService(), GatewayOutbox = _gatewayOutbox, Responder = _responder });
+                new ZoneInstancingWiringOptions { TickRateHz = HZ, Equipment = new FakeEquipmentService(), GatewayOutbox = _gatewayOutbox, Responder = _responder, EntityState = _state });
             _ticks.Now = 0u;
             _wiring.MarkActive(Zone);
         }
@@ -615,8 +637,6 @@ namespace IronGrind.Tests.EditMode.Gateway
             CollectionAssert.Contains(_disconnector.Disconnected, (ulong)NEW_CLIENT);
             Assert.IsTrue(_wiring.Pool.TryGetPlayer(entity, out ZonePlayerSlot after));
             Assert.AreEqual(CLIENT, after.ClientId);
-            // The slot is marked a ghost on revert, even when the original ghosting left it Connected (pool slots are never set to
-            // Disconnected_SessionActive on heartbeat ghosting; tech debt recorded at Story 017 /story-done).
             Assert.AreEqual(ZoneSessionState.Disconnected_SessionActive, after.State);
             Assert.IsFalse(_wiring.Reclamation.IsEntering(entity));
             Assert.IsFalse(_wiring.Directory.TryGetCharacterId(NEW_CLIENT, out _));
@@ -665,6 +685,120 @@ namespace IronGrind.Tests.EditMode.Gateway
 
             Assert.AreEqual(SessionState.Connected, StateOf());
             CollectionAssert.DoesNotContain(_disconnector.Disconnected, (ulong)CLIENT);
+        }
+
+        // ----- quick spec ghost-entry-on-disconnect-2026-12-14 ----------------------------------------
+
+        // Entered and acked on CLIENT; the connection then closes through every listener and one tick runs.
+        private EntityID EnterAckAndClose()
+        {
+            _wiring.GatewayAdmit.Handle(1u, new AccountID(ACCOUNT), new CharacterID(CHARACTER), _token0, _ticks.Now);
+            Handshake(CLIENT, _token0);
+            _persistence.Loads[0].SetResult(new CharacterLoadResult(CharacterLoadCode.Success, Zone, new CharacterRecord()));
+            RunTick();
+            Ack(CLIENT);
+            Assert.AreEqual(SessionState.Connected, StateOf());
+            Assert.IsTrue(_wiring.Pool.TryFindPlayerByCharacter(new CharacterID(CHARACTER), out EntityID entity));
+            Close(CLIENT);
+            RunTick();
+            return entity;
+        }
+
+        private void Close(uint client)
+        {
+            _wiring.Admission.RemoveClient(client);
+            _wiring.HandshakeIntake.RemoveClient(client);
+            _wiring.ConnectionCloses.RemoveClient(client);
+        }
+
+        private ZonePlayerSlot SlotOf(EntityID entity)
+        {
+            Assert.IsTrue(_wiring.Pool.TryGetPlayer(entity, out ZonePlayerSlot slot));
+            return slot;
+        }
+
+        [Test]
+        public void test_closed_connection_token_reconnect_succeeds_on_the_first_attempt_one_tick_later()
+        {
+            EntityID entity = EnterAckAndClose();
+            Assert.AreEqual(ZoneSessionState.Disconnected_SessionActive, SlotOf(entity).State);
+
+            byte[] rotated = RotateThroughGateway(); // asserts accepted
+            Handshake(NEW_CLIENT, rotated);
+
+            Assert.AreEqual(SessionState.Connected, StateOf());
+            Assert.AreEqual(NEW_CLIENT, SlotOf(entity).ClientId, "same EntityID, new connection");
+            Assert.AreEqual(ZoneSessionState.Connected, SlotOf(entity).State, "the ghost mark is cleared");
+        }
+
+        [Test]
+        public void test_close_of_the_old_connection_after_a_reconnect_changes_nothing()
+        {
+            EntityID entity = EnterAckAndGhost(removeOldClient: false);
+            Handshake(NEW_CLIENT, RotateThroughGateway());
+            Ack(NEW_CLIENT);
+
+            Close(CLIENT);
+            RunTick();
+
+            Assert.AreEqual(SessionState.Connected, StateOf());
+            Assert.AreEqual(NEW_CLIENT, SlotOf(entity).ClientId);
+            Assert.AreEqual(ZoneSessionState.Connected, SlotOf(entity).State);
+            Assert.AreEqual(0, _wiring.ConnectionCloses.PendingCount);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void test_reconnect_after_a_failed_one_does_not_close_the_old_connection_again(bool oldAlreadyRemoved)
+        {
+            // Arrange: the first reconnect fails after the rebind
+            EnterAckAndGhost(oldAlreadyRemoved);
+            byte[] rotated = RotateThroughGateway();
+            _responder.ThrowOnReady = true;
+            LogAssert.Expect(LogType.Error, new Regex("reconnect of client " + NEW_CLIENT + " "));
+            Handshake(NEW_CLIENT, rotated);
+            Assert.AreEqual(SessionState.Disconnected_SessionActive, StateOf());
+            _responder.ThrowOnReady = false;
+            _disconnector.Disconnected.Clear();
+
+            // Act
+            Handshake(THIRD_CLIENT, rotated);
+
+            // Assert
+            Assert.AreEqual(SessionState.Connected, StateOf());
+            CollectionAssert.DoesNotContain(_disconnector.Disconnected, (ulong)CLIENT);
+        }
+
+        [Test]
+        public void test_password_login_while_a_ghost_exists_removes_the_old_entity_before_the_new_one_joins()
+        {
+            // Arrange (TD-136 regression): a second player watches; the ghost's account logs in again
+            const uint WATCHER = 3999u;
+            _state.HasPlayers = true;
+            var watcher = new CharacterID(777u);
+            Assert.IsTrue(_wiring.Pool.TryAllocatePlayer(Zone, watcher, new AccountID(7777u), WATCHER, out _, out _));
+            _wiring.Directory.Add(WATCHER, watcher);
+            EntityID old = EnterAckAndClose();
+            _outbox.Sent.Clear();
+
+            // Act: the gateway evicts first, then admits with a fresh token
+            _wiring.GatewayEvict.Handle(20u, new AccountID(ACCOUNT), _ticks.Now);
+            RunTick();
+            byte[] fresh = Token(0x40);
+            _wiring.GatewayAdmit.Handle(21u, new AccountID(ACCOUNT), new CharacterID(CHARACTER), fresh, _ticks.Now);
+            Handshake(NEW_CLIENT, fresh);
+            Assert.AreEqual(2, _persistence.Loads.Count);
+            _persistence.Loads[1].SetResult(new CharacterLoadResult(CharacterLoadCode.Success, Zone, new CharacterRecord()));
+            RunTick();
+            RunTick();
+
+            // Assert
+            int left = _outbox.Sent.IndexOf(new KeyValuePair<uint, ushort>(WATCHER, PlayerLeftZone.MessageTypeId));
+            int joined = _outbox.Sent.IndexOf(new KeyValuePair<uint, ushort>(WATCHER, PlayerJoinedZone.MessageTypeId));
+            Assert.GreaterOrEqual(left, 0, "PlayerLeftZone sent");
+            Assert.Greater(joined, left, "PlayerJoinedZone after PlayerLeftZone");
+            Assert.IsFalse(_wiring.Pool.TryGetPlayer(old, out _));
+            Assert.AreEqual(2, _wiring.Pool.OccupiedPlayerCount, "the watcher and one slot for the character");
         }
 
         [Test]

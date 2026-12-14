@@ -498,13 +498,15 @@ namespace IronGrind.Tests.EditMode.Networking
             // Client State Mirror Story 003: then the owner inventory sync disconnect listener.
             Assert.IsInstanceOf<ClientConnectionListenerFanOut>(rig.Net.ClientListener);
             IReadOnlyList<IClientConnectionListener> listeners = ((ClientConnectionListenerFanOut)rig.Net.ClientListener).Listeners;
-            Assert.AreEqual(5, listeners.Count);
+            Assert.AreEqual(6, listeners.Count);
             Assert.IsInstanceOf<ClientMessageOutbox>(listeners[0]);
             Assert.AreSame(rig.Comp.ZoneInstancing.Admission, listeners[1]);
             Assert.AreSame(rig.Comp.ZoneInstancing.HandshakeIntake, listeners[2]);
             Assert.AreSame(rig.Comp.OwnerInventorySyncSessionListener, listeners[3]);
             // Entity Display Story 003: then the mob lifecycle recipient set.
             Assert.AreSame(rig.Comp.MobLifecycleRecipients, listeners[4]);
+            // TD-132: last, the closed-connection intake.
+            Assert.AreSame(rig.Comp.ZoneInstancing.ConnectionCloses, listeners[5]);
             CollectionAssert.Contains(rig.Log, "S8:ShellStart");
             CollectionAssert.DoesNotContain(rig.Log, "S8:OutboundStart");
         }

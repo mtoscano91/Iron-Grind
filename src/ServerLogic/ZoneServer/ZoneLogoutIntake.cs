@@ -162,7 +162,7 @@ namespace IronGrind.ServerLogic.ZoneServer
 
         private void Apply(uint clientId, uint currentTick)
         {
-            if (!TryGetAccount(clientId, out uint accountId) || !_isConnected(accountId))
+            if (!ZoneConnectionCloseIntake.TryFindAccount(_pool, clientId, out uint accountId) || !_isConnected(accountId))
             {
                 WarnUnexpected(clientId, currentTick);
                 return;
@@ -185,23 +185,6 @@ namespace IronGrind.ServerLogic.ZoneServer
 
             Debug.Log($"{LOG_PREFIX} Clean logout done for account {accountId}; closing client {clientId}.");
             _closeConnection(clientId);
-        }
-
-        private bool TryGetAccount(uint clientId, out uint accountId)
-        {
-            int capacity = _pool.MaxPlayers;
-            for (int i = 0; i < capacity; i++)
-            {
-                if (_pool.TryGetPlayerAtSlot(i, out EntityID id, out uint slotClient) && slotClient == clientId
-                    && _pool.TryGetPlayer(id, out ZonePlayerSlot slot))
-                {
-                    accountId = slot.Account.RawValue;
-                    return true;
-                }
-            }
-
-            accountId = 0u;
-            return false;
         }
 
         private void WarnUnexpected(uint clientId, uint currentTick)

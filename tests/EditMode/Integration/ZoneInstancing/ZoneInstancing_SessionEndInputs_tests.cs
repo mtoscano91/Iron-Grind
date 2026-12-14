@@ -448,20 +448,90 @@ namespace IronGrind.Tests.EditMode.Integration.ZoneInstancing
             Assert.AreEqual(0, _outbox.CountFor(OBSERVER, PlayerLeftZone.MessageTypeId), "no PlayerLeftZone");
         }
 
+        // ----- closed connection (quick spec ghost-entry-on-disconnect-2026-12-14) ---------------
+
         [Test]
-        public void test_transport_close_changes_nothing_and_the_client_is_ghosted_ten_seconds_after_its_last_activity()
+        public void test_closed_connection_ghosts_the_session_and_its_slot_on_the_next_tick_and_ends_nothing()
+        {
+            // Arrange
+            P p = AddConnected(CLIENT_A, 0u);
+            AddConnected(OBSERVER, 0u);
+            RunTick(50u, tick => _sink.OnInboundActivity(CLIENT_A, tick));
+            Assert.AreEqual(ZoneSessionState.Connected, SlotStateOf(p.Entity));
+
+            // Act
+            _wiring.ConnectionCloses.RemoveClient(CLIENT_A);
+            Assert.AreEqual(SessionState.Connected, StateOf(p.Account), "the callback only records");
+            RunTick(60u);
+
+            // Assert
+            Assert.AreEqual(SessionState.Disconnected_SessionActive, StateOf(p.Account));
+            Assert.IsTrue(_machine.TryGetSessionExpiryTick(p.Account, out uint expiry));
+            Assert.AreEqual(60u + SESSION_TTL_TICKS, expiry);
+            Assert.AreEqual(ZoneSessionState.Disconnected_SessionActive, SlotStateOf(p.Entity));
+            Assert.IsTrue(new IronGrind.ServerLogic.DeathAndRespawn.ZoneSlotGhostStatusSource(_wiring.Pool).IsGhost(p.Entity), "ghost-death path input");
+            Assert.AreEqual(0, _wiring.ConnectionCloses.PendingCount);
+            Assert.AreEqual(0, _persistence.SaveCalls.Count, "no save");
+            Assert.AreEqual(0, _party.Exits, "no NotifyZoneExit");
+            Assert.AreEqual(0, _outbox.CountFor(OBSERVER, PlayerLeftZone.MessageTypeId), "no PlayerLeftZone");
+        }
+
+        [Test]
+        public void test_heartbeat_timeout_marks_the_slot_as_a_ghost_at_tick_200_not_199()
         {
             P p = AddConnected(CLIENT_A, 0u);
-            RunTick(50u, tick => _sink.OnInboundActivity(CLIENT_A, tick));
-            // The transport closes here: no input reaches the session machine (the client simply stops producing activity).
-            RunTick(60u);
-            Assert.AreEqual(SessionState.Connected, StateOf(p.Account), "no transition at close");
+            RunTick(HEARTBEAT_TIMEOUT_TICKS - 1u);
+            Assert.AreEqual(ZoneSessionState.Connected, SlotStateOf(p.Entity), "tick 199");
 
-            RunTick(50u + HEARTBEAT_TIMEOUT_TICKS - 1u);
+            RunTick(HEARTBEAT_TIMEOUT_TICKS);
+
+            Assert.AreEqual(ZoneSessionState.Disconnected_SessionActive, SlotStateOf(p.Entity), "tick 200");
+        }
+
+        [Test]
+        public void test_closed_connection_that_holds_no_slot_is_dropped()
+        {
+            P p = AddConnected(CLIENT_A, 0u);
+
+            _wiring.ConnectionCloses.RemoveClient(999u);
+            RunTick(1u);
+
+            Assert.AreEqual(0, _wiring.ConnectionCloses.PendingCount);
             Assert.AreEqual(SessionState.Connected, StateOf(p.Account));
-            RunTick(50u + HEARTBEAT_TIMEOUT_TICKS);
+        }
 
-            Assert.AreEqual(SessionState.Disconnected_SessionActive, StateOf(p.Account));
+        [Test]
+        public void test_zone_close_still_saves_a_dropped_player_with_its_live_state()
+        {
+            // The default teardown sink must not skip ghosts now that their slots are marked (TD-079).
+            P p = AddConnected(CLIENT_A, 0u);
+            _wiring.ConnectionCloses.RemoveClient(CLIENT_A);
+            RunTick(1u);
+            Assert.AreEqual(ZoneSessionState.Disconnected_SessionActive, SlotStateOf(p.Entity));
+
+            _wiring.RunCloseSteps();
+
+            Assert.AreEqual(1, _persistence.SaveCalls.Count);
+            Assert.AreEqual(p.Character, _persistence.SaveCalls[0].Id);
+            Assert.AreEqual(SessionEndReason.ZoneClosed, _persistence.SaveCalls[0].Reason);
+        }
+
+        [Test]
+        public void test_tick_with_a_ghost_and_no_pending_close_allocates_nothing()
+        {
+            AddConnected(CLIENT_A, 0u);
+            AddConnected(OBSERVER, 0u);
+            _wiring.ConnectionCloses.RemoveClient(CLIENT_A);
+            RunTick(1u);
+            RunTick(2u);
+
+            Assert.That(() => _wiring.Run(3u, 0f), Is.Not.AllocatingGCMemory());
+        }
+
+        private ZoneSessionState SlotStateOf(EntityID id)
+        {
+            Assert.IsTrue(_wiring.Pool.TryGetPlayer(id, out ZonePlayerSlot slot));
+            return slot.State;
         }
 
         // ----- AC-5 -----------------------------------------------------------------------------

@@ -10,8 +10,8 @@ namespace IronGrind.ServerLogic.EnemyAI
 {
     /// <summary>
     /// Aggro candidates for one zone (Enemy AI Story 009, AC-5): players in session state
-    /// <see cref="ZoneSessionState.Connected"/> that are not dead and have a movement position. Ghosts
-    /// (Disconnected_SessionActive) are not candidates (CR-AI-10: a disconnected target is invalid); dead players
+    /// <see cref="ZoneSessionState.Connected"/> or <see cref="ZoneSessionState.Disconnected_SessionActive"/> that are not dead and
+    /// have a movement position. A ghost stays a valid target (CR-AI-10, changed 2026-12-14); dead players
     /// (Dead or Respawning per the optional <see cref="IPlayerDeathStateReader"/>, Death and Respawn Story 007) are not
     /// either. Pool order, no allocation.
     /// </summary>
@@ -62,7 +62,7 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// <inheritdoc/>
         public bool TryGetPlayerPosition(EntityID id, out Vector3 position)
         {
-            if (_pool.TryGetPlayer(id, out ZonePlayerSlot slot) && slot.State == ZoneSessionState.Connected
+            if (_pool.TryGetPlayer(id, out ZonePlayerSlot slot) && (slot.State == ZoneSessionState.Connected || slot.State == ZoneSessionState.Disconnected_SessionActive)
                 && (_deathStates == null || !_deathStates.IsDead(id)))
             {
                 return _positions.TryGetPosition(id, out position);

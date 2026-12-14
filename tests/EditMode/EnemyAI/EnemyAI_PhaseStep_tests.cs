@@ -563,7 +563,7 @@ namespace IronGrind.Tests.EditMode.EnemyAI
 
         // QA 14
         [Test]
-        public void test_candidateSource_connectedWithPositionOnly_inPoolOrder()
+        public void test_candidateSource_connectedAndGhostPlayersWithPosition_inPoolOrder()
         {
             var pool = new ZoneSlotPool(Zone, new FakeTicks(), new FakeListener());
             var positions = new FakePositions();
@@ -584,14 +584,16 @@ namespace IronGrind.Tests.EditMode.EnemyAI
             var into = new List<(EntityID Id, Vector3 Position)>();
             source.CopyPlayers(into);
 
-            Assert.AreEqual(2, into.Count);
+            Assert.AreEqual(3, into.Count);
             Assert.AreEqual(ids[0], into[0].Id);
-            Assert.AreEqual(ids[5], into[1].Id);
-            Assert.AreEqual(new Vector3(5f, 0f, 0f), into[1].Position);
+            Assert.AreEqual(ids[1], into[1].Id, "a ghost stays a valid target (CR-AI-10)");
+            Assert.AreEqual(ids[5], into[2].Id);
+            Assert.AreEqual(new Vector3(5f, 0f, 0f), into[2].Position);
+            Assert.IsTrue(source.TryGetPlayerPosition(ids[1], out _));
             Assert.IsTrue(source.TryGetPlayerPosition(ids[0], out Vector3 p0));
             Assert.AreEqual(Vector3.zero, p0);
             Assert.IsTrue(source.TryGetPlayerPosition(ids[5], out _));
-            for (int i = 1; i <= 4; i++)
+            for (int i = 2; i <= 4; i++)
             {
                 Assert.IsFalse(source.TryGetPlayerPosition(ids[i], out _), $"player {i}");
             }

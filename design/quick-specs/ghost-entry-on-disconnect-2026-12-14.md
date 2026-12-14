@@ -33,6 +33,8 @@ TD-136 (login while a ghost exists duplicates the character) is **not** part of 
 6. **Mobs and ghosts.** `ZoneAggroCandidateSource` accepts ghost slots, both for new aggro and for keeping a target. Dead players stay excluded.
 7. **Failed reconnect.** `ZoneEntryAdmission` keeps its record that the ghost's old connection is gone until a reconnect succeeds, so a later attempt does not close that connection again (TD-105).
 
+8. **Zone close keeps saving dropped players** (added during implementation, 2026-12-14). The zone close steps hand ghost slots to `IZoneTeardownSessionSink`, whose production default only logged (TD-079). Dropped players were saved at zone close only because their slots were wrongly `Connected`. The default sink now saves a ghost with its live state (`SaveSession(ZoneClosed)`), as before rule 5. The pre-disconnect snapshot (CGS-3) stays open in TD-079.
+
 No new tuning knobs, messages or wire changes.
 
 **Consequence of rule 5:** a ghost that is killed now takes the existing ghost-death path (CR-GH-6): the session ends and the normal death and respawn flow does not start.
@@ -51,24 +53,26 @@ No new tuning knobs, messages or wire changes.
 | `ZoneInstancingWiring` | Record and drain closes; slot sync each tick | Code |
 | `ZoneEntryAdmission` | Rule 7 | Code |
 | `ZoneAggroCandidateSource` | Rule 6 | Code |
-| Death & Respawn, zone close steps, entry snapshot, self resource stream | Read the slot state, so they now see drop ghosts | Tests, no code expected |
+| Zone close steps | Ghosts reach step 3 of the close, which did not save | Code (rule 8) |
+| Death & Respawn, entry snapshot, self resource stream | Read the slot state, so they now see drop ghosts | Tests, no code expected |
 | `networking-session.md`, `enemy-ai.md` | Rules above | GDD edit (applied with this spec) |
 | `docs/tech-debt-register.md` | TD-119, TD-132, TD-105 resolved on completion; TD-136 closed, not a bug | Register |
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A closed connection of an entered `Connected` client makes the session `Disconnected_SessionActive` on the next tick, with expiry = that tick + 6000. The entity and slot stay; no save, no `PlayerLeftZone`.
-- [ ] AC-2: A token reconnect after that tick succeeds on the first attempt and keeps the EntityID.
-- [ ] AC-3: A silent but open connection is still ghosted at tick 200, not 199.
-- [ ] AC-4: A close during a clean-logout save gives a clean logout (`Graceful`, no ghost) when the save succeeds, and a ghost when it fails. A logout and a close in the same tick behave the same way.
-- [ ] AC-5: A close of the old connection reported after a reconnect changes nothing.
-- [ ] AC-6: On both paths the slot state and the snapshot ghost flag show the ghost; after a reconnect both show a connected player.
-- [ ] AC-7: A mob keeps attacking a target that becomes a ghost. Killing the ghost runs the ghost-death path once and never enters `DEAD`.
-- [ ] AC-8: After a failed reconnect, the next reconnect does not call `DisconnectClient` on the old connection and logs no error.
-- [ ] AC-9: A password login while a ghost exists sends the other clients `PlayerLeftZone` for the old entity before `PlayerJoinedZone` for the new one; the character holds one slot (TD-136 regression).
-- [ ] AC-10: With no close pending, the per-tick work (close drain and slot sync) allocates nothing.
+- [x] AC-1: A closed connection of an entered `Connected` client makes the session `Disconnected_SessionActive` on the next tick, with expiry = that tick + 6000. The entity and slot stay; no save, no `PlayerLeftZone`.
+- [x] AC-2: A token reconnect after that tick succeeds on the first attempt and keeps the EntityID.
+- [x] AC-3: A silent but open connection is still ghosted at tick 200, not 199.
+- [x] AC-4: A close during a clean-logout save gives a clean logout (`Graceful`, no ghost) when the save succeeds, and a ghost when it fails. A logout and a close in the same tick behave the same way.
+- [x] AC-5: A close of the old connection reported after a reconnect changes nothing.
+- [x] AC-6: On both paths the slot state and the snapshot ghost flag show the ghost; after a reconnect both show a connected player.
+- [x] AC-7: A mob keeps attacking a target that becomes a ghost. Killing the ghost runs the ghost-death path once and never enters `DEAD`. (Tested in parts: target selection keeps ghosts, the slot reads as a ghost after a close, and the existing ghost-death tests; no single test runs a whole fight.)
+- [x] AC-8: After a failed reconnect, the next reconnect does not call `DisconnectClient` on the old connection and logs no error.
+- [x] AC-9: A password login while a ghost exists sends the other clients `PlayerLeftZone` for the old entity before `PlayerJoinedZone` for the new one; the character holds one slot (TD-136 regression).
+- [x] AC-10: With no close pending, the per-tick work (close drain and slot sync) allocates nothing.
+- [x] AC-12: A zone that closes while a dropped player is a ghost saves that player once (rule 8).
 - [ ] AC-11 (manual): two-client run — "Drop connection" recovers in about 2 s instead of 10-15 s.
-- [ ] No regression: the existing EditMode suite passes (`!Database`). `test_transport_close_changes_nothing_and_the_client_is_ghosted_ten_seconds_after_its_last_activity` is replaced by AC-1.
+- [x] No regression: the existing EditMode suite passes (`!Database`): 10814 passed / 0 failed, 2026-12-14. `test_transport_close_changes_nothing_and_the_client_is_ghosted_ten_seconds_after_its_last_activity` is replaced by AC-1.
 
 ## GDD Update Required?
 

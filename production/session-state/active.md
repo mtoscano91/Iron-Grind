@@ -8798,3 +8798,7 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - GDDs updated: networking-session.md ST-NET-1; enemy-ai.md CR-AI-10 / EC-AI-2 / AC-AI-23. No entities.yaml change (no new values). TD-136 closed as not a bug (Editor-prev.log proof).
 - networking-ghost-session.md CR-GH-1 and the entity-display-010 evidence corrected too. Open: CR-GH-3 (ghost does not attack) vs EC-NET-1 (ghost auto-attacks for GHOST_COMBAT_TTL) conflict, not part of this spec.
 - Next: implementation (quick spec is the source, no story file).
+- Design work committed a941af8. Ghost-entry implementation 2026-12-14: code and tests written, NOT compiled or run (Editor open, batch mode refused), not committed. New `ZoneConnectionCloseIntake` (listener fan-out, last); `ConnectionStateMachine.GhostOnTransportClose`; `ZoneInstancingWiring` drain + `MarkGhostSlots` + `LiveStateTeardownSessionSink`; `ZoneEntryAdmission.RememberRemoved`; `ZoneAggroCandidateSource` accepts ghosts.
+- Beyond the spec: the default teardown sink only logged (TD-079), so marking ghost slots would have lost dropped players' progress at zone close; ghosts are now saved with live state there. Spec text to update.
+- Suite 2026-12-14 (batch, !Database): 10814 passed / 0 failed. Spec updated (rule 8, AC-12); TD-079 note added. Not committed.
+- Next: commit (ask) → server rebuild → AC-11 two-client run (Drop connection) → mark TD-119 / TD-132 / TD-105 RESOLVED.
