@@ -34,7 +34,7 @@ Name, level, gold, XP bar and charge bar (open question OQ-UX-HUD-1), and the he
 - [x] AC-6: While dead, HP shows 0 without the alert.
 - [x] AC-7: No part of the panel takes a touch.
 - [x] AC-8: A frame without changes allocates nothing.
-- [ ] AC-9 (manual): in the ClientBootstrap scene the numbers are readable, the bars follow damage, healing and skill use, the low-health alert is noticeable, and nothing overlaps. **Partial** 2026-12-14: everything passed except the low-health alert and the death state, which the run never reached (lowest HP 35%); the red bar is also still to be seen. See `production/qa/evidence/player-resource-bars-evidence.md`.
+- [x] AC-9 (manual): in the ClientBootstrap scene the numbers are readable, the bars follow damage, healing and skill use, the low-health alert is noticeable, and nothing overlaps. PASS 2026-12-14 over two runs: `production/qa/evidence/player-resource-bars-evidence.md`.
 - [x] No regression: the EditMode suite passes (`!Database`): 10936 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?

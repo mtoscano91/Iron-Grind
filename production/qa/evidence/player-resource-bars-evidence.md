@@ -4,8 +4,10 @@
 **Type**: UI (manual walkthrough; AC-1 to AC-8 are covered by EditMode tests)
 **Date**: 2026-12-14
 **Tester**: user (main Editor, ClientBootstrap scene, mouse input); logs read by Claude
-**Build**: client `82b0075` (amber HP bar); zone 1 pid 8220, no server change
-**Result**: PARTIAL. The low-health alert and the death state were not reached.
+**Build**: run 1 client `82b0075` (amber HP bar), zone pid 8220; run 2 client `d4915fc` (red HP bar), zone pid 15448; no server change
+**Result**: PASS over two runs. Run 1 never reached low health or death; run 2 covered both.
+
+## Run 1 (amber bar)
 
 | Check | Result | Evidence |
 |-------|--------|----------|
@@ -20,7 +22,14 @@
 
 - The user expected a red HP bar. The amber came from the art bible. Changed to HP Red `#B3262E` after the run; low health keeps the brighter `#E84040`.
 
-## Still to check
+## Run 2 (red bar)
 
-- The HP Red bar, and whether the change to the brighter red at low health is noticeable.
-- The low-health alert and the death state in play.
+| Check | Result | Evidence |
+|-------|--------|----------|
+| HP Red bar; low-health alert at 30% or less | **PASS (user)** | "Everything works well", in answer to that checklist. Log: HP 135 to 130 / 440 at 20:55:16Z, then down to 5. |
+| HP 0 while dead, then refilled | **PASS (user)** | Log: HP 0 at 20:56:30.521Z, 440 / 440 at 20:56:37.554Z. |
+| Errors | None | No exceptions in the client or zone log. |
+
+## Limits
+
+- No screenshot of the red bar or of the low-health state.

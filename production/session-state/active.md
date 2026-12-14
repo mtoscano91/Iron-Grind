@@ -8845,3 +8845,4 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Player bars suite 10936 passed / 0 failed. NOT committed (ask). Next: AC-9 manual run (start zone 1 on 'ready'; gateway, Caddy, PostgreSQL up; no server rebuild).
 - Player bars AC-9 PARTIAL (evidence player-resource-bars-evidence.md): run passed, but HP never went below 35%, so low-health alert and death not seen. User wanted red: HP bar now HP Red #B3262E (low health stays #E84040); art bible 4.1/4.2/4.4/4.5, hud.md (GDD, UX), class-system.md, party-panel.md updated; entities.yaml no change. Next: short run with the red bar down to 30% and death.
 - Red HP bar suite 10936 passed / 0 failed (!Database); committed locally. 82b0075 and this commit not pushed.
+- Player bars AC-9 PASS (second run, red bar: low health and death both reached). Spec complete. Committed and pushed. User stopped here. Next candidate: loot client job (quick spec first).
