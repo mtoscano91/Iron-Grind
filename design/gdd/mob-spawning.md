@@ -2,14 +2,14 @@
 
 > **Status**: Approved (lean review #1, 2026-06-11)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-06-11 (lean review fixes applied)
+> **Last Updated**: 2026-12-14 (family wording: species with 4 subspecies in small steps, user direction, no review pass). Previous: 2026-06-11 (lean review fixes applied)
 > **Implements Pillar**: Earned Power (primary — mobs are the XP/loot source), Social Gravity (secondary — populated fields create the social world)
 
 ## Overview
 
 The Mob Spawning system is the server-authoritative runtime that populates zone instances with enemy entities. It owns two distinct layers: a static data layer (authored `MobDefinition` assets and zone spawn tables) and a runtime layer (timers, density management, and zone lifecycle integration).
 
-Each mob belongs to a **family** — a named group of thematically related variants at different power tiers (e.g., the Bandicoot family: Bandicoot, Wild Bandicoot, Bandicoot Scavenger, Giant Bandicoot). Each variant is a distinct `MobDefinition` with its own stats, attack parameters, and loot table reference, identified by a unique `MobTypeID`. Zone spawn tables reference specific `MobTypeID` entries, authoring which variants appear in which areas of the zone.
+Each mob belongs to a **family** (a species) — a named group of 4 closely related variants (subspecies), each 2 levels above the one before it, with slightly higher stats, XP, coins and drop rates (e.g., the Bandicoot family: Bandicoot, Wild Bandicoot, Bandicoot Scavenger, Giant Bandicoot). Variants of one family do not move up a gear tier in their loot (`loot-table-system.md`, Species and subspecies). *The current roster stats and loot tables are test data with much steeper steps (user decision, 2026-12-14).* Each variant is a distinct `MobDefinition` with its own stats, attack parameters, and loot table reference, identified by a unique `MobTypeID`. Zone spawn tables reference specific `MobTypeID` entries, authoring which variants appear in which areas of the zone.
 
 At runtime the system manages per-spawn-point respawn timers within each Active zone instance. When a mob dies, its spawn point's timer starts; when the timer fires, the system calls `IZoneInstancing.TryAddMob(ZoneID, MobTypeID, Vector3)` to register the new entity and receive its `EntityID`. Density is enforced against `MAX_MOBS_PER_ZONE = 150`: if the zone is at capacity, the spawn is deferred until a slot opens. The system exposes `CancelAllSpawnTimers(ZoneID)` to Zone Instancing for clean teardown on zone close. MVP ships with 20 mob types spanning the full family/variant range of the starting zone.
 

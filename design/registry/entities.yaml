@@ -1755,7 +1755,7 @@ constants:
       - design/gdd/mob-spawning.md
     type: "MobRoster asset (Assets/data/Mobs/MobRoster.asset)"
     values: "{1=Bandicoot (Common), 2=Wild Bandicoot (Uncommon), 3=Bandicoot Scavenger (Rare), 4=Giant Bandicoot (Elite)}"
-    note: "Provisional placeholder stats (Enemy AI Story 002 readiness, user decision 2026-11-13); the full per-mob table lives in the story. Derived from a level-1 player (AP 30, Def 20, MaxHP 400, BASE_MOVE_SPEED 5.0, XpThreshold[2] 200) and F-DC-1: Bandicoot 55 HP / 28 AP / 2 Def / 20 KillXP dies in 2 level-1 hits; 10 kills = L1 -> L2. Enraged fields use GDD defaults. Tune at Mob Spawning or a balance pass. Loot tables for these MobTypeIDs: TD-107."
+    note: "Provisional placeholder stats (Enemy AI Story 002 readiness, user decision 2026-11-13); the full per-mob table lives in the story. Derived from a level-1 player (AP 30, Def 20, MaxHP 400, BASE_MOVE_SPEED 5.0, XpThreshold[2] 200) and F-DC-1: Bandicoot 55 HP / 28 AP / 2 Def / 20 KillXP dies in 2 level-1 hits; 10 kills = L1 -> L2. Enraged fields use GDD defaults. Tune at Mob Spawning or a balance pass. Loot tables for these MobTypeIDs: TD-107. User direction 2026-12-14: long-term a species has 4 subspecies, each 2 levels above the one before, with a little more stats, XP and coins and a slightly better drop rate, and no gear tier change between them; these values and the TD-107 loot tables are test data until that balance job."
     added: "2026-11-13"
     revised: ""
 
