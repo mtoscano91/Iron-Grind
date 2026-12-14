@@ -257,6 +257,8 @@ These seven colors form the world's visual bedrock. Every color in the game deri
 
 **Red = Incoming Threat / Loss.** Threat Red is used only when the player is losing something or about to. Never used for player offensive actions — that would dilute the "you are being hurt" signal. Red communicates *to* the player, not *about* what the player does.
 
+**Exception: the hostile target.** The ring under the selected mob and the health bar in the target frame use Danger Alert `#E84040` (user decision 2026-12-14, `design/quick-specs/selection-ring-2026-12-14.md`). No other player-side element may use red.
+
 **Amber = Current Life State.** HP bar fill. Desaturates toward grey as HP drops, visually narrowing the warm safety zone. Shifts to red at 30% — not a new color appearing, but the amber zone collapsing into threat territory.
 
 **Blue = Controlled Expenditure.** MP represents intentional resource use, unlike HP which is lost reactively. Cool mood rule reinforces this (cool = grind, controlled effort).

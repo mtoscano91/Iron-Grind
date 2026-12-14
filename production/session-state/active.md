@@ -8839,3 +8839,5 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Next candidates: selection ring on the target mob (small), loot client job (visible drops, bag-full prompt, bidding), player HP/MP bars. EntityEliteMob.mat still modified, not committed.
 - Selection ring WRITTEN (spec selection-ring-2026-12-14.md; TargetRingController/View, TargetRing.mat, EntityDisplayConfig ring values, harness LateUpdate, TargetRing_tests), suite NOT run (Editor open), NOT committed. User approved committing EntityEliteMob.mat with it.
 - Selection ring suite 10913 passed / 0 failed; committed with EntityEliteMob.mat. Next: AC-8 manual run (start zone 1 on 'ready'; no server rebuild).
+- Selection ring AC-8 PASS (blue); user then asked for red: TargetRing.mat now #E84040, spec, pattern row, test and evidence updated, NOT committed, suite not re-run (Editor open). Waiting for the user to look at the red ring. Open: art bible 4.2 exception note.
+- Red ring suite 10913 passed / 0 failed; art bible 4.2 exception added; committed. Selection ring DONE. Next candidates: loot client job (needs a quick spec), player HP/MP bars.

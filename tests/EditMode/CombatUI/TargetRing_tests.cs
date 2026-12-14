@@ -333,14 +333,14 @@ namespace IronGrind.Tests.EditMode.CombatUI
         }
 
         [Test]
-        public void test_target_ring_project_config_has_an_unlit_blue_material()
+        public void test_target_ring_project_config_has_an_unlit_red_material()
         {
             var config = AssetDatabase.LoadAssetAtPath<EntityDisplayConfig>(CONFIG_PATH);
 
             Assert.IsNotNull(config);
             Assert.IsTrue(config.TargetRingMaterial != null);
             Assert.AreEqual("Universal Render Pipeline/Unlit", config.TargetRingMaterial.shader.name);
-            Assert.AreEqual("4A9EE0", ColorUtility.ToHtmlStringRGB(config.TargetRingMaterial.GetColor("_BaseColor")));
+            Assert.AreEqual("E84040", ColorUtility.ToHtmlStringRGB(config.TargetRingMaterial.GetColor("_BaseColor")));
         }
 
         // ---------------------------------------------------------------- fakes

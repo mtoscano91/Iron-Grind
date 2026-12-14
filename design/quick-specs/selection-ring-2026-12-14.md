@@ -15,7 +15,7 @@ A ring on the ground shows which mob is selected. Until now only the target fram
 1. A flat ring lies on the ground under the selected mob and follows the position where the mob is drawn, in the same frame.
 2. It is shown under the same conditions as the target frame: the target is known to the client and alive, and the local player is not dead or respawning. The mob must also be drawn.
 3. It moves at once when the target changes. No pulse, spin or fade, so Reduce Motion needs no special case.
-4. **Color**: UI Interactive Blue `#4A9EE0`, which the art bible gives to a selected slot. Threat Red means "you are losing something" and Enhancement Gold means an enhanced item, so neither may be used here.
+4. **Color**: Danger Alert `#E84040`, the red of the health bar in the target frame, so the ring and the frame read as one thing. User decision 2026-12-14 after the manual run (it was UI Interactive Blue `#4A9EE0`). This is an exception to the art bible, which keeps red for "you are losing something" (4.2).
 5. **Size**: the mob's half width plus a margin. A larger mob gets a larger ring. The size does not change when the mob turns.
 6. One reused object, one mesh, one unlit material, no shadows.
 
@@ -42,7 +42,7 @@ A highlight on the mob's body, a ring for selected players, and fitting the ring
 - [x] AC-5: The ring's mesh faces up and has the configured band width.
 - [x] AC-6: A frame without changes allocates nothing.
 - [x] AC-7: Config values are clamped. Without a material an error is logged once and no ring is shown.
-- [ ] AC-8 (manual): in the ClientBootstrap scene the ring is easy to see under normal and elite mobs, does not flicker, and does not trail a moving mob.
+- [x] AC-8 (manual): in the ClientBootstrap scene the ring is easy to see under normal and elite mobs, does not flicker, and does not trail a moving mob. PASS 2026-12-14 with the blue ring, `production/qa/evidence/selection-ring-evidence.md`; color changed to red afterwards.
 - [x] No regression: the EditMode suite passes (`!Database`): 10913 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?
