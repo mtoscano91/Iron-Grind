@@ -67,7 +67,7 @@
 
 /* ---------------------------------------------------------------------------
  * Auto-attack toggle (Story 009; action-bar.md Layout Zones E3). Children are built by AutoAttackToggleView
- * (all PickingMode.Ignore). OFF = outline sword; ON = filled sword + gold border; prohibited = Ash border + diamond.
+ * (all PickingMode.Ignore). OFF = outline sword; ON = filled sword + gold border (dimmed without a target); prohibited = Ash border + diamond.
  * ------------------------------------------------------------------------- */
 .auto-attack-toggle {
     transform-origin: center;   /* punch / pulse scale around the centre (UI Toolkit default, stated) */
@@ -86,6 +86,10 @@
 
 .auto-attack-toggle--on {
     border-color: rgb(212, 175, 55);   /* Gold #D4AF37 */
+}
+
+.auto-attack-toggle--no-target {
+    border-color: rgba(212, 175, 55, 0.4);   /* Gold at 40%: ON, nothing to attack */
 }
 
 .auto-attack-toggle--prohibited {
@@ -109,6 +113,12 @@
 .auto-attack-toggle--on:focus,
 .auto-attack-toggle--on:active {
     border-color: rgb(212, 175, 55);
+}
+
+.auto-attack-toggle--no-target:hover,
+.auto-attack-toggle--no-target:focus,
+.auto-attack-toggle--no-target:active {
+    border-color: rgba(212, 175, 55, 0.4);
 }
 
 .auto-attack-toggle--prohibited:hover,

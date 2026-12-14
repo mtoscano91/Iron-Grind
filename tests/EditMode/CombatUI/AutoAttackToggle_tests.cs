@@ -99,6 +99,15 @@ namespace IronGrind.Tests.EditMode.CombatUI
             Assert.That(AutoAttackToggleModel.Resolve(isOn, inCombat, prohibited), Is.EqualTo(expected));
         }
 
+        [TestCase(true, false, false, AutoAttackToggleVisual.OnNoTarget)]
+        [TestCase(true, true, false, AutoAttackToggleVisual.OnNoTarget)]
+        [TestCase(true, false, true, AutoAttackToggleVisual.OnProhibited)]
+        [TestCase(false, false, false, AutoAttackToggleVisual.Off)]
+        public void test_auto_attack_resolve_matrix_without_a_target(bool isOn, bool inCombat, bool prohibited, AutoAttackToggleVisual expected)
+        {
+            Assert.That(AutoAttackToggleModel.Resolve(isOn, inCombat, prohibited, hasTarget: false), Is.EqualTo(expected));
+        }
+
         // ---- Motion curves ----------------------------------------------------------------------------------------
 
         [Test]
@@ -453,6 +462,24 @@ namespace IronGrind.Tests.EditMode.CombatUI
             Assert.That(on.Visual, Is.EqualTo(AutoAttackToggleVisual.OnProhibited));
         }
 
+        [Test]
+        public void test_auto_attack_controller_target_lost_dims_and_keeps_the_toggle_on()
+        {
+            var sender = new FakeSender();
+            AutoAttackToggleController controller = MakeController(sender, new FakeAutoAttackView { IsInCombat = true });
+            controller.EnqueueTap();
+            AutoAttackToggleFrame fighting = controller.Tick(1000.0, false, false, hasTarget: true);
+
+            AutoAttackToggleFrame afterKill = controller.Tick(1100.0, false, false, hasTarget: false);
+            AutoAttackToggleFrame nextTarget = controller.Tick(1200.0, false, false, hasTarget: true);
+
+            Assert.That(fighting.Visual, Is.EqualTo(AutoAttackToggleVisual.OnCombat));
+            Assert.That(afterKill.Visual, Is.EqualTo(AutoAttackToggleVisual.OnNoTarget));
+            Assert.That(nextTarget.Visual, Is.EqualTo(AutoAttackToggleVisual.OnCombat));
+            Assert.That(controller.Model.IsOn, Is.True);
+            Assert.That(sender.Sent, Is.EqualTo(new[] { true }), "a kill sends nothing");
+        }
+
         // ---- View -------------------------------------------------------------------------------------------------
 
         [Test]
@@ -473,6 +500,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
         [TestCase(AutoAttackToggleVisual.Off, false, false, false, false)]
         [TestCase(AutoAttackToggleVisual.OnIdle, true, true, false, false)]
         [TestCase(AutoAttackToggleVisual.OnCombat, true, true, false, false)]
+        [TestCase(AutoAttackToggleVisual.OnNoTarget, true, true, false, false)]
         [TestCase(AutoAttackToggleVisual.OnProhibited, true, false, true, true)]
         public void test_auto_attack_view_visual_sets_classes_glyph_and_diamond(AutoAttackToggleVisual visual,
             bool filled, bool gold, bool ash, bool diamondShown)
@@ -485,6 +513,7 @@ namespace IronGrind.Tests.EditMode.CombatUI
             Assert.That(view.Glyph.Filled, Is.EqualTo(filled));
             Assert.That(button.ClassListContains(AutoAttackToggleView.CLASS_ON), Is.EqualTo(gold));
             Assert.That(button.ClassListContains(AutoAttackToggleView.CLASS_PROHIBITED), Is.EqualTo(ash));
+            Assert.That(button.ClassListContains(AutoAttackToggleView.CLASS_NO_TARGET), Is.EqualTo(visual == AutoAttackToggleVisual.OnNoTarget));
             Assert.That(view.Diamond.style.display.value, Is.EqualTo(diamondShown ? DisplayStyle.Flex : DisplayStyle.None));
         }
 

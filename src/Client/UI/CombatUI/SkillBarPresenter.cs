@@ -839,7 +839,8 @@ namespace IronGrind.UI.CombatUI
                 return;
             }
 
-            AutoAttackToggleFrame frame = _autoAttack.Tick(nowMs, reduceMotion, _wiring.Death.IsDeadOrRespawning);
+            AutoAttackToggleFrame frame = _autoAttack.Tick(nowMs, reduceMotion, _wiring.Death.IsDeadOrRespawning,
+                _wiring.Targets.HostileTargetId != 0u);
             _autoAttackToggleView.SetVisual(frame.Visual);   // same frame as the tap (AC-7)
             _autoAttackToggleView.SetScale(frame.Scale);
             _autoAttackToggleView.SetOutline(frame.Outline);

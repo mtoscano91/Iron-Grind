@@ -17,6 +17,9 @@ namespace IronGrind.UI.CombatUI
         /// <summary>Class on the Button while ON and prohibited (Ash border).</summary>
         public const string CLASS_PROHIBITED = "auto-attack-toggle--prohibited";
 
+        /// <summary>Class on the Button, with <see cref="CLASS_ON"/>, while ON without a target (dimmed gold border).</summary>
+        public const string CLASS_NO_TARGET = "auto-attack-toggle--no-target";
+
         /// <summary>Class of the red outline child.</summary>
         public const string CLASS_OUTLINE = "auto-attack-toggle__outline";
 
@@ -81,6 +84,7 @@ namespace IronGrind.UI.CombatUI
             bool prohibited = visual == AutoAttackToggleVisual.OnProhibited;
             _button.EnableInClassList(CLASS_ON, on && !prohibited);
             _button.EnableInClassList(CLASS_PROHIBITED, prohibited);
+            _button.EnableInClassList(CLASS_NO_TARGET, visual == AutoAttackToggleVisual.OnNoTarget);
             _glyph.Filled = on;
             _diamond.style.display = prohibited ? DisplayStyle.Flex : DisplayStyle.None;
         }

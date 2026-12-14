@@ -441,7 +441,8 @@ Partial 90° arc mesh at player's feet, world-space, radius = `AttackRange` base
 | State | Appearance |
 |---|---|
 | OFF | Dark panel, inactive icon, no border glow |
-| ON — IDLE or OUT_OF_RANGE | Active icon, Gold `#D4AF37` border (1px glow), no pulse |
+| ON — no target | Active icon, Gold `#D4AF37` border at 40% opacity, no pulse. The toggle stays ON when a target dies, so the next selected target is attacked without another tap *(user decision, 2026-12-14)* |
+| ON — IDLE with a target, or OUT_OF_RANGE | Active icon, Gold `#D4AF37` border (1px glow), no pulse |
 | ON — COMBAT_ACTIVE | Active icon, Gold border, subtle pulse synchronized to charge bar beat (80ms scale punch from 1.0→1.05→1.0 at each Beat Event reset) |
 | ON — PROHIBITED | Active icon, Ash Mid `#4A4E57` border — button is active but locked state visible |
 

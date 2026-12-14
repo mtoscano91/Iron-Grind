@@ -29,6 +29,9 @@ namespace IronGrind.CombatUI
 
         /// <summary>ON and prohibited: filled sword, Ash border and a diamond mark.</summary>
         OnProhibited = 3,
+
+        /// <summary>ON with no target (user decision 2026-12-14): filled sword, dimmed gold border. The next target is attacked.</summary>
+        OnNoTarget = 4,
     }
 
     /// <summary>
@@ -66,9 +69,14 @@ namespace IronGrind.CombatUI
         }
 
         /// <summary>
-        /// Derives the look. OFF ignores the view; ON + prohibited beats ON + combat.
+        /// Derives the look. OFF ignores the view; ON + prohibited beats no target, which beats ON + combat (the combat flag
+        /// can trail the target's death by one server sample).
         /// </summary>
-        public static AutoAttackToggleVisual Resolve(bool isOn, bool inCombat, bool prohibited)
+        /// <param name="isOn">The client's ON / OFF flag.</param>
+        /// <param name="inCombat">True in COMBAT_ACTIVE.</param>
+        /// <param name="prohibited">True while auto-attack is prohibited.</param>
+        /// <param name="hasTarget">True while a hostile target is selected.</param>
+        public static AutoAttackToggleVisual Resolve(bool isOn, bool inCombat, bool prohibited, bool hasTarget = true)
         {
             if (!isOn)
             {
@@ -78,6 +86,11 @@ namespace IronGrind.CombatUI
             if (prohibited)
             {
                 return AutoAttackToggleVisual.OnProhibited;
+            }
+
+            if (!hasTarget)
+            {
+                return AutoAttackToggleVisual.OnNoTarget;
             }
 
             return inCombat ? AutoAttackToggleVisual.OnCombat : AutoAttackToggleVisual.OnIdle;

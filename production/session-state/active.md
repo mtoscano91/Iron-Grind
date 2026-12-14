@@ -8824,3 +8824,4 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - AC-13 loot run PASS 2026-12-14 (7 kills, 40 gold, 8 items). Evidence `production/qa/evidence/loot-zone-wiring-evidence.md`. TD-107 RESOLVED; TD-059 only the ADR-006 wording left. Services stopped.
 - User decision: the auto-attack toggle stays ON after a kill; its border is dimmed while there is no target. In progress.
 - Next: implement `design/quick-specs/mob-healing-and-retaliation-2026-12-14.md`; then the loot client job (messages, visible drops, bag-full prompt, bidding).
+- Auto-attack button: OnNoTarget look (gold border at 40%) written with tests and docs; compiles; suite NOT run (Editor open), NOT committed.

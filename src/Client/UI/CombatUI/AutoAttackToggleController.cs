@@ -80,7 +80,7 @@ namespace IronGrind.UI.CombatUI
         }
 
         /// <summary>Handles the queued taps, the beat and the animations for one frame.</summary>
-        public AutoAttackToggleFrame Tick(double nowMs, bool reduceMotion, bool deadOrRespawning)
+        public AutoAttackToggleFrame Tick(double nowMs, bool reduceMotion, bool deadOrRespawning, bool hasTarget = true)
         {
             int taps = _pendingTaps;   // count first: a throwing subscriber never replays a tap
             _pendingTaps = 0;
@@ -100,7 +100,7 @@ namespace IronGrind.UI.CombatUI
             }
 
             AutoAttackToggleVisual visual =
-                AutoAttackToggleModel.Resolve(_model.IsOn, _view.IsInCombat, _view.IsProhibited);
+                AutoAttackToggleModel.Resolve(_model.IsOn, _view.IsInCombat, _view.IsProhibited, hasTarget);
 
             int beat = _view.BeatSerial;
             if (beat != _lastBeatSerial)
