@@ -8825,3 +8825,6 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - User decision: the auto-attack toggle stays ON after a kill; its border is dimmed while there is no target. In progress.
 - Next: implement `design/quick-specs/mob-healing-and-retaliation-2026-12-14.md`; then the loot client job (messages, visible drops, bag-full prompt, bidding).
 - Auto-attack button: OnNoTarget look (gold border at 40%) written with tests and docs; compiles; suite NOT run (Editor open), NOT committed.
+- Button change committed 6cf06e7 (suite 10842/0). Mob healing and retaliation WRITTEN (not committed, suite NOT run: Editor open): `IMobHealer`, `MobRetaliationApplier`, `MobController` (GaveUp, NotifyHit, TakeHealDue), `EnemyAISystem` (NotifyMobHit, TickRegen), two config knobs, composition; tests `EnemyAI_HealingRetaliation_tests` + 1 wiring test. GDDs and registry updated (CR-AI-3, CR-AI-15, AC-AI-27..30, CR-LT-4).
+- Next: Editor closed → suite → commit (ask) → server rebuild → AC-10 manual run (also check the dimmed button).
+- Healing suite 10860 passed / 0 failed; committed; server rebuild running. Next: AC-10 manual run.

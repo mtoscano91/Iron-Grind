@@ -21,6 +21,8 @@ namespace IronGrind.ServerLogic.EnemyAI
         [SerializeField] private float _pursuitRepositionThreshold = EnemyAIConfigValues.PURSUIT_REPOSITION_THRESHOLD_DEFAULT;
         [SerializeField] private float _returnArrivalThreshold = EnemyAIConfigValues.RETURN_ARRIVAL_THRESHOLD_DEFAULT;
         [SerializeField] private int _deathLingerTicks = EnemyAIConfigValues.DEATH_LINGER_TICKS_DEFAULT;
+        [SerializeField] private float _mobRegenPercentPerSecond = EnemyAIConfigValues.MOB_REGEN_PERCENT_PER_SECOND_DEFAULT;
+        [SerializeField] private float _mobGiveUpRegenMultiplier = EnemyAIConfigValues.MOB_GIVE_UP_REGEN_MULTIPLIER_DEFAULT;
 
         /// <summary>AGGRO_SCAN_INTERVAL_TICKS as authored.</summary>
         public int AggroScanIntervalTicks => _aggroScanIntervalTicks;
@@ -33,6 +35,12 @@ namespace IronGrind.ServerLogic.EnemyAI
 
         /// <summary>DEATH_LINGER_TICKS as authored.</summary>
         public int DeathLingerTicks => _deathLingerTicks;
+
+        /// <summary>MOB_REGEN_PERCENT_PER_SECOND as authored, in percent of effective MaxHP.</summary>
+        public float MobRegenPercentPerSecond => _mobRegenPercentPerSecond;
+
+        /// <summary>MOB_GIVE_UP_REGEN_MULTIPLIER as authored.</summary>
+        public float MobGiveUpRegenMultiplier => _mobGiveUpRegenMultiplier;
 
         /// <summary>Sets every knob as given (no clamping); test seam only.</summary>
         internal void SetForTesting(int aggroScanIntervalTicks, float pursuitRepositionThreshold,

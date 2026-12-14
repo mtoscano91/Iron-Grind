@@ -32,6 +32,9 @@ namespace IronGrind.ServerLogic.EnemyAI
     {
         private const string LOG_PREFIX = "[EnemyAISystem]";
 
+        /// <summary>Ticks between two heals of a mob: once per second.</summary>
+        internal const int REGEN_INTERVAL_TICKS = ServerTickLoop.TICK_RATE_HZ;
+
         private readonly ZoneID _zone;
         private readonly MobEventBus _bus;
         private readonly MobRuntimeStore _store;
@@ -44,6 +47,7 @@ namespace IronGrind.ServerLogic.EnemyAI
         private readonly IAggroCandidateSource _candidates;
         private readonly ICombatService _combat;
         private readonly ILootTableService _loot;
+        private readonly IMobHealer _healer;
         private readonly List<MobController> _controllers;
         private readonly Dictionary<EntityID, int> _index;
         private readonly MobPositionIntegrationStep _integrationStep;
@@ -72,7 +76,8 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// <param name="combat">Combat's kill broadcast (Story 011).</param>
         /// <param name="loot">Loot Table entry point called once per dead mob (Story 011).</param>
         /// <param name="capacity">Expected mob count; pre-sizes the list, caches and map (negative treated as 0). The caches grow if exceeded.</param>
-        /// <exception cref="ArgumentNullException">A reference argument is null.</exception>
+        /// <param name="healer">Writes mob healing; null for no healing (test rigs).</param>
+        /// <exception cref="ArgumentNullException">A reference argument other than <paramref name="healer"/> is null.</exception>
         public EnemyAISystem(
             ZoneID zone,
             MobEventBus bus,
@@ -86,7 +91,8 @@ namespace IronGrind.ServerLogic.EnemyAI
             IAggroCandidateSource candidates,
             ICombatService combat,
             ILootTableService loot,
-            int capacity)
+            int capacity,
+            IMobHealer healer = null)
         {
             _zone = zone;
             _bus = bus ?? throw new ArgumentNullException(nameof(bus));
@@ -98,6 +104,7 @@ namespace IronGrind.ServerLogic.EnemyAI
             _candidates = candidates ?? throw new ArgumentNullException(nameof(candidates));
             _combat = combat ?? throw new ArgumentNullException(nameof(combat));
             _loot = loot ?? throw new ArgumentNullException(nameof(loot));
+            _healer = healer;
             _config = config;
             _returnSpeedCap = returnSpeedCap;
             int size = capacity < 0 ? 0 : capacity;
@@ -165,6 +172,20 @@ namespace IronGrind.ServerLogic.EnemyAI
 
             state = default;
             return false;
+        }
+
+        /// <summary>
+        /// Reports a player's hit on a mob, so a Dormant mob fights back on its next tick (quick spec
+        /// mob-healing-and-retaliation-2026-12-14 rule 5). Unknown mobs are ignored.
+        /// </summary>
+        /// <param name="mob">The mob that was hit.</param>
+        /// <param name="attacker">The player that hit it.</param>
+        public void NotifyMobHit(EntityID mob, EntityID attacker)
+        {
+            if (_index.TryGetValue(mob, out int i))
+            {
+                _controllers[i].NotifyHit(attacker);
+            }
         }
 
         /// <summary>
@@ -249,6 +270,8 @@ namespace IronGrind.ServerLogic.EnemyAI
                             _velocities[i] = _navigation.GetCurrentVelocity(controller.EntityID);
                             _hasVelocity[i] = true;
                         }
+
+                        TickRegen(controller);
                     }
                     catch (Exception ex)
                     {
@@ -261,6 +284,29 @@ namespace IronGrind.ServerLogic.EnemyAI
             {
                 _running = false;
                 ApplyPendingRemovals();
+            }
+        }
+
+        // Healing out of combat, once per second. A mob healed to full starts over, so whoever damaged it before loses the
+        // loot credit (the record is dropped).
+        private void TickRegen(MobController controller)
+        {
+            if (_healer == null)
+            {
+                return;
+            }
+
+            float amount = controller.TakeHealDue(REGEN_INTERVAL_TICKS);
+            if (amount <= 0f)
+            {
+                return;
+            }
+
+            EntityID id = controller.EntityID;
+            _healer.Heal(id, amount);
+            if (_stats.GetCurrentHP(id) >= _stats.GetEffectiveStat(id, StatID.MaxHP))
+            {
+                _loot.ClearMob(id);
             }
         }
 

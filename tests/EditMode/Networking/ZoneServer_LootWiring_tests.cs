@@ -340,6 +340,45 @@ namespace IronGrind.Tests.EditMode.Networking
             Assert.AreSame(comp.Loot, comp.SimulationSteps[skill + 1]);
         }
 
+        // Mob healing and retaliation quick spec, AC-5 and AC-8 through the production wiring.
+        [Test]
+        public void test_mob_healing_wiring_hit_mob_fights_back_and_a_fully_healed_mob_owes_no_loot()
+        {
+            ZoneServerComposition comp = StartedZone();
+            EntityID first = AddPlayer(comp, CharA, OutOfReach);
+            EntityID second = AddPlayer(comp, CharB, OutOfReach);
+            foreach (EntityID player in new[] { first, second })
+            {
+                comp.ZoneCharacterStats.SetBaseStat(player, StatID.MaxHP, 100);
+                comp.ZoneCharacterStats.SetCurrentHP(player, 100f);
+            }
+
+            EntityID mob = SpawnMob(comp);
+
+            // Out of leash reach (30 m against 20 m): no chase, and 60 HP come back at the faster rate within 7 seconds.
+            comp.AutoAttackInnerDamageApplier.Apply(first, mob, Hit(60));
+            uint tick = 0u;
+            while (tick < EnemyAISystem.REGEN_INTERVAL_TICKS * 7u)
+            {
+                comp.EnemyAI.Run(++tick, TICK_SECONDS);
+            }
+
+            Assert.AreEqual((float)EnemyAICompositionFixtures.MOB_HP, comp.ZoneCharacterStats.GetCurrentHP(mob));
+
+            // 60 damage would hold the tag; after the full heal a 40-damage hit by another player is the whole record.
+            comp.AutoAttackInnerDamageApplier.Apply(second, mob, Hit(40));
+            Assert.IsTrue(comp.ZoneInstancing.Pool.TryGetPlayerSlot(second, out byte slot));
+            comp.Movement.SeedForTesting(slot, second, MobPosition + Vector3.right * 15f, 0);
+            comp.EnemyAI.Run(++tick, TICK_SECONDS);
+            Assert.IsTrue(comp.EnemyAI.TryGetMobState(mob, out MobState state));
+            Assert.AreEqual(MobState.Pursuing, state);
+
+            comp.AutoAttackCombat.ReportKill(second, mob, MobPosition);
+            comp.EnemyAI.Run(++tick, TICK_SECONDS);
+            Assert.AreEqual(0u, comp.ZoneCurrency.GetBalance(CharA));
+            Assert.AreEqual((uint)GOLD, comp.ZoneCurrency.GetBalance(CharB));
+        }
+
         // ---------------------------------------------------------------- AC-10, AC-11
 
         [Test]

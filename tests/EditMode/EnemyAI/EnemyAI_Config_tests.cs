@@ -142,6 +142,8 @@ namespace IronGrind.Tests.EditMode.EnemyAI
             Assert.AreEqual(1.0f, values.PursuitRepositionThreshold, TOLERANCE);
             Assert.AreEqual(0.5f, values.ReturnArrivalThreshold, TOLERANCE);
             Assert.AreEqual(30, values.DeathLingerTicks);
+            Assert.AreEqual(5f, values.MobRegenPercentPerSecond, TOLERANCE);
+            Assert.AreEqual(2f, values.MobGiveUpRegenMultiplier, TOLERANCE);
         }
 
         [Test]
@@ -157,6 +159,8 @@ namespace IronGrind.Tests.EditMode.EnemyAI
             Assert.AreEqual(defaults.PursuitRepositionThreshold, values.PursuitRepositionThreshold, TOLERANCE);
             Assert.AreEqual(defaults.ReturnArrivalThreshold, values.ReturnArrivalThreshold, TOLERANCE);
             Assert.AreEqual(defaults.DeathLingerTicks, values.DeathLingerTicks);
+            Assert.AreEqual(defaults.MobRegenPercentPerSecond, values.MobRegenPercentPerSecond, TOLERANCE);
+            Assert.AreEqual(defaults.MobGiveUpRegenMultiplier, values.MobGiveUpRegenMultiplier, TOLERANCE);
             LogAssert.NoUnexpectedReceived();
         }
 

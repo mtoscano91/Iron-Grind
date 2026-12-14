@@ -2,7 +2,7 @@
 
 > **Status**: Approved (Pass 3 lean, 2026-05-25 — systems-index; header corrected 2026-11-13, /create-epics)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-12-14 (CR-AI-10: a disconnected player's ghost stays a valid target; quick spec `ghost-entry-on-disconnect-2026-12-14.md`). Previous: 2026-10-30 (Hit Detection `/create-stories`: facing convention aligned with Movement — 0° = +Z, clockwise, no conversion from `eulerAngles.y`; `FacingAngle` stored as `short` ×10; `CheckHit` call matches CR-HD-1; `MIN_WIND_UP_TICKS` owned here)
+> **Last Updated**: 2026-12-14 (CR-AI-3 retaliation, CR-AI-15 healing, AC-AI-27 to AC-AI-30, two knobs; quick spec `mob-healing-and-retaliation-2026-12-14.md`, no review pass). Previous: 2026-12-14 (CR-AI-10: a disconnected player's ghost stays a valid target; quick spec `ghost-entry-on-disconnect-2026-12-14.md`). Previous: 2026-10-30 (Hit Detection `/create-stories`: facing convention aligned with Movement — 0° = +Z, clockwise, no conversion from `eulerAngles.y`; `FacingAngle` stored as `short` ×10; `CheckHit` call matches CR-HD-1; `MIN_WIND_UP_TICKS` owned here)
 > **Implements Pillar**: Rhythm Mastery (primary), Earned Power (secondary)
 
 ## Overview
@@ -31,6 +31,8 @@ Within each 50ms server tick, the order is: (1) Status Effects, (2) Enemy AI, (3
 
 **CR-AI-3: Aggro detection**
 A Dormant mob scans for players within its `AggroRange` once per `AGGRO_SCAN_INTERVAL_TICKS`. The first player within `AggroRange` (XZ-plane squared-distance) at scan time becomes `TargetEntityID`. If multiple players qualify, the first encountered in entity list order wins. Aggro does not transfer once assigned.
+
+**Retaliation** *(added 2026-12-14, quick spec `mob-healing-and-retaliation-2026-12-14.md`)*: a `Dormant` mob hit by a player takes the first attacker as its target on its next tick, also outside `AggroRange`, if that player is a valid target (CR-AI-10). An attacker beyond `LeashRange` from the spawn point is not chased: the mob stays and counts as having given up (CR-AI-15). A mob with a target keeps it. A `Returning` mob ignores hits until it is home.
 
 **CR-AI-4: capturedForward locking**
 On `WindingUp` entry, the server reads the mob's `EntityState.FacingAngle`, converts to XZ-plane Vector3 (0° = +Z / `Vector3.forward`, clockwise — the same yaw as Unity's `transform.eulerAngles.y`, see F-AI-3), and stores it as `capturedForward`. This field is not updated again until the mob next enters `WindingUp`. On `AttackExecution`, `capturedForward` is passed to `CheckHit` unmodified.
@@ -80,6 +82,9 @@ At the start of each mob's AI tick, if HP ≤ 0 and the mob is not already in `D
 
 **CR-AI-14: pendingReturn lifecycle**
 `pendingReturn` is initialised to `false` at mob spawn. It is set to `true` when a leash breach or target invalidation occurs during `WindingUp` or `AttackExecution`. It is cleared to `false` on `Dormant` entry. It is not cleared by `Returning` entry alone — the `Dormant` entry invariant clears it as part of resetting mob state.
+
+**CR-AI-15: Healing out of combat** *(added 2026-12-14, quick spec `mob-healing-and-retaliation-2026-12-14.md`)*
+A damaged mob in `Dormant` or `Returning` heals `MOB_REGEN_PERCENT_PER_SECOND` percent of its effective MaxHP once per second (every 20 ticks). A mob that **gave up** heals at that rate × `MOB_GIVE_UP_REGEN_MULTIPLIER`. "Gave up" is set on every `Returning` entry, and on a hit by an attacker it cannot chase; it is cleared by a new target or at full HP, so the faster rate continues after the mob is home. No other state heals. When healing brings the mob to full HP, Enemy AI calls `ILootTableSystem.ClearMob(mobEntityID)`: earlier damage no longer counts for loot.
 
 ### States and Transitions
 
@@ -357,6 +362,8 @@ All upstream dependencies are now Approved. Navigation/Pathfinding GDD Approved 
 | `PURSUIT_REPOSITION_THRESHOLD` | 1.0m | [0.5, 3.0] | How far the target must move before `SetDestination` is re-issued. Lower = NavMesh calls per tick increase; higher = mobs visibly lag behind fast-moving targets. |
 | `RETURN_ARRIVAL_THRESHOLD` | 0.5m | [0.25, 2.0] | How close to spawn point triggers `Dormant` re-entry. Too small risks float precision jitter. Too large means mobs reset visibly off their spawn mark. |
 | `DEATH_LINGER_TICKS` | 30 (1,500ms) | [10, 100] | How long a dead mob body persists before despawning. Affects loot pickup window feel. |
+| `MOB_REGEN_PERCENT_PER_SECOND` | 5 | [0, 20] | Healing out of combat, percent of effective MaxHP. Too high: a player who pauses for a moment loses their progress. 0: no healing. |
+| `MOB_GIVE_UP_REGEN_MULTIPLIER` | 2 | [1, 5] | Faster healing after giving up a chase (CR-AI-15). 1: pulling a mob past its leash costs the player nothing extra. |
 | `ATTACK_RANGE_MIN` | 0.5m | fixed floor | Minimum `AttackRange` any MobDefinition can specify; enforced at startup. Do not tune — set by geometry constraints. |
 
 ### Per-Mob Parameters (in MobDefinition)
@@ -497,6 +504,18 @@ Spawn mob with `hasAttackedOnce = false`. Place target within `AttackRange`. Ass
 
 **AC-AI-26: OQ-AI-5 resolved — re-scan on target death in party (CR-AI-10)**
 Place mob in `Pursuing` with TargetEntityID = Player A. Place Player B within `AggroRange`. Set Player A HP to 0. On the next tick, assert mob does NOT transition to `Returning`. Assert `TargetEntityID` is reassigned to Player B. Assert mob continues in `Pursuing` toward Player B.
+
+**AC-AI-27: Healing rate and cadence (CR-AI-15)**
+Mob with MaxHP 100 at 50 HP in `Dormant`. After 19 ticks assert 50 HP; after 20 assert 55. Repeat after a `Returning` entry: assert 60, also once the mob is `Dormant`, until it is full. Assert no healing in `Pursuing`, `WindingUp`, `AttackExecution`, `Recovering` or `Dead`.
+
+**AC-AI-28: Full heal drops the loot record (CR-AI-15)**
+Assert `ClearMob` is called once when healing reaches MaxHP, and not on a partial heal.
+
+**AC-AI-29: Retaliation (CR-AI-3)**
+Hit a `Dormant` mob from outside `AggroRange` but within the leash: assert `Pursuing` with the attacker as target on the next tick. A second attacker does not take over. A `Returning` mob does not turn around.
+
+**AC-AI-30: Attacker beyond the leash (CR-AI-3, CR-AI-15)**
+Hit a `Dormant` mob from beyond `LeashRange`: assert it stays `Dormant` without a target and heals at the faster rate.
 
 ## Open Questions
 

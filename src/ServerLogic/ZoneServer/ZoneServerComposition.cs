@@ -2028,6 +2028,8 @@ namespace IronGrind.ServerLogic.ZoneServer
             private readonly ForwardingPlayerDeathStateReader _deathReader = new ForwardingPlayerDeathStateReader();
             // The provider Movement got (Story 008 AC-2: the service gets the same instance); null without one.
             private ITownRespawnPointProvider _respawnProvider;
+            // Set with Combat when Enemy AI will exist; BuildEnemyAI then gives it the system.
+            private MobRetaliationApplier _retaliation;
 
             public RealBackend(ZoneServerComposition owner, IZoneEnvironment environment)
             {
@@ -2987,7 +2989,8 @@ namespace IronGrind.ServerLogic.ZoneServer
                     new CharacterStatsZoneEntityStatReader(stats), resolver, _owner._enemyAIConfig,
                     _owner._returnSpeedCap, candidates, _owner.AutoAttackCombat,
                     _owner.Loot != null ? _owner.Loot.LootTable : new StandInLootTableService(),
-                    wiring.Pool.MaxMobs);
+                    wiring.Pool.MaxMobs, new CharacterStatsMobHealer(stats));
+                _retaliation.EnemyAI = enemyAI;
                 _owner.RegisterDisposable(enemyAI);
                 _owner.EnemyAI = enemyAI;
                 return enemyAI;
@@ -3066,6 +3069,13 @@ namespace IronGrind.ServerLogic.ZoneServer
             {
                 ZoneStats stats = _owner.ZoneCharacterStats;
                 IAutoAttackDamageApplier innerApplier = new CharacterStatsAutoAttackDamageApplier(stats);
+                if (_owner._navigationService != null)
+                {
+                    // Mob retaliation: the same shared applier reports player hits to Enemy AI, which is built later and set then.
+                    _retaliation = new MobRetaliationApplier(innerApplier);
+                    innerApplier = _retaliation;
+                }
+
                 if (_owner.Loot != null)
                 {
                     // TD-107: auto-attacks and skills both end here, so each player hit on a mob is recorded once.

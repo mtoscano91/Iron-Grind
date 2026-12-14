@@ -48,20 +48,37 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// <summary>DEATH_LINGER_TICKS safe range maximum.</summary>
         public const int DEATH_LINGER_TICKS_MAX = 100;
 
+        /// <summary>MOB_REGEN_PERCENT_PER_SECOND default, in percent of effective MaxHP.</summary>
+        public const float MOB_REGEN_PERCENT_PER_SECOND_DEFAULT = 5f;
+        /// <summary>MOB_REGEN_PERCENT_PER_SECOND safe range minimum (no healing).</summary>
+        public const float MOB_REGEN_PERCENT_PER_SECOND_MIN = 0f;
+        /// <summary>MOB_REGEN_PERCENT_PER_SECOND safe range maximum.</summary>
+        public const float MOB_REGEN_PERCENT_PER_SECOND_MAX = 20f;
+
+        /// <summary>MOB_GIVE_UP_REGEN_MULTIPLIER default.</summary>
+        public const float MOB_GIVE_UP_REGEN_MULTIPLIER_DEFAULT = 2f;
+        /// <summary>MOB_GIVE_UP_REGEN_MULTIPLIER safe range minimum.</summary>
+        public const float MOB_GIVE_UP_REGEN_MULTIPLIER_MIN = 1f;
+        /// <summary>MOB_GIVE_UP_REGEN_MULTIPLIER safe range maximum.</summary>
+        public const float MOB_GIVE_UP_REGEN_MULTIPLIER_MAX = 5f;
+
         private const string LOG_PREFIX = "[EnemyAIConfig] ";
 
         /// <summary>The defaults of every knob (code constant for tests and the no-asset composition path).</summary>
         public static EnemyAIConfigValues Defaults => new EnemyAIConfigValues(
             AGGRO_SCAN_INTERVAL_TICKS_DEFAULT, PURSUIT_REPOSITION_THRESHOLD_DEFAULT,
-            RETURN_ARRIVAL_THRESHOLD_DEFAULT, DEATH_LINGER_TICKS_DEFAULT);
+            RETURN_ARRIVAL_THRESHOLD_DEFAULT, DEATH_LINGER_TICKS_DEFAULT,
+            MOB_REGEN_PERCENT_PER_SECOND_DEFAULT, MOB_GIVE_UP_REGEN_MULTIPLIER_DEFAULT);
 
         private EnemyAIConfigValues(int aggroScanIntervalTicks, float pursuitRepositionThreshold,
-            float returnArrivalThreshold, int deathLingerTicks)
+            float returnArrivalThreshold, int deathLingerTicks, float mobRegenPercentPerSecond, float mobGiveUpRegenMultiplier)
         {
             AggroScanIntervalTicks = aggroScanIntervalTicks;
             PursuitRepositionThreshold = pursuitRepositionThreshold;
             ReturnArrivalThreshold = returnArrivalThreshold;
             DeathLingerTicks = deathLingerTicks;
+            MobRegenPercentPerSecond = mobRegenPercentPerSecond;
+            MobGiveUpRegenMultiplier = mobGiveUpRegenMultiplier;
         }
 
         /// <summary>AGGRO_SCAN_INTERVAL_TICKS: ticks between aggro scans of an idle mob, in [1, 10].</summary>
@@ -76,6 +93,12 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// <summary>DEATH_LINGER_TICKS: ticks a dead mob stays before release, in [10, 100].</summary>
         public int DeathLingerTicks { get; }
 
+        /// <summary>MOB_REGEN_PERCENT_PER_SECOND: percent of effective MaxHP healed per second out of combat, in [0, 20].</summary>
+        public float MobRegenPercentPerSecond { get; }
+
+        /// <summary>MOB_GIVE_UP_REGEN_MULTIPLIER: healing rate factor of a mob that gave up, in [1, 5].</summary>
+        public float MobGiveUpRegenMultiplier { get; }
+
         /// <summary>Builds the values, clamping each into its range with one warning per clamped knob.</summary>
         /// <param name="aggroScanIntervalTicks">AGGRO_SCAN_INTERVAL_TICKS.</param>
         /// <param name="pursuitRepositionThreshold">PURSUIT_REPOSITION_THRESHOLD.</param>
@@ -83,7 +106,9 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// <param name="deathLingerTicks">DEATH_LINGER_TICKS.</param>
         /// <returns>The values, every knob inside its range.</returns>
         public static EnemyAIConfigValues Create(int aggroScanIntervalTicks, float pursuitRepositionThreshold,
-            float returnArrivalThreshold, int deathLingerTicks)
+            float returnArrivalThreshold, int deathLingerTicks,
+            float mobRegenPercentPerSecond = MOB_REGEN_PERCENT_PER_SECOND_DEFAULT,
+            float mobGiveUpRegenMultiplier = MOB_GIVE_UP_REGEN_MULTIPLIER_DEFAULT)
         {
             return new EnemyAIConfigValues(
                 ClampKnob("AGGRO_SCAN_INTERVAL_TICKS", aggroScanIntervalTicks,
@@ -94,7 +119,11 @@ namespace IronGrind.ServerLogic.EnemyAI
                 ClampKnob("RETURN_ARRIVAL_THRESHOLD", returnArrivalThreshold,
                     RETURN_ARRIVAL_THRESHOLD_MIN, RETURN_ARRIVAL_THRESHOLD_MAX, RETURN_ARRIVAL_THRESHOLD_DEFAULT),
                 ClampKnob("DEATH_LINGER_TICKS", deathLingerTicks,
-                    DEATH_LINGER_TICKS_MIN, DEATH_LINGER_TICKS_MAX));
+                    DEATH_LINGER_TICKS_MIN, DEATH_LINGER_TICKS_MAX),
+                ClampKnob("MOB_REGEN_PERCENT_PER_SECOND", mobRegenPercentPerSecond,
+                    MOB_REGEN_PERCENT_PER_SECOND_MIN, MOB_REGEN_PERCENT_PER_SECOND_MAX, MOB_REGEN_PERCENT_PER_SECOND_DEFAULT),
+                ClampKnob("MOB_GIVE_UP_REGEN_MULTIPLIER", mobGiveUpRegenMultiplier,
+                    MOB_GIVE_UP_REGEN_MULTIPLIER_MIN, MOB_GIVE_UP_REGEN_MULTIPLIER_MAX, MOB_GIVE_UP_REGEN_MULTIPLIER_DEFAULT));
         }
 
         /// <summary>Builds the values from an asset, with the same clamping and warnings as <see cref="Create"/>.</summary>
@@ -109,7 +138,8 @@ namespace IronGrind.ServerLogic.EnemyAI
             }
 
             return Create(asset.AggroScanIntervalTicks, asset.PursuitRepositionThreshold,
-                asset.ReturnArrivalThreshold, asset.DeathLingerTicks);
+                asset.ReturnArrivalThreshold, asset.DeathLingerTicks,
+                asset.MobRegenPercentPerSecond, asset.MobGiveUpRegenMultiplier);
         }
 
         private static float ClampKnob(string knob, float value, float min, float max, float fallback)

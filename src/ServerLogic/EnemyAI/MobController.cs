@@ -37,6 +37,8 @@ namespace IronGrind.ServerLogic.EnemyAI
         private long _lastIssueTick = -1;
         private bool _repathOnResume;
         private bool _pendingReturnRescanOnly;
+        private EntityID? _pendingAttacker;
+        private int _regenTicks;
 
         /// <summary>Creates a controller for one mob. It starts Dormant.</summary>
         /// <param name="entityID">The mob's entity id.</param>
@@ -134,6 +136,12 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// <summary>Set by <see cref="EnemyAISystem"/> when the loot / MobDied routine has run for this mob (Story 011); guards it to once.</summary>
         internal bool DeathRoutineRan { get; set; }
 
+        /// <summary>
+        /// The mob gave up a chase, or was hit by a player it cannot chase: it heals at the faster rate (quick spec
+        /// mob-healing-and-retaliation-2026-12-14). Set on Returning entry; cleared by a new target or at full HP.
+        /// </summary>
+        internal bool GaveUp { get; private set; }
+
         /// <summary>Wind-up ticks left in WindingUp; the attack executes on the tick this reaches 0 (read by tests).</summary>
         internal int WindUpTicksRemaining => _windUpTicksRemaining;
 
@@ -183,6 +191,51 @@ namespace IronGrind.ServerLogic.EnemyAI
         }
 
         /// <summary>
+        /// Retaliation: remembers the first player that hit this mob while Dormant; the next <see cref="Tick"/> acts on it. In any
+        /// other state the hit is ignored: aggro does not transfer (CR-AI-3) and a Returning mob goes home first.
+        /// </summary>
+        /// <param name="attacker">The player that dealt the damage.</param>
+        internal void NotifyHit(EntityID attacker)
+        {
+            if (State == MobState.Dormant && !_pendingAttacker.HasValue)
+            {
+                _pendingAttacker = attacker;
+            }
+        }
+
+        /// <summary>
+        /// Counts the ticks this mob has been able to heal (Dormant or Returning, and damaged). At full HP the count restarts and
+        /// <see cref="GaveUp"/> is cleared; in a fight only the count restarts.
+        /// </summary>
+        /// <param name="intervalTicks">Ticks between two heals.</param>
+        /// <returns>The HP to heal now, or 0.</returns>
+        internal float TakeHealDue(int intervalTicks)
+        {
+            if (State != MobState.Dormant && State != MobState.Returning)
+            {
+                _regenTicks = 0;
+                return 0f;
+            }
+
+            int maxHp = _stats.GetEffectiveStat(EntityID, StatID.MaxHP);
+            if (_stats.GetCurrentHP(EntityID) >= maxHp)
+            {
+                _regenTicks = 0;
+                GaveUp = false;
+                return 0f;
+            }
+
+            if (++_regenTicks < intervalTicks)
+            {
+                return 0f;
+            }
+
+            _regenTicks = 0;
+            float percent = _config.MobRegenPercentPerSecond * (GaveUp ? _config.MobGiveUpRegenMultiplier : 1f);
+            return maxHp * percent / 100f;
+        }
+
+        /// <summary>
         /// Single state-entry routine. Dormant entry clears <see cref="PendingReturn"/> (CR-AI-14), the target, the cooldown state
         /// (<see cref="HasAttackedOnce"/>, <see cref="LastAttackExecutionTick"/>) and the re-scan-only flag, and restarts the
         /// aggro scan countdown (the first scan runs AGGRO_SCAN_INTERVAL_TICKS Dormant ticks later).
@@ -198,6 +251,16 @@ namespace IronGrind.ServerLogic.EnemyAI
             }
 
             State = state;
+            _pendingAttacker = null;
+            if (state == MobState.Returning)
+            {
+                GaveUp = true;
+            }
+            else if (state == MobState.Pursuing)
+            {
+                GaveUp = false;
+            }
+
             if (state == MobState.Dormant)
             {
                 PendingReturn = false;
@@ -277,6 +340,11 @@ namespace IronGrind.ServerLogic.EnemyAI
         /// </summary>
         private void TickDormant(uint currentTick)
         {
+            if (TryRetaliate(currentTick))
+            {
+                return;
+            }
+
             _ticksUntilScan--;
             if (_ticksUntilScan > 0)
             {
@@ -288,6 +356,32 @@ namespace IronGrind.ServerLogic.EnemyAI
             {
                 OnAggroAcquired(id, pos, currentTick);
             }
+        }
+
+        /// <summary>
+        /// Retaliation, also outside AggroRange: a valid attacker (CR-AI-10) becomes the target at once. One that is beyond the
+        /// leash or gone cannot be chased: the mob stays and heals at the faster rate.
+        /// </summary>
+        private bool TryRetaliate(uint currentTick)
+        {
+            if (!_pendingAttacker.HasValue)
+            {
+                return false;
+            }
+
+            EntityID attacker = _pendingAttacker.Value;
+            _pendingAttacker = null;
+            TargetEntityID = attacker;
+            TargetCheck check = CheckTarget(out Vector3 position);
+            if (check == TargetCheck.Ok)
+            {
+                OnAggroAcquired(attacker, position, currentTick);
+                return true;
+            }
+
+            TargetEntityID = null;
+            GaveUp |= check == TargetCheck.Invalid;
+            return false;
         }
 
         /// <summary>

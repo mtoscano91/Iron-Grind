@@ -67,18 +67,18 @@ The roster and loot tables keep their current test values (user decision 2026-12
 
 ## Acceptance Criteria
 
-- [ ] AC-1: A damaged `Dormant` mob heals 5% of effective MaxHP after 20 ticks, not at tick 19, and stops exactly at MaxHP.
-- [ ] AC-2: A mob that entered `Returning` heals 10% per second, also after reaching `Dormant`, until it is full or gets a target.
-- [ ] AC-3: No healing in `Pursuing`, `WindingUp`, `AttackExecution`, `Recovering` or `Dead`.
-- [ ] AC-4: An Enraged mob heals from its effective MaxHP.
-- [ ] AC-5: A `Dormant` mob hit from outside `AggroRange` pursues the attacker on its next tick.
-- [ ] AC-6: A mob with a target does not switch when another player hits it. A `Returning` mob does not turn around.
-- [ ] AC-7: A hit from a player beyond the leash causes no chase and starts the faster healing.
-- [ ] AC-8: At full HP the damage record is gone: a second player who then kills the mob gets the loot. A partly healed mob keeps its record.
-- [ ] AC-9: With every mob at full HP, the healing work allocates nothing.
+- [x] AC-1: A damaged `Dormant` mob heals 5% of effective MaxHP after 20 ticks, not at tick 19, and stops exactly at MaxHP.
+- [x] AC-2: A mob that entered `Returning` heals 10% per second, also after reaching `Dormant`, until it is full or gets a target.
+- [x] AC-3: No healing in `Pursuing`, `WindingUp`, `AttackExecution`, `Recovering` or `Dead`.
+- [x] AC-4: An Enraged mob heals from its effective MaxHP.
+- [x] AC-5: A `Dormant` mob hit from outside `AggroRange` pursues the attacker on its next tick.
+- [x] AC-6: A mob with a target does not switch when another player hits it. A `Returning` mob does not turn around.
+- [x] AC-7: A hit from a player beyond the leash causes no chase and starts the faster healing.
+- [x] AC-8: At full HP the damage record is gone: a second player who then kills the mob gets the loot. A partly healed mob keeps its record.
+- [x] AC-9: With every mob at full HP, the healing work allocates nothing.
 - [ ] AC-10 (manual): in the ClientBootstrap scene, a Bandicoot pulled past its leash walks home and its health visibly refills.
-- [ ] No regression: the EditMode suite passes (`!Database`).
+- [x] No regression: the EditMode suite passes (`!Database`): 10860 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?
 
-Yes, not applied yet. `enemy-ai.md`: CR-AI-3 (retaliation), a new healing rule, States table, Tuning Knobs. `loot-table-system.md`: CR-LT-4 (record dropped at full HP), species note (step sizes). `entities.yaml`: the two new constants.
+Yes, applied 2026-12-14 (healing is CR-AI-15). `enemy-ai.md`: CR-AI-3 (retaliation), a new healing rule, States table, Tuning Knobs. `loot-table-system.md`: CR-LT-4 (record dropped at full HP), species note (step sizes). `entities.yaml`: the two new constants.

@@ -1830,6 +1830,30 @@ constants:
     added: "2026-06-11"
     revised: ""
 
+  - name: MOB_REGEN_PERCENT_PER_SECOND
+    status: active
+    source: design/gdd/enemy-ai.md
+    referenced_by:
+      - design/gdd/enemy-ai.md
+    type: "float constant (tuning knob)"
+    value: 5
+    unit: "percent of effective MaxHP per second"
+    note: "CR-AI-15: healing of a Dormant or Returning mob, applied every 20 ticks. Safe range [0, 20]."
+    added: "2026-12-14"
+    revised: ""
+
+  - name: MOB_GIVE_UP_REGEN_MULTIPLIER
+    status: active
+    source: design/gdd/enemy-ai.md
+    referenced_by:
+      - design/gdd/enemy-ai.md
+    type: "float constant (tuning knob)"
+    value: 2
+    unit: "multiplier"
+    note: "CR-AI-15: factor on MOB_REGEN_PERCENT_PER_SECOND after the mob gave up, until it is full or has a new target. Safe range [1, 5]."
+    added: "2026-12-14"
+    revised: ""
+
   - name: MobEventBus
     status: active
     source: design/gdd/mob-spawning.md
