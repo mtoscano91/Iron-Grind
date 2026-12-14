@@ -549,15 +549,41 @@ namespace IronGrind.Tests.EditMode.Integration.ZoneInstancing
             var intake = new ZoneLogoutIntake(pool, _ => true, (_, __) => { begins++; return true; }, _ => { }, capacity: 2);
             LogAssert.Expect(LogType.Warning, new Regex("LogoutRequestOverflow: 1 request"));
             LogAssert.Expect(LogType.Warning, UnexpectedLogout);
+            LogAssert.Expect(LogType.Warning, UnexpectedLogout);
 
             intake.OnConnectionMessage(UNKNOWN_CLIENT, LogoutRequest.MessageTypeId, EntityID.Invalid, ReadOnlySpan<byte>.Empty);
-            intake.OnConnectionMessage(UNKNOWN_CLIENT, LogoutRequest.MessageTypeId, EntityID.Invalid, ReadOnlySpan<byte>.Empty);
-            intake.OnConnectionMessage(UNKNOWN_CLIENT, LogoutRequest.MessageTypeId, EntityID.Invalid, ReadOnlySpan<byte>.Empty);
+            intake.OnConnectionMessage(UNKNOWN_CLIENT + 1u, LogoutRequest.MessageTypeId, EntityID.Invalid, ReadOnlySpan<byte>.Empty);
+            intake.OnConnectionMessage(UNKNOWN_CLIENT + 2u, LogoutRequest.MessageTypeId, EntityID.Invalid, ReadOnlySpan<byte>.Empty);
             Assert.AreEqual(2, intake.PendingCount);
             intake.Drain(1u);
 
             Assert.AreEqual(0, intake.PendingCount);
             Assert.AreEqual(0, begins);
+        }
+
+        [Test]
+        public void test_logout_intake_repeats_from_one_connection_do_not_block_another_connection()
+        {
+            // Arrange
+            AddConnected(CLIENT_A, 0u);
+            P b = AddConnected(OBSERVER, 0u);
+            var started = new List<uint>();
+            var intake = new ZoneLogoutIntake(_wiring.Pool, _ => true, (account, __) => { started.Add(account); return true; },
+                _ => { }, capacity: 2);
+
+            // Act: more repeats than the capacity, then another client's logout
+            for (int i = 0; i < 5; i++)
+            {
+                intake.OnConnectionMessage(CLIENT_A, LogoutRequest.MessageTypeId, EntityID.Invalid, ReadOnlySpan<byte>.Empty);
+            }
+
+            intake.OnConnectionMessage(OBSERVER, LogoutRequest.MessageTypeId, EntityID.Invalid, ReadOnlySpan<byte>.Empty);
+            Assert.AreEqual(2, intake.PendingCount);
+            intake.Drain(1u);
+
+            // Assert
+            Assert.AreEqual(2, started.Count);
+            Assert.AreEqual(b.Account, started[1]);
         }
 
         [Test]

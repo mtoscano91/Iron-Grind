@@ -104,13 +104,18 @@ namespace IronGrind.ServerLogic.ZoneServer
             dispatcher.RegisterConnectionLevel(Descriptor, intake);
         }
 
-        /// <summary>Records one <see cref="LogoutRequest"/> (receive callback; records only, never logs).</summary>
+        /// <summary>Records one <see cref="LogoutRequest"/> (receive callback; records only, never logs). A connection already recorded since the last drain is ignored, so repeats from one client cannot use up the shared capacity.</summary>
         /// <param name="clientId">The connection the message arrived on.</param>
         /// <param name="messageTypeId">Always <see cref="LogoutRequest.MessageTypeId"/>; not inspected.</param>
         /// <param name="senderEntityId">Not carried by this type.</param>
         /// <param name="body">Empty.</param>
         public void OnConnectionMessage(uint clientId, ushort messageTypeId, EntityID senderEntityId, ReadOnlySpan<byte> body)
         {
+            if (_recorded.Contains(clientId))
+            {
+                return;
+            }
+
             if (_recorded.Count >= _capacity)
             {
                 if (_overflow < int.MaxValue)

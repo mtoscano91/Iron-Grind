@@ -69,17 +69,17 @@ Decisions (user, 2026-12-11):
 
 ## Acceptance Criteria
 
-- [ ] AC-1: An Entered client's `Leave()` sends exactly one `LogoutRequest` (`0xE137`, 10 bytes) and moves to `Leaving`.
-- [ ] AC-2: Through the real zone wiring, a `Connected` account's `LogoutRequest` gives exactly one `SaveSession(CleanLogout)`; on `Success`, on the save's completion tick: the entity is removed, every other in-zone client gets `PlayerLeftZone` with `DisconnectType.Graceful`, `NotifyZoneExit` is called once, the session is removed without entering `Disconnected_SessionActive`, and `DisconnectClient` is called once for that connection (AC-NC-26). (Corrected 2026-12-11 during implementation: no session end sends the gateway `SessionReleased` — that message is only for reservation release in `AdmittedEntries`; the logout path does what the TTL path does.)
-- [ ] AC-3: A save that returns `DatabaseError` (or times out) leaves the session `Connected`, the entity in the zone and the connection open; no `PlayerLeftZone`; one warning.
-- [ ] AC-4: A second `LogoutRequest` while the save is in flight starts no second save.
-- [ ] AC-5: A `LogoutRequest` from a connection with no slot, or whose account is not `Connected`, changes nothing and logs one `UnexpectedLogoutRequest` warning per connection; a non-empty body is dropped with one warning.
-- [ ] AC-6: A `LogoutRequest` and the heartbeat timeout in the same tick give the clean logout (`Graceful`), not a ghost.
-- [ ] AC-7: Client in `Leaving`: a transport disconnect ends the session without a reconnect attempt; with no disconnect, the session ends and the transport is stopped at 5 s (not before); no heartbeat is sent while leaving.
-- [ ] AC-8: `Leave()` outside `Entered` behaves as before (existing tests unchanged).
-- [ ] AC-9: The tick drain allocates nothing per tick when no request is pending.
-- [ ] AC-10 (manual): two-client run — B presses Leave; A sees B's entity removed within ~1 s; zone log shows the clean-logout save and `PlayerLeftZone ... Graceful`; no ghost.
-- [ ] No regression: existing EditMode suite passes (`!Database`).
+- [x] AC-1: An Entered client's `Leave()` sends exactly one `LogoutRequest` (`0xE137`, 10 bytes) and moves to `Leaving`.
+- [x] AC-2: Through the real zone wiring, a `Connected` account's `LogoutRequest` gives exactly one `SaveSession(CleanLogout)`; on `Success`, on the save's completion tick: the entity is removed, every other in-zone client gets `PlayerLeftZone` with `DisconnectType.Graceful`, `NotifyZoneExit` is called once, the session is removed without entering `Disconnected_SessionActive`, and `DisconnectClient` is called once for that connection (AC-NC-26). (Corrected 2026-12-11 during implementation: no session end sends the gateway `SessionReleased` — that message is only for reservation release in `AdmittedEntries`; the logout path does what the TTL path does.)
+- [x] AC-3: A save that returns `DatabaseError` (or times out) leaves the session `Connected`, the entity in the zone and the connection open; no `PlayerLeftZone`; one warning.
+- [x] AC-4: A second `LogoutRequest` while the save is in flight starts no second save.
+- [x] AC-5: A `LogoutRequest` from a connection with no slot, or whose account is not `Connected`, changes nothing and logs one `UnexpectedLogoutRequest` warning per connection; a non-empty body is dropped with one warning.
+- [x] AC-6: A `LogoutRequest` and the heartbeat timeout in the same tick give the clean logout (`Graceful`), not a ghost.
+- [x] AC-7: Client in `Leaving`: a transport disconnect ends the session without a reconnect attempt; with no disconnect, the session ends and the transport is stopped at 5 s (not before); no heartbeat is sent while leaving.
+- [x] AC-8: `Leave()` outside `Entered` behaves as before (existing tests unchanged).
+- [x] AC-9: The tick drain allocates nothing per tick when no request is pending.
+- [x] AC-10 (manual): two-client run — B presses Leave; A sees B's entity removed within ~1 s; zone log shows the clean-logout save and `PlayerLeftZone ... Graceful`; no ghost.
+- [x] No regression: existing EditMode suite passes (`!Database`).
 
 ## GDD Update Required?
 
