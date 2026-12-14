@@ -53,6 +53,10 @@ namespace IronGrind.LootTableSystem
             // The last proximity pickup failed with InventoryFull while the assignee was inside the radius.
             public bool Blocked;
 
+            // A pickup was due while the assignee's delivery gate was closed (CR-LT-7 save gate). It is tried on the first
+            // tick the gate is open; leaving the radius drops it, because re-entering makes the pickup due again.
+            public bool Deferred;
+
             // Sticky (CR-LT-13.1): a pickup of this item has failed with InventoryFull at least once.
             // Unlike Blocked it survives the assignee leaving the radius; it lives as long as the record.
             public bool BagFull;
@@ -70,6 +74,7 @@ namespace IronGrind.LootTableSystem
         private readonly IInventoryService _inventoryService;
         private readonly ICharacterPositionProvider _positionProvider;
         private readonly IItemDatabase _itemDatabase;
+        private readonly ILootDeliveryGate _deliveryGate;
         private readonly Dictionary<GroundItemID, Record> _items = new Dictionary<GroundItemID, Record>();
         private readonly List<GroundItemID> _expiredScratch = new List<GroundItemID>();
         private readonly List<GroundItemID> _claimScratch = new List<GroundItemID>();
@@ -109,17 +114,20 @@ namespace IronGrind.LootTableSystem
         /// <param name="inventoryService">Receives the automatic pickup calls (CR-LT-7) and the change event.</param>
         /// <param name="positionProvider">Supplies the assignee's position for the pickup radius check.</param>
         /// <param name="itemDatabase">Supplies the display name carried by the blocked and warning notices.</param>
-        /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+        /// <param name="deliveryGate">Holds pickups back during a protected save (CR-LT-7 save gate); null for none.</param>
+        /// <exception cref="ArgumentNullException">Any argument other than <paramref name="deliveryGate"/> is null.</exception>
         public GroundItemService(
             LootEquipmentCache equipmentCache,
             IInventoryService inventoryService,
             ICharacterPositionProvider positionProvider,
-            IItemDatabase itemDatabase)
+            IItemDatabase itemDatabase,
+            ILootDeliveryGate deliveryGate = null)
         {
             _equipmentCache = equipmentCache ?? throw new ArgumentNullException(nameof(equipmentCache));
             _inventoryService = inventoryService ?? throw new ArgumentNullException(nameof(inventoryService));
             _positionProvider = positionProvider ?? throw new ArgumentNullException(nameof(positionProvider));
             _itemDatabase = itemDatabase ?? throw new ArgumentNullException(nameof(itemDatabase));
+            _deliveryGate = deliveryGate;
             _inventoryService.OnInventoryChanged += HandleInventoryChanged;
         }
 
@@ -397,6 +405,7 @@ namespace IronGrind.LootTableSystem
         // Edge-triggered entry: only an outside -> inside transition attempts a pickup. Leaving the
         // radius clears the blocked flag. A blocked item whose assignee stayed inside and whose
         // inventory changed is a retry candidate (the free-slot check happens after the enumeration).
+        // While the delivery gate is closed nothing is collected; what was due is kept as Deferred.
         private void CollectTrigger(Record record)
         {
             bool inside = IsAssigneeInsideRadius(record);
@@ -405,15 +414,21 @@ namespace IronGrind.LootTableSystem
             if (!inside)
             {
                 record.Blocked = false;
+                record.Deferred = false;
+                return;
             }
 
-            if (entered)
+            bool isRetry = !entered && record.Blocked;
+            bool isDue = entered || record.Deferred || (isRetry && _changedSnapshot.Contains(record.AssignedTo));
+            if (!isDue)
             {
-                _claimScratch.Add(record.Id);
+                return;
             }
-            else if (record.Blocked && _changedSnapshot.Contains(record.AssignedTo))
+
+            record.Deferred = _deliveryGate != null && _deliveryGate.IsBlocked(record.AssignedTo);
+            if (!record.Deferred)
             {
-                _retryScratch.Add(record.Id);
+                (isRetry ? _retryScratch : _claimScratch).Add(record.Id);
             }
         }
 
@@ -592,6 +607,7 @@ namespace IronGrind.LootTableSystem
             record.WindowCloseTick = 0u;
             record.AssigneeInside = false;
             record.Blocked = false;
+            record.Deferred = false;
             record.BagFull = false;
             record.PauseBudgetRemaining = LootTableConstants.GROUND_ITEM_TTL_PAUSE_CAP_TICKS;
             if (freshPickupWindow || StaleDiscardComparer.IsTickExpired(currentTick, record.ExpiryTick))

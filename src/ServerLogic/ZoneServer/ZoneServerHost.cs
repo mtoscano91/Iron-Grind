@@ -52,6 +52,10 @@ namespace IronGrind.ServerLogic.ZoneServer
         // roster fails S2.
         [SerializeField] private MobRoster _mobRoster;
 
+        // TD-107: the loot tables, validated at S2 by ZoneLootDataLoader against the item database and the mob roster; a missing
+        // asset, an invalid table or a mob without a table fails S2.
+        [SerializeField] private IronGrind.LootTableSystem.LootTableSet _lootTables;
+
         // NPC Shop Story 009: the shop catalog, validated at S2 by ZoneShopCatalogLoader against the item database; a
         // missing or invalid catalog fails S2.
         [SerializeField] private NpcShopCatalog _shopCatalog;
@@ -79,10 +83,11 @@ namespace IronGrind.ServerLogic.ZoneServer
                     null, // close steps: the Zone Instancing wiring built at S5 (Story 014)
                     new UnitySceneLoader(gameObject, _registry, slot),
                     new ZoneDefinitionBoundsValidator(slot),
-                    new ZoneMobDataLoader(_mobRoster,
-                        new ZoneClassSkillDataLoader(_skillDatabase, _classDatabase,
-                            new ZoneShopCatalogLoader(_shopCatalog,
-                                new ZoneItemDataLoader(_items, new StandInZoneStaticDataLoader())))),
+                    new ZoneLootDataLoader(_lootTables, _mobRoster,
+                        new ZoneMobDataLoader(_mobRoster,
+                            new ZoneClassSkillDataLoader(_skillDatabase, _classDatabase,
+                                new ZoneShopCatalogLoader(_shopCatalog,
+                                    new ZoneItemDataLoader(_items, new StandInZoneStaticDataLoader()))))),
                     null, // zone state owner: the Zone Instancing wiring built at S5 (Story 014)
                     null, // gateway registration: the composition builds the real link registration at S5 (Gateway Story 011)
                     new FileZoneConfigSource(),

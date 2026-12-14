@@ -384,6 +384,15 @@ namespace IronGrind.ServerLogic.ZoneServer
         /// <summary>The mob registry the store, navigation and Enemy AI actually use; null before S5.</summary>
         internal IMobDefinitionRegistry MobRegistryInUse { get; private set; }
 
+        /// <summary>
+        /// Test seam (TD-107): the validated loot tables. Null means the S2 loader's tables (<see cref="IZoneLootData"/>); when the
+        /// loader has none either, Enemy AI gets the logging stand-in and no loot is built. The host's loader always has them.
+        /// </summary>
+        internal IronGrind.LootTableSystem.LootTableRegistry LootTablesOverride;
+
+        /// <summary>The zone's Loot Table System (TD-107); null before S5, after the Dispose pass, and without tables or Enemy AI.</summary>
+        internal ZoneLootModule Loot { get; private set; }
+
         /// <summary>The zone's mob runtime store, built at S5 (Enemy AI Story 013), also with a navigation seam; null before S5 and after the Dispose pass.</summary>
         internal MobRuntimeStore MobStore { get; private set; }
 
@@ -1743,6 +1752,8 @@ namespace IronGrind.ServerLogic.ZoneServer
                 case 4:
                     if (_zoneStateEntered)
                     {
+                        // TD-107: loot settles first, so what it delivers is in the closing saves. Never throws.
+                        Loot?.FlushForZoneClose();
                         CloseStepsOwner?.RunCloseSteps();
                     }
 
@@ -1862,6 +1873,7 @@ namespace IronGrind.ServerLogic.ZoneServer
             MobLifecycleMessages = null;
             MobLifecycleRecipients = null;
             EnemyAI = null;
+            Loot = null;
             // Mob Spawning Story 006: the spawner unsubscribed from the bus at close step 1; drop the references.
             MobSpawner = null;
             if (MobSpawnTimers != null)
@@ -2553,6 +2565,12 @@ namespace IronGrind.ServerLogic.ZoneServer
                     : new CompositeZoneSlotReleaseListener(
                         statusEffects, movement, new SkillSlotReleaseListener(skill), deathAndRespawn, _partyReleaseListener,
                         shopReleaseListener, consumableListener, partyChatListener, actionBarListener, sessionAuthority, _owner.AutoAttackCombat);
+                // TD-107: loot first, while the party registry still maps the leaving entity to its character.
+                if (_owner.Loot != null)
+                {
+                    releaseListeners = new CompositeZoneSlotReleaseListener(_owner.Loot, releaseListeners);
+                }
+
                 wiring.Pool.SetReleaseListener(releaseListeners);
                 var cycleBroadcast = new CycleTimerBroadcastStep(_owner.AutoAttackCombat, wiring.Pool, sendSeam, outbox);
                 Observe(nameof(CycleTimerBroadcastStep));
@@ -2626,6 +2644,8 @@ namespace IronGrind.ServerLogic.ZoneServer
                 _owner._damageCalculator = damageCalculator;
                 var autoAttackAdapter = new DamageCalculatorAutoAttackAdapter(damageCalculator);
 
+                // TD-107: before Combat, whose damage applier records the hits.
+                BuildLoot(wiring, movement, mobBus, mobStore);
                 BuildAutoAttackCombat(dispatcher, wiring, stateSource, statusEffects, movement, outbox, ruBatch,
                     mobStore, autoAttackAdapter);
                 EnemyAISystem enemyAI = BuildEnemyAI(wiring, movement, outbox, ruBatch, mobBus, mobStore, mobRegistry,
@@ -2642,10 +2662,43 @@ namespace IronGrind.ServerLogic.ZoneServer
                 return enemyAI;
             }
 
+            // TD-107 (quick spec loot-zone-wiring-2026-12-14): the Loot Table System over the zone's own systems. Built only with
+            // Enemy AI (which resolves the kills) and with tables from the S2 loader or the override.
+            private void BuildLoot(ZoneInstancingWiring wiring, MovementService movement, MobEventBus mobBus, MobRuntimeStore mobStore)
+            {
+                IronGrind.LootTableSystem.LootTableRegistry tables = _owner.LootTablesOverride
+                    ?? (_owner._staticDataLoader as IZoneLootData)?.LoadedLootTables;
+                if (_owner._navigationService == null || tables == null)
+                {
+                    return;
+                }
+
+                var loot = new ZoneLootModule(new ZoneLootModule.Dependencies
+                {
+                    Tables = tables,
+                    Items = _owner.ItemDatabaseInUse,
+                    Inventory = _owner.ZoneInventory,
+                    Currency = _owner.ZoneCurrency,
+                    Parties = _partyRegistry,
+                    Pool = wiring.Pool,
+                    Mobs = mobStore,
+                    MobEvents = mobBus,
+                    Stats = _owner.ZoneCharacterStats,
+                    Positions = new MovementPlayerPositionReader(movement),
+                    Gate = new ZoneLootDeliveryGate(_gate, wiring.SessionEnds.IsEndInFlight, _partyRegistry, wiring.Pool),
+                    Random = _owner.RandomProvider,
+                    CurrentTick = () => _tickLoop.ServerTickNumber
+                });
+                Observe(nameof(ZoneLootModule));
+                _owner.RegisterDisposable(loot);
+                _owner.Loot = loot;
+            }
+
             // The phase-3 order, listed in ONE place (ADR-014, CR-AI-2; construction order is not step order):
             // ZoneInstancingWiring (added in BuildZoneInstancing), NavigationPhaseStep (phases 1-2), Mob Spawning
             // (MobSpawningPhaseStep, Mob Spawning Story 006), Status Effects,
-            // Movement, Enemy AI, Auto-Attack Combat, Skill cast, Gateway link pump, the Party tick step
+            // Movement, Enemy AI, Auto-Attack Combat, Skill cast, Loot (TD-107: ground items, then auctions, on this tick's
+            // positions; only when it was built), Gateway link pump, the Party tick step
             // (Party System Story 011: after dispatch and simulation, before the outbound flush), then Enemy AI's
             // MobPositionIntegrationStep (ADR-002 phase 4, last). Navigation step and Enemy AI exist only when the
             // composition built the navigation itself (no INavigationProvider with a passed seam).
@@ -2686,6 +2739,11 @@ namespace IronGrind.ServerLogic.ZoneServer
 
                 steps.Add(_owner.AutoAttackCombat);
                 steps.Add(_owner.SkillStep);
+                if (_owner.Loot != null)
+                {
+                    steps.Add(_owner.Loot);
+                }
+
                 steps.Add(linkPump);
                 steps.Add(partyStep);
                 steps.Add(selfResourceStep);
@@ -2927,7 +2985,8 @@ namespace IronGrind.ServerLogic.ZoneServer
                     new MovementPlayerPositionReader(movement), _deathReader);
                 var enemyAI = new EnemyAISystem(_owner._zoneId, bus, store, registry, _owner._navigationService,
                     new CharacterStatsZoneEntityStatReader(stats), resolver, _owner._enemyAIConfig,
-                    _owner._returnSpeedCap, candidates, _owner.AutoAttackCombat, new StandInLootTableService(),
+                    _owner._returnSpeedCap, candidates, _owner.AutoAttackCombat,
+                    _owner.Loot != null ? _owner.Loot.LootTable : new StandInLootTableService(),
                     wiring.Pool.MaxMobs);
                 _owner.RegisterDisposable(enemyAI);
                 _owner.EnemyAI = enemyAI;
@@ -3006,7 +3065,13 @@ namespace IronGrind.ServerLogic.ZoneServer
                 IAutoAttackDamageCalculator calculator)
             {
                 ZoneStats stats = _owner.ZoneCharacterStats;
-                var innerApplier = new CharacterStatsAutoAttackDamageApplier(stats);
+                IAutoAttackDamageApplier innerApplier = new CharacterStatsAutoAttackDamageApplier(stats);
+                if (_owner.Loot != null)
+                {
+                    // TD-107: auto-attacks and skills both end here, so each player hit on a mob is recorded once.
+                    innerApplier = new LootDamageRecordingApplier(innerApplier, _owner.Loot.LootTable, _partyRegistry, mobStore);
+                }
+
                 _owner.AutoAttackInnerDamageApplier = innerApplier;
                 var damageApplier = new DamageOutputApplier(innerApplier,
                     new AutoAttackDamageOutputEmitter(wiring.Pool, _owner._zoneId, outbox, ruBatch));

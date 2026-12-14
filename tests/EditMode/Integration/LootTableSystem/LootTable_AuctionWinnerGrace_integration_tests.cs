@@ -155,7 +155,7 @@ namespace IronGrind.Tests.EditMode.Integration.LootTableSystem
         }
 
         // A party of four (A, B, C, D), each registered with STARTING_GOLD; every bag has a free slot.
-        private Rig BuildRig()
+        private Rig BuildRig(ILootDeliveryGate gate = null)
         {
             var equipment = new List<ItemDefinition>
             {
@@ -184,7 +184,7 @@ namespace IronGrind.Tests.EditMode.Integration.LootTableSystem
             rig.Ground.OnGroundItemAssigned += rig.RecordAssigned;
             rig.Ground.OnBagFullPickupBlocked += rig.RecordBlocked;
             rig.Distributor = new LootDropDistributor(rig.Parties, rig.Cache, rig.Ground, rig.ReadTick);
-            rig.Auction = new LootAuctionService(rig.Ground, rig.Parties, rig.Cache, rig.Gold, rig.Inventory);
+            rig.Auction = new LootAuctionService(rig.Ground, rig.Parties, rig.Cache, rig.Gold, rig.Inventory, gate);
             rig.Auction.OnAuctionResolved += rig.RecordResolved;
             _rig = rig;
             return rig;
@@ -313,6 +313,87 @@ namespace IronGrind.Tests.EditMode.Integration.LootTableSystem
             AssertPoolPaid(rig, SHARE_OF_FOUR, CharA, CharB, CharC, CharD);
             AssertResolvedOnce(rig, id, CharA, SHARE_OF_FOUR, false);
             Assert.AreEqual(NO_EVENTS, rig.Blocked.Count);
+        }
+
+        // -----------------------------------------------------------------------
+        // AC-LT-27: save gate (TD-059)
+        // -----------------------------------------------------------------------
+
+        [Test]
+        public void Tick_HighestBidderBlockedAtClose_SpendsNothingAndTriesNoOtherBidderUntilTheBlockEnds()
+        {
+            var gate = new SettableDeliveryGate();
+            Rig rig = BuildRig(gate);
+            GroundItemID id = OpenDarkSteelAuctionWithThreeBids(rig);
+            gate.Blocked.Add(CharA);
+
+            RunTick(rig, WINDOW_CLOSE_TICK);
+            RunTick(rig, WINDOW_CLOSE_TICK + 1u);
+
+            Assert.AreEqual(NO_CALLS, rig.Gold.Spends.Count);
+            Assert.AreEqual(NO_EVENTS, rig.Resolved.Count);
+            Assert.AreEqual(NO_EVENTS, rig.Blocked.Count);
+            AssertStillAuctioning(rig, id);
+
+            gate.Blocked.Clear();
+            RunTick(rig, WINDOW_CLOSE_TICK + 2u);
+
+            AssertSingleSpend(rig, CharA, BID_FOUR_HUNDRED);
+            AssertResolvedOnce(rig, id, CharA, SHARE_OF_FOUR, false);
+        }
+
+        [Test]
+        public void Tick_HighestBidderBlockedPastTheExpiryTick_KeepsTheItemUntilTheBlockEnds()
+        {
+            var gate = new SettableDeliveryGate();
+            Rig rig = BuildRig(gate);
+            GroundItemID id = OpenDarkSteelAuctionWithTwoBids(rig);
+            gate.Blocked.Add(CharA);
+            RunTick(rig, WINDOW_CLOSE_TICK);
+
+            RunTick(rig, PAST_EXPIRY_TICK);
+            AssertStillAuctioning(rig, id);
+            gate.Blocked.Clear();
+            RunTick(rig, PAST_EXPIRY_TICK + 1u);
+
+            AssertResolvedOnce(rig, id, CharA, SHARE_OF_FOUR, false);
+        }
+
+        [Test]
+        public void Tick_ReservedBidderFreesASlotWhileBlocked_StillWinsAfterTheGraceDeadline()
+        {
+            var gate = new SettableDeliveryGate();
+            Rig rig = BuildRig(gate);
+            GroundItemID id = OpenDarkSteelAuctionWithTwoBids(rig);
+            FillBag(rig, CharA);
+            RunTick(rig, WINDOW_CLOSE_TICK);
+            gate.Blocked.Add(CharA);
+            FreeASlot(rig, CharA);
+            RunTick(rig, MID_GRACE_TICK);
+            RunTick(rig, FIRST_DEADLINE_TICK);
+            Assert.AreEqual(NO_EVENTS, rig.Resolved.Count);
+
+            gate.Blocked.Clear();
+            RunTick(rig, FIRST_DEADLINE_TICK + 1u);
+
+            AssertSingleSpend(rig, CharA, BID_FOUR_HUNDRED);
+            AssertResolvedOnce(rig, id, CharA, SHARE_OF_FOUR, false);
+        }
+
+        [Test]
+        public void ResolveAllForTeardown_HighestBidderBlocked_SkipsThemWithoutSpendingTheirGold()
+        {
+            var gate = new SettableDeliveryGate();
+            Rig rig = BuildRig(gate);
+            GroundItemID id = OpenDarkSteelAuctionWithTwoBids(rig);
+            gate.Blocked.Add(CharA);
+
+            rig.Auction.ResolveAllForTeardown(MID_GRACE_TICK);
+
+            AssertSingleSpend(rig, CharB, BID_THREE_FIFTY);
+            Assert.AreEqual(ONE_EVENT, rig.Resolved.Count);
+            Assert.AreEqual(id, rig.Resolved[0].GroundItemId);
+            Assert.AreEqual(CharB, rig.Resolved[0].WinnerCharacterId);
         }
 
         // -----------------------------------------------------------------------

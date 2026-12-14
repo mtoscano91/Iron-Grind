@@ -45,6 +45,10 @@ namespace IronGrind.LootTableSystem
             // until it is read, so a tick that fails before the read does not lose the change.
             public bool SlotCheckDue;
 
+            // The reserved bidder freed a slot during the grace but their delivery gate was closed: the check is still owed
+            // to them after the deadline (CR-LT-9 save gate).
+            public bool SlotCheckDeferred;
+
             // At least one grace was started: the delivered item gets a fresh pickup window (CR-LT-9.1).
             public bool HadGrace;
 
@@ -61,6 +65,7 @@ namespace IronGrind.LootTableSystem
         private readonly LootEquipmentCache _equipmentCache;
         private readonly ICurrencyService _currencyService;
         private readonly IInventoryService _inventoryService;
+        private readonly ILootDeliveryGate _deliveryGate;
         private readonly Dictionary<GroundItemID, List<Bid>> _bids = new Dictionary<GroundItemID, List<Bid>>();
         private readonly Dictionary<GroundItemID, PendingResolution> _pending = new Dictionary<GroundItemID, PendingResolution>();
         private readonly HashSet<GroundItemID> _openAuctions = new HashSet<GroundItemID>();
@@ -93,19 +98,22 @@ namespace IronGrind.LootTableSystem
         /// <param name="equipmentCache">Supplies the item's <c>SellPriceGold</c> (the bid floor).</param>
         /// <param name="currencyService">Debits the winning bid and pays the pool share to the members.</param>
         /// <param name="inventoryService">Answers whether a bidder has a free slot, and raises the change event a winner grace waits for.</param>
-        /// <exception cref="ArgumentNullException">Any argument is null.</exception>
+        /// <param name="deliveryGate">Delays a bidder during a protected save (CR-LT-9 save gate); null for none.</param>
+        /// <exception cref="ArgumentNullException">Any argument other than <paramref name="deliveryGate"/> is null.</exception>
         public LootAuctionService(
             IGroundItemService groundItems,
             IPartyService partyService,
             LootEquipmentCache equipmentCache,
             ICurrencyService currencyService,
-            IInventoryService inventoryService)
+            IInventoryService inventoryService,
+            ILootDeliveryGate deliveryGate = null)
         {
             _groundItems = groundItems ?? throw new ArgumentNullException(nameof(groundItems));
             _partyService = partyService ?? throw new ArgumentNullException(nameof(partyService));
             _equipmentCache = equipmentCache ?? throw new ArgumentNullException(nameof(equipmentCache));
             _currencyService = currencyService ?? throw new ArgumentNullException(nameof(currencyService));
             _inventoryService = inventoryService ?? throw new ArgumentNullException(nameof(inventoryService));
+            _deliveryGate = deliveryGate;
             _groundItems.OnGroundItemSpawned += HandleGroundItemSpawned;
             _groundItems.OnGroundItemDespawned += HandleGroundItemDespawned;
             _inventoryService.OnInventoryChanged += HandleInventoryChanged;
@@ -440,7 +448,7 @@ namespace IronGrind.LootTableSystem
             out bool isFallback)
         {
             isFallback = false;
-            bool passedOverForFullBag = false;
+            bool passedOver = false;
             while (pending.Remaining.Count > 0)
             {
                 Bid bid = pending.Remaining[0];
@@ -450,9 +458,10 @@ namespace IronGrind.LootTableSystem
                     continue;
                 }
 
-                if (!_inventoryService.HasFreeSlot(bid.Bidder))
+                // Teardown cannot wait for a save to finish, so a blocked bidder is passed over like a full bag.
+                if (IsDeliveryBlocked(bid.Bidder) || !_inventoryService.HasFreeSlot(bid.Bidder))
                 {
-                    passedOverForFullBag = true;
+                    passedOver = true;
                     continue;
                 }
 
@@ -463,7 +472,7 @@ namespace IronGrind.LootTableSystem
             }
 
             isFallback = true;
-            if (passedOverForFullBag)
+            if (passedOver)
             {
                 _groundItems.DespawnAuctionItem(id);
             }
@@ -539,6 +548,11 @@ namespace IronGrind.LootTableSystem
             RaiseResolved(new AuctionResolvedEventArgs(id, pending.Winner, pending.GoldPerMember, isFallback, item.PartyId));
         }
 
+        private bool IsDeliveryBlocked(CharacterID bidder)
+        {
+            return _deliveryGate != null && _deliveryGate.IsBlocked(bidder);
+        }
+
         // Runs the grace check, then the close sequence. Returns true when the auction reached its
         // final outcome, false when it is (still) held in a grace.
         private bool Advance(
@@ -555,17 +569,29 @@ namespace IronGrind.LootTableSystem
             {
                 Bid reserved = pending.Reserved;
                 bool stillMember = IsMember(members, memberCount, reserved.Bidder);
-                if (stillMember && !StaleDiscardComparer.IsTickExpired(currentTick, pending.GraceDeadline))
+                bool expired = StaleDiscardComparer.IsTickExpired(currentTick, pending.GraceDeadline);
+                if (stillMember && (!expired || pending.SlotCheckDeferred))
                 {
                     // Only a bag that changed and now has room can end the wait; a disconnect changes nothing.
                     if (!pending.SlotCheckDue)
                     {
                         return false;
                     }
+                    if (IsDeliveryBlocked(reserved.Bidder))
+                    {
+                        pending.SlotCheckDeferred = true;
+                        return false;
+                    }
                     pending.SlotCheckDue = false;
+                    pending.SlotCheckDeferred = false;
                     if (!_inventoryService.HasFreeSlot(reserved.Bidder))
                     {
-                        return false;
+                        if (!expired)
+                        {
+                            return false;
+                        }
+                        pending.InGrace = false;
+                        return RunCloseSequence(id, party, pending, members, memberCount, currentTick, out isFallback);
                     }
                     pending.InGrace = false;
                     if (TryPayAndAward(id, pending, reserved, members, memberCount, currentTick))
@@ -594,8 +620,15 @@ namespace IronGrind.LootTableSystem
             while (pending.Remaining.Count > 0)
             {
                 Bid bid = pending.Remaining[0];
+                bool isMember = IsMember(members, memberCount, bid.Bidder);
+                if (isMember && IsDeliveryBlocked(bid.Bidder))
+                {
+                    // Kept first in line and tried again next tick: no gold, no grace, no disqualification.
+                    return false;
+                }
+
                 pending.Remaining.RemoveAt(0);
-                if (!IsMember(members, memberCount, bid.Bidder))
+                if (!isMember)
                 {
                     continue;
                 }
@@ -616,6 +649,7 @@ namespace IronGrind.LootTableSystem
 
                 pending.InGrace = true;
                 pending.SlotCheckDue = false;
+                pending.SlotCheckDeferred = false;
                 pending.Reserved = bid;
                 pending.GraceDeadline = unchecked(currentTick + (uint)LootTableConstants.AUCTION_WINNER_GRACE_TICKS);
                 pending.HadGrace = true;
