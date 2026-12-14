@@ -16,6 +16,7 @@ using IronGrind.ItemDatabase;
 using IronGrind.LevelingSystem;
 using IronGrind.SkillSystem;
 using IronGrind.UI.CombatUI;
+using IronGrind.UI.PlayerResources;
 using IronGrind.UI.TargetFrame;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
@@ -57,7 +58,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private const string ITEM_ASSET_FOLDER = "Assets/data/items";
         private const int HARNESS_FRAME_RATE = 30;
         private const float BUTTON_X = 10f;
-        private const float BUTTON_TOP = 10f;
+        // Below the player HP / MP panel (8 dp margin + 46 dp).
+        private const float BUTTON_TOP = 64f;
         private const float BUTTON_GAP = 10f;
         private const float BUTTON_WIDTH = 160f;
         private const float BUTTON_HEIGHT = 40f;
@@ -120,6 +122,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private TargetHealthLog _targetHealthLog;
         private TargetFrameController _targetFrame;
         private TargetRingController _targetRing;
+        private PlayerResourceController _playerResources;
         private EntityLifecycleLog _entityLifecycleLog;
         private readonly List<uint> _nearestScratch = new List<uint>();
         private VisualElement _debugRoot;
@@ -336,6 +339,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
                 _entityCatalog.GetMobName, OnTargetFrameTapped);
             _targetRing = new TargetRingController(targets, _composition.Entities, _composition.Death, _pool.TryGetView,
                 _entityConfig);
+            _playerResources = new PlayerResourceController(_composition.Resources, _composition.Death);
+            _composition.MpBarFlash.SetTarget(_playerResources);
             var mobTap = new MobTapSelector(_composition.Entities,
                 new EntityViewScreenBounds(_pool, _cameraFollow.GetComponent<Camera>()), targets, _composition.Death,
                 PixelsPerDp, OnMobTapped);
@@ -375,7 +380,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
             }
 
             _targetHealthLog?.Tick();
-            TickTargetFrame();
+            TickHud();
 
             // Rebinds when the controller's facing object changed (Initialize after Start rebuilds its AutoRunState).
             if (_session.State == ClientZoneSessionState.Entered && _movement != null && _movement.State != null
@@ -402,16 +407,20 @@ namespace IronGrind.DevHarness.ClientBootstrap
         }
 
         // On the action bar document: it has the safe-area root and is the movement controller's second touch-blocker panel.
-        private void TickTargetFrame()
+        private void TickHud()
         {
             UIDocument document = _presenter != null ? _presenter.GetComponent<UIDocument>() : null;
-            if (_targetFrame == null || document == null || document.rootVisualElement == null)
+            if (_targetFrame == null || _playerResources == null || document == null || document.rootVisualElement == null)
             {
                 return;
             }
 
-            _targetFrame.Attach(document.rootVisualElement.Q<VisualElement>(HUD_ROOT_NAME));
-            _targetFrame.Tick(reduceMotion: false);
+            VisualElement hudRoot = document.rootVisualElement.Q<VisualElement>(HUD_ROOT_NAME);
+            bool reduceMotion = _composition.ReduceMotion.IsReduceMotionOn;
+            _playerResources.Attach(hudRoot);
+            _playerResources.Tick(Time.unscaledDeltaTime, reduceMotion);
+            _targetFrame.Attach(hudRoot);
+            _targetFrame.Tick(reduceMotion);
         }
 
         // Screen pixels per dp of the action bar panel (1 until it is laid out).
@@ -468,6 +477,9 @@ namespace IronGrind.DevHarness.ClientBootstrap
             _targetFrame = null;
             _targetRing?.Dispose();
             _targetRing = null;
+            _composition?.MpBarFlash.SetTarget(null);
+            _playerResources?.Dispose();
+            _playerResources = null;
             _targetHealthLog?.Dispose();
             _targetHealthLog = null;
             _entityLifecycleLog?.Dispose();

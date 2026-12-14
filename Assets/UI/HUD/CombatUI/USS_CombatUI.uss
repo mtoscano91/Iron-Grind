@@ -622,3 +622,91 @@
     color: var(--color-primary-text);
     -unity-text-align: middle-center;
 }
+
+/* ---------------------------------------------------------------------------
+ * Player HP and MP bars (design/ux/hud.md Player Resource Cluster; quick spec player-resource-bars-2026-12-14). Built by
+ * PlayerResourceView under CombatUI_Root, whose margin gives the 8 dp to the safe area. 178 x 46 dp: its right edge is at
+ * x 186, clear of the target frame (x 243 on the SE). The border is always there, so lighting it moves nothing.
+ * ------------------------------------------------------------------------- */
+.player-resources {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 178px;
+    height: 46px;
+    padding: 6px 8px;
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    border-radius: 4px;
+    background-color: var(--color-panel-dark);
+}
+
+.resource-bar {
+    width: 160px;
+    border-width: 1px;
+    border-color: var(--color-panel-border);
+    background-color: rgb(12, 13, 15);
+    overflow: hidden;
+}
+
+.resource-bar--hp {
+    height: 16px;
+}
+
+.resource-bar--mp {
+    height: 12px;
+    margin-top: 4px;
+}
+
+.resource-bar__fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    transform-origin: left center;
+}
+
+.resource-bar--hp > .resource-bar__fill {
+    background-color: var(--color-hp-fill);
+}
+
+.resource-bar--mp > .resource-bar__fill {
+    background-color: var(--color-mp-fill);
+}
+
+.resource-bar--critical > .resource-bar__fill,
+.resource-bar--flash > .resource-bar__fill {
+    background-color: var(--color-danger-alert);
+}
+
+/* The track turns red too: with little mana left the fill alone would be too small to see. */
+.resource-bar--flash {
+    background-color: rgb(110, 30, 30);
+}
+
+.resource-bar--alert-border,
+.resource-bar--flash {
+    border-color: var(--color-danger-alert);
+}
+
+/* Dark outline: light text on the amber fill is not readable without it. */
+.resource-bar__number {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    -unity-font-style: bold;
+    color: var(--color-primary-text);
+    -unity-text-outline-width: 0.6px;
+    -unity-text-outline-color: rgb(12, 13, 15);
+    -unity-text-align: middle-center;
+}
+
+.resource-bar--mp > .resource-bar__number {
+    font-size: 9px;
+}

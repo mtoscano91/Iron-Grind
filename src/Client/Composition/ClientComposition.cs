@@ -57,7 +57,7 @@ namespace IronGrind.Client.Composition
             Presentation = new ClientActionSlotPresentationSource(SkillCatalog, items);
             TargetSelection = new ClientTargetSelection();
             TickClock = new SessionTickClock(session, clock);
-            MpBarFlash = new NoOpMpBarFlashSink();
+            MpBarFlash = new MpBarFlashRelay();
             ReduceMotion = new ReduceMotionOffSource();
 
             SkillCastSender = new ClientSkillCastRequestSender(session);
@@ -111,8 +111,8 @@ namespace IronGrind.Client.Composition
         /// <summary>Tick clock over the session's last server tick, advanced locally between envelopes (Story 013).</summary>
         public SessionTickClock TickClock { get; }
 
-        /// <summary>Placeholder MP bar flash sink (HUD epic).</summary>
-        public IMpBarFlashSink MpBarFlash { get; }
+        /// <summary>Passes the "not enough mana" flash to the HUD MP bar; the HUD sets itself as the target.</summary>
+        public MpBarFlashRelay MpBarFlash { get; }
 
         /// <summary>Placeholder Reduce Motion source, always off (settings epic).</summary>
         public IReduceMotionSource ReduceMotion { get; }

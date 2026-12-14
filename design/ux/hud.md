@@ -162,14 +162,14 @@ Anchor: top-left corner, 8dp from each safe area edge. Panel shape: chamfered re
 **Row 2 — HP Bar** (gap above: 4dp, height: 16dp)
 - Fill: Vital Amber `#E8A020`; width: 160dp
 - Left endcap: heart icon (`ui_icon_hp_heart`), 14×14dp, always visible, Primary Text color
-- Right of bar: HP numeric `Mathf.FloorToInt(CurrentHP)`, 13sp Bold, 4dp gap
-- Critical state: skull replaces heart; 1px Danger Alert `#E84040` pulsing border (2 Hz)
+- On the bar, centered: `current / max`, 10sp Bold with a dark outline (user decision 2026-12-14, `design/quick-specs/player-resource-bars-2026-12-14.md`; before: 13sp, right of the bar)
+- Critical state: red fill `#E84040`; skull replaces heart (no icon art yet); 1px Danger Alert `#E84040` pulsing border (2 Hz)
 - Non-interactive — `PickingMode.Ignore` on element; `UsageHints.DynamicTransform`; fill via `style.scale` X-axis per ADR-005
 
 **Row 3 — MP Bar** (gap above: 4dp, height: 12dp)
 - Fill: Skill Blue `#2E6EBF`; width: 160dp
 - Left endcap: gem icon (`ui_icon_mp_gem`), 12×12dp, always visible
-- No numeric display at MVP
+- On the bar, centered: `current / max`, 9sp Bold with a dark outline (user decision 2026-12-14)
 - Non-interactive; same ADR-005 fill pattern
 
 **Row 4 — Auto-Attack Charge Bar** (gap above: 4dp, height: 8dp)
@@ -423,7 +423,7 @@ All fill bars (HP, MP, XP, charge bar, party frame HP, target HP, loot pie) use 
 | Bar | Fill change | Number change |
 |-----|------------|---------------|
 | HP | 150ms ease-out cubic when decreasing; instant when increasing (healing should feel immediate) | Instant — no lerp |
-| MP | 120ms ease-out cubic | N/A (no numeric display at MVP) |
+| MP | 120ms ease-out cubic | Instant — no lerp |
 | XP | Instant (XP increments are discrete per-kill rewards; no mid-kill lerp) | N/A |
 | Charge bar | Driven by Auto-Attack Combat GDD tick timer — smooth, per-tick | N/A |
 | Party frame HP | Instant | N/A |

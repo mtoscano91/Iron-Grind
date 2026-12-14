@@ -8841,3 +8841,5 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Selection ring suite 10913 passed / 0 failed; committed with EntityEliteMob.mat. Next: AC-8 manual run (start zone 1 on 'ready'; no server rebuild).
 - Selection ring AC-8 PASS (blue); user then asked for red: TargetRing.mat now #E84040, spec, pattern row, test and evidence updated, NOT committed, suite not re-run (Editor open). Waiting for the user to look at the red ring. Open: art bible 4.2 exception note.
 - Red ring suite 10913 passed / 0 failed; art bible 4.2 exception added; committed. Selection ring DONE. Next candidates: loot client job (needs a quick spec), player HP/MP bars.
+- Player HP/MP bars WRITTEN (spec player-resource-bars-2026-12-14.md; src/Client/UI/PlayerResources, MpBarFlashRelay, USS, harness TickHud; numbers on both bars by user decision), suite pending, NOT committed. entities.yaml: no change (no new entity or value).
+- Player bars suite 10936 passed / 0 failed. NOT committed (ask). Next: AC-9 manual run (start zone 1 on 'ready'; gateway, Caddy, PostgreSQL up; no server rebuild).

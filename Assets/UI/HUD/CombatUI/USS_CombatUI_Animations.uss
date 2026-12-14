@@ -41,3 +41,18 @@
 .target-frame--no-motion {
     transition-duration: 0s;
 }
+
+/* Player bars (design/ux/hud.md Bar Fill Animation). Healing, the first values and Reduce Motion: instant. */
+.resource-bar__fill {
+    transition-property: scale;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out-cubic;
+}
+
+.resource-bar--mp > .resource-bar__fill {
+    transition-duration: 120ms;
+}
+
+.resource-bar--instant > .resource-bar__fill {
+    transition-duration: 0s;
+}

@@ -28,16 +28,18 @@ The HUD is permanently visible during gameplay. It cannot be toggled off by the 
 The HUD subscribes to `OnStatChanged(EntityID, StatID)` for the local player's EntityID. It MUST NOT poll `GetEffectiveStat` on a per-frame basis. Inside the handler, the HUD MAY call `GetEffectiveStat(StatID)` to read the current value; it MUST NOT call any write operations (Character Stats Rule 8).
 
 **CR-HUD-3: HP Display**
-HP bar fill = `Clamp01(CurrentHP / MaxHP)` when `MaxHP > 0`; fill = 0.0 if `MaxHP ≤ 0` (entity initialization guard — see F-HUD-1). HP numeric display = `Mathf.FloorToInt(CurrentHP)`. Both update on `OnStatChanged` where `StatID == StatID.CurrentHP || StatID == StatID.MaxHP`.
+HP bar fill = `Clamp01(CurrentHP / MaxHP)` when `MaxHP > 0`; fill = 0.0 if `MaxHP ≤ 0` (entity initialization guard — see F-HUD-1). HP numeric display = `current / max` as whole numbers, centered on the bar (user decision 2026-12-14, `design/quick-specs/player-resource-bars-2026-12-14.md`). Both update on `OnStatChanged` where `StatID == StatID.CurrentHP || StatID == StatID.MaxHP`.
 
 **CR-HUD-4: HP Critical State**
 When `CurrentHP / MaxHP ≤ 0.30`:
-- Skull icon appears at the left endcap of the HP bar (Art Bible § 4.5 colorblind backup)
+- Skull icon appears at the left endcap of the HP bar (Art Bible § 4.5 colorblind backup) — *waits for the icon art*
 - 1px pulsing border activates around the HP bar (Danger Alert `#E84040`) at ≤ 2 Hz (WCAG 2.3.1 — max 3 flashes/sec; 2 Hz provides safety margin)
-Both indicators clear when HP rises above 30%.
+- The fill turns Danger Alert `#E84040` (Art Bible § 4.2; added 2026-12-14)
+
+All indicators clear when HP rises above 30%. They are off while the player is dead. With Reduce Motion the border stays lit.
 
 **CR-HUD-5: MP Display**
-MP bar fill = `CurrentMP / MaxMP` when `MaxMP > 0`; fill = 0.0 if `MaxMP ≤ 0` (init guard — matches F-HUD-1). Updated on `OnStatChanged` where `StatID == StatID.CurrentMP || StatID == StatID.MaxMP`. No numeric display at MVP.
+MP bar fill = `CurrentMP / MaxMP` when `MaxMP > 0`; fill = 0.0 if `MaxMP ≤ 0` (init guard — matches F-HUD-1). Updated on `OnStatChanged` where `StatID == StatID.CurrentMP || StatID == StatID.MaxMP`. Numeric display `current / max`, centered on the bar (user decision 2026-12-14; before: none at MVP).
 
 **CR-HUD-6: XP Bar**
 XP bar fill = `CurrentXP / XPToNextLevel`. At Level 60: bar fill locked at 1.0 (static, no animation); level badge shows "MAX". No further XP or Level `OnStatChanged` events are processed after Level 60 is set.
