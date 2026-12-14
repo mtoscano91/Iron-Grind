@@ -304,8 +304,9 @@ Anchor: top-center, horizontally centered in safe area, 8dp from top safe area e
 - Hidden when no target selected
 
 **Layout:**
+- *Updated 2026-12-14 (`design/quick-specs/target-frame-2026-12-14.md`): no level badge until mobs have levels; the bar is 14dp with `current / max` on it (10sp Bold).*
 - Row 1 (24dp): enemy name (Primary Text, 13sp Medium) + level badge (Bold 13sp), 4dp gap between
-- Row 2 (8dp, gap above 4dp): HP bar, full panel width − 16dp padding, fill Danger Alert `#E84040`
+- Row 2 (14dp, gap above 4dp): HP bar with the health number, full panel width − 16dp padding, fill Danger Alert `#E84040`
 - HP updates via `EntityHealthUpdate` from networking relevance layer only (not `OnStatChanged`)
 
 Tap target: entire 180×52dp frame → dismisses target (CR-HUD-11)

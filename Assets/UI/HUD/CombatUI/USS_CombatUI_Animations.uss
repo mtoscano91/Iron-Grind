@@ -30,3 +30,14 @@
     transition-duration: 60ms;
     transition-timing-function: ease-out;
 }
+
+/* Target frame appears: 100 ms slide down and fade (design/ux/hud.md Motion); Reduce Motion: instant. It hides at once. */
+.target-frame {
+    transition-property: opacity, translate;
+    transition-duration: 100ms;
+    transition-timing-function: ease-out-cubic;
+}
+
+.target-frame--no-motion {
+    transition-duration: 0s;
+}

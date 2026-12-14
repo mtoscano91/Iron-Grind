@@ -15,6 +15,7 @@ using IronGrind.ItemDatabase;
 using IronGrind.LevelingSystem;
 using IronGrind.SkillSystem;
 using IronGrind.UI.CombatUI;
+using IronGrind.UI.TargetFrame;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -60,6 +61,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private const float BUTTON_WIDTH = 160f;
         private const float BUTTON_HEIGHT = 40f;
         private const string DEBUG_PANEL_NAME = "ClientBootstrapDebugButtons";
+        private const string HUD_ROOT_NAME = "CombatUI_Root";
 
         [SerializeField] private ZoneEntryHarnessConfig _config;
         [SerializeField] private SkillDatabase _skillDatabase;
@@ -115,6 +117,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
         private EntityViewPool _pool;
         private EntityView _followedView;
         private TargetHealthLog _targetHealthLog;
+        private TargetFrameController _targetFrame;
         private EntityLifecycleLog _entityLifecycleLog;
         private readonly List<uint> _nearestScratch = new List<uint>();
         private VisualElement _debugRoot;
@@ -327,6 +330,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
             ClientTargetMirror targets = _composition.Targets;
             _targetHealthLog = new TargetHealthLog(_composition.Entities, () => targets.HostileTargetId, Milestone);
             _entityLifecycleLog = new EntityLifecycleLog(_composition.Entities, Milestone);
+            _targetFrame = new TargetFrameController(targets, _composition.Entities, _composition.Death,
+                _entityCatalog.GetMobName, OnTargetFrameTapped);
 
             // Null prohibited source = never prohibited (no client stun / root state yet; the server refuses movement anyway).
             _movement.Initialize(null, _composition.MovementSender);
@@ -362,6 +367,7 @@ namespace IronGrind.DevHarness.ClientBootstrap
             }
 
             _targetHealthLog?.Tick();
+            TickTargetFrame();
 
             // Rebinds when the controller's facing object changed (Initialize after Start rebuilds its AutoRunState).
             if (_session.State == ClientZoneSessionState.Entered && _movement != null && _movement.State != null
@@ -387,6 +393,25 @@ namespace IronGrind.DevHarness.ClientBootstrap
             }
         }
 
+        // On the action bar document: it has the safe-area root and is the movement controller's second touch-blocker panel.
+        private void TickTargetFrame()
+        {
+            UIDocument document = _presenter != null ? _presenter.GetComponent<UIDocument>() : null;
+            if (_targetFrame == null || document == null || document.rootVisualElement == null)
+            {
+                return;
+            }
+
+            _targetFrame.Attach(document.rootVisualElement.Q<VisualElement>(HUD_ROOT_NAME));
+            _targetFrame.Tick(reduceMotion: false);
+        }
+
+        private void OnTargetFrameTapped()
+        {
+            _composition?.TargetSender.SendSetTarget(0u);
+            Milestone("target frame tapped: deselect sent");
+        }
+
         private void OnZoneExit()
         {
             if (_movement != null)
@@ -404,6 +429,8 @@ namespace IronGrind.DevHarness.ClientBootstrap
 
         private void DisposeEntityDisplay()
         {
+            _targetFrame?.Dispose();
+            _targetFrame = null;
             _targetHealthLog?.Dispose();
             _targetHealthLog = null;
             _entityLifecycleLog?.Dispose();

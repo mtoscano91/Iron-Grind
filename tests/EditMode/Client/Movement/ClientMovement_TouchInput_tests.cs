@@ -619,5 +619,20 @@ namespace IronGrind.Tests.EditMode.Client.Movement
 
             AssertDirection(Vector3.right, CameraRelativeDirection.WorldMoveDir(90f, Vector3.down));
         }
+
+        // Target frame quick spec AC-8 (hud.md CR-HUD-20)
+        [Test]
+        public void test_router_excluded_start_gives_no_joystick_and_another_spot_still_does()
+        {
+            var excluded = new Vector2(100f, 100f);
+            var router = new TouchZoneRouter(MovementTuningValues.Defaults, _hitTest, p => p == excluded);
+
+            router.ProcessFrame(new[] { Began(1, excluded.x, excluded.y) }, _fullArea);
+            Assert.IsFalse(router.Joystick.IsActive);
+            Assert.IsFalse(router.CameraDragActive);
+
+            router.ProcessFrame(new[] { Moved(1, 300f, 300f), Began(2, 300f, 300f) }, _fullArea);
+            Assert.IsTrue(router.Joystick.IsActive);
+        }
     }
 }

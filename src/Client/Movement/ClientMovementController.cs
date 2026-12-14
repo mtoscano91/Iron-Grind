@@ -34,6 +34,9 @@ namespace IronGrind.Client.Movement
         private const string RING_NAME = "JoystickRing";
         private const string NUB_NAME = "JoystickNub";
         private const string BUTTON_NAME = "AutoRunButton";
+
+        /// <summary>The joystick does not start within this distance of the auto-run button's centre, in dp (hud.md CR-HUD-20).</summary>
+        public const float AUTORUN_JOYSTICK_EXCLUSION_DP = 44f;
         private const string STUN_NAME = "StunOverlay";
         private const string AUTORUN_ACTIVE_CLASS = "autorun--active";
         private const string STUN_VISIBLE_CLASS = "stun-overlay--visible";
@@ -207,7 +210,7 @@ namespace IronGrind.Client.Movement
 
             _hitTest = new UiToolkitHitTest(null);
             _hitTest.SetExtraDocument(_extraHitDocument);
-            _router = new TouchZoneRouter(_tuning, _hitTest);
+            _router = new TouchZoneRouter(_tuning, _hitTest, IsNearAutoRunButton);
             _cameraYaw = new CameraYaw(_tuning);
             _autoRun = new AutoRunState(_prohibited);
             _producer = new MovementIntentProducer(_autoRun, _sink);
@@ -327,6 +330,27 @@ namespace IronGrind.Client.Movement
             _shownProhibited = _prohibited.IsProhibited;
             _stunOverlay.EnableInClassList(STUN_VISIBLE_CLASS, _shownProhibited);
             _viewsBound = true;
+        }
+
+        private bool IsNearAutoRunButton(Vector2 screenPosition)
+        {
+            IPanel panel = _autoRunButton?.panel;
+            if (panel == null)
+            {
+                return false;
+            }
+
+            Vector2 position = RuntimePanelUtils.ScreenToPanel(panel,
+                new Vector2(screenPosition.x, Screen.height - screenPosition.y));
+            return IsWithinAutoRunExclusion(position, _autoRunButton.worldBound.center);
+        }
+
+        /// <summary>The exclusion test, in panel units; the limit itself is outside.</summary>
+        /// <param name="position">The touch.</param>
+        /// <param name="buttonCenter">The button's centre.</param>
+        internal static bool IsWithinAutoRunExclusion(Vector2 position, Vector2 buttonCenter)
+        {
+            return (position - buttonCenter).sqrMagnitude < AUTORUN_JOYSTICK_EXCLUSION_DP * AUTORUN_JOYSTICK_EXCLUSION_DP;
         }
 
         private void UnbindViews()

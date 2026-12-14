@@ -21,6 +21,7 @@ namespace IronGrind.Client.Movement
     {
         private readonly MovementTuningValues _tuning;
         private readonly IUiHitTest _hitTest;
+        private readonly Func<Vector2, bool> _isJoystickExcluded;
 
         private bool _hasJoystickOwner;
         private int _joystickOwnerId;
@@ -32,8 +33,13 @@ namespace IronGrind.Client.Movement
         /// <param name="tuning">TK-MOV-1 and TK-MOV-2 are read from it.</param>
         /// <param name="hitTest">Skill button hit test; not null.</param>
         /// <exception cref="ArgumentNullException"><paramref name="hitTest"/> is null.</exception>
-        public TouchZoneRouter(MovementTuningValues tuning, IUiHitTest hitTest)
+        /// <param name="isJoystickExcluded">
+        /// True for a screen position where the joystick must not start (hud.md CR-HUD-20: near the auto-run button); such a
+        /// touch is ignored. Null for none.
+        /// </param>
+        public TouchZoneRouter(MovementTuningValues tuning, IUiHitTest hitTest, Func<Vector2, bool> isJoystickExcluded = null)
         {
+            _isJoystickExcluded = isJoystickExcluded;
             _tuning = tuning;
             _hitTest = hitTest ?? throw new ArgumentNullException(nameof(hitTest));
             Joystick = JoystickState.Inactive;
@@ -79,7 +85,7 @@ namespace IronGrind.Client.Movement
 
                 if (e.Position.x < midX)
                 {
-                    if (!_hasJoystickOwner)
+                    if (!_hasJoystickOwner && (_isJoystickExcluded == null || !_isJoystickExcluded(e.Position)))
                     {
                         _hasJoystickOwner = true;
                         _joystickOwnerId = e.Id;

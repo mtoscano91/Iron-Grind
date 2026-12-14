@@ -63,13 +63,16 @@ namespace IronGrind.HudEditorTools
             GameObject mobPrefab = SaveCapsulePrefab("EntityMob", mob, 1f);
             GameObject elitePrefab = SaveCapsulePrefab("EntityEliteMob", elite, ELITE_SCALE);
 
+            // Names are authored in the asset: regenerating the placeholders keeps them.
+            var existing = AssetDatabase.LoadAssetAtPath<EntityVisualCatalog>(CATALOG_PATH);
+            string NameOf(ushort type) => existing != null ? existing.GetMobName(type) : null;
             var mobs = new List<MobVisualEntry>();
             foreach (ushort type in MOB_TYPES)
             {
-                mobs.Add(new MobVisualEntry(type, new EntityVisualEntry(mobPrefab, mob, dead, 1f)));
+                mobs.Add(new MobVisualEntry(type, new EntityVisualEntry(mobPrefab, mob, dead, 1f), NameOf(type)));
             }
 
-            mobs.Add(new MobVisualEntry(ELITE_MOB_TYPE, new EntityVisualEntry(elitePrefab, elite, dead, 0f)));
+            mobs.Add(new MobVisualEntry(ELITE_MOB_TYPE, new EntityVisualEntry(elitePrefab, elite, dead, 0f), NameOf(ELITE_MOB_TYPE)));
 
             EntityVisualCatalog catalog = AssetDatabase.LoadAssetAtPath<EntityVisualCatalog>(CATALOG_PATH);
             if (catalog == null)

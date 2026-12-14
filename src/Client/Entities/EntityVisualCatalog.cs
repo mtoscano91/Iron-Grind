@@ -59,11 +59,16 @@ namespace IronGrind.Client.Entities
 
         [SerializeField] private EntityVisualEntry _visual;
 
+        [Tooltip("Name shown in the target frame. Empty: the catalog's fallback name.")]
+        [SerializeField] private string _displayName;
+
         /// <summary>Creates a mob entry.</summary>
         /// <param name="mobTypeId">The mob type id.</param>
         /// <param name="visual">The visual.</param>
-        public MobVisualEntry(ushort mobTypeId, EntityVisualEntry visual)
+        /// <param name="displayName">The name shown to the player, or null.</param>
+        public MobVisualEntry(ushort mobTypeId, EntityVisualEntry visual, string displayName = null)
         {
+            _displayName = displayName;
             _mobTypeId = mobTypeId;
             _visual = visual;
         }
@@ -73,6 +78,9 @@ namespace IronGrind.Client.Entities
 
         /// <summary>The visual.</summary>
         public EntityVisualEntry Visual => _visual;
+
+        /// <summary>The name shown to the player; null or empty when none was authored.</summary>
+        public string DisplayName => _displayName;
     }
 
     /// <summary>
@@ -84,6 +92,9 @@ namespace IronGrind.Client.Entities
     [CreateAssetMenu(fileName = "EntityVisualCatalog", menuName = "IronGrind/Entity Visual Catalog")]
     public sealed class EntityVisualCatalog : ScriptableObject
     {
+        /// <summary>The name of a mob type that has none.</summary>
+        public const string FALLBACK_MOB_NAME = "Monster";
+
         [SerializeField] private EntityVisualEntry _localPlayer;
         [SerializeField] private EntityVisualEntry _remotePlayer;
         [SerializeField] private EntityVisualEntry _fallback;
@@ -132,6 +143,23 @@ namespace IronGrind.Client.Entities
             }
 
             return _mobLookup.TryGetValue(mobTypeId, out entry) && entry != null && entry.Prefab != null;
+        }
+
+        /// <summary>The display name of a mob type. Allocates nothing.</summary>
+        /// <param name="mobTypeId">The mob type id.</param>
+        /// <returns>The first matching entry's name, or <see cref="FALLBACK_MOB_NAME"/>.</returns>
+        public string GetMobName(ushort mobTypeId)
+        {
+            for (int i = 0; _mobs != null && i < _mobs.Count; i++)
+            {
+                MobVisualEntry mob = _mobs[i];
+                if (mob != null && mob.MobTypeId == mobTypeId)
+                {
+                    return string.IsNullOrEmpty(mob.DisplayName) ? FALLBACK_MOB_NAME : mob.DisplayName;
+                }
+            }
+
+            return FALLBACK_MOB_NAME;
         }
 
         private void OnValidate() => _mobLookup = null;

@@ -34,21 +34,25 @@ MonoBehaviour:
       _aliveMaterial: {fileID: 2100000, guid: 0b921f92441c3bd41ba2ac3ad5c29516, type: 2}
       _deadMaterial: {fileID: 2100000, guid: 96149fe4ceb446b44b2dc6149350f984, type: 2}
       _prewarmWeight: 1
+    _displayName: Bandicoot
   - _mobTypeId: 2
     _visual:
       _prefab: {fileID: 7391904249200699589, guid: 2b6ecb144f0944443ae0390e0d4e3b3d, type: 3}
       _aliveMaterial: {fileID: 2100000, guid: 0b921f92441c3bd41ba2ac3ad5c29516, type: 2}
       _deadMaterial: {fileID: 2100000, guid: 96149fe4ceb446b44b2dc6149350f984, type: 2}
       _prewarmWeight: 1
+    _displayName: Wild Bandicoot
   - _mobTypeId: 3
     _visual:
       _prefab: {fileID: 7391904249200699589, guid: 2b6ecb144f0944443ae0390e0d4e3b3d, type: 3}
       _aliveMaterial: {fileID: 2100000, guid: 0b921f92441c3bd41ba2ac3ad5c29516, type: 2}
       _deadMaterial: {fileID: 2100000, guid: 96149fe4ceb446b44b2dc6149350f984, type: 2}
       _prewarmWeight: 1
+    _displayName: Bandicoot Scavenger
   - _mobTypeId: 4
     _visual:
       _prefab: {fileID: 4257654310415273091, guid: abe059bb4ce52804783fb9aefd3decfa, type: 3}
       _aliveMaterial: {fileID: 2100000, guid: 5cd462fc381e44740b4aa2ff325eec67, type: 2}
       _deadMaterial: {fileID: 2100000, guid: 96149fe4ceb446b44b2dc6149350f984, type: 2}
       _prewarmWeight: 0
+    _displayName: Giant Bandicoot

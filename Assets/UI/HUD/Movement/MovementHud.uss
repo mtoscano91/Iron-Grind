@@ -45,11 +45,12 @@
     opacity: 0.8;
 }
 
-/* 44x44 tap target on the right edge, lower middle; the visible 44x28 plate sits inside it. */
+/* 44x44 tap target at the bottom left, under the left thumb (hud.md CR-HUD-20): 8 dp from the left and 72 dp from the bottom
+   of the safe area, 8 dp of which is the root's margin. The visible 44x28 plate sits inside it. */
 .autorun-button {
     position: absolute;
-    right: 0;
-    bottom: 25%;
+    left: 0;
+    bottom: 64px;
     width: 44px;
     height: 44px;
     margin: 0;
