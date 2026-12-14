@@ -71,7 +71,7 @@ No new tuning knobs, messages or wire changes.
 - [x] AC-9: A password login while a ghost exists sends the other clients `PlayerLeftZone` for the old entity before `PlayerJoinedZone` for the new one; the character holds one slot (TD-136 regression).
 - [x] AC-10: With no close pending, the per-tick work (close drain and slot sync) allocates nothing.
 - [x] AC-12: A zone that closes while a dropped player is a ghost saves that player once (rule 8).
-- [ ] AC-11 (manual): two-client run — "Drop connection" recovers in about 2 s instead of 10-15 s.
+- [x] AC-11 (manual): two-client run — "Drop connection" recovers in about 2 s instead of 10-15 s. PASS 2026-12-14: 1.64 s and 1.39 s; `production/qa/evidence/ghost-entry-on-disconnect-evidence.md`.
 - [x] No regression: the existing EditMode suite passes (`!Database`): 10814 passed / 0 failed, 2026-12-14. `test_transport_close_changes_nothing_and_the_client_is_ghosted_ten_seconds_after_its_last_activity` is replaced by AC-1.
 
 ## GDD Update Required?

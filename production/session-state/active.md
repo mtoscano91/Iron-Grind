@@ -8802,3 +8802,6 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Beyond the spec: the default teardown sink only logged (TD-079), so marking ghost slots would have lost dropped players' progress at zone close; ghosts are now saved with live state there. Spec text to update.
 - Suite 2026-12-14 (batch, !Database): 10814 passed / 0 failed. Spec updated (rule 8, AC-12); TD-079 note added. Not committed.
 - Next: commit (ask) → server rebuild → AC-11 two-client run (Drop connection) → mark TD-119 / TD-132 / TD-105 RESOLVED.
+- Ghost-entry code committed 5f98973; zone server rebuilt 10:09 (side effects reverted). AC-11 two-client run 2026-12-14 15:20Z: PASS (drops recovered in 1.64 s and 1.39 s; same entity 50; mobs hit the ghost, HP 242 -> 232). Evidence `production/qa/evidence/ghost-entry-on-disconnect-evidence.md`. TD-119 / TD-132 / TD-105 RESOLVED; spec complete.
+- Logged: TD-138 (first reconnect try refused, 1 s wait), TD-139 (logout save 123 ms > 100 ms critical). Services stopped. Committed, not pushed.
+- Next candidate (roadmap step 2): TD-107 loot wiring. Open: TD-137, TD-110 flake, CR-GH-3 vs EC-NET-1 conflict, silent-but-open client gets no HP/MP updates while a ghost (not logged, user not decided).
