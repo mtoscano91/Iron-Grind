@@ -2,7 +2,7 @@
 
 > **Status**: Approved (Pass 3 lean, 2026-05-25 — systems-index; header corrected 2026-11-13, /create-epics)
 > **Author**: Manuel Toscano + Claude Code agents
-> **Last Updated**: 2026-10-30 (Hit Detection `/create-stories`: facing convention aligned with Movement — 0° = +Z, clockwise, no conversion from `eulerAngles.y`; `FacingAngle` stored as `short` ×10; `CheckHit` call matches CR-HD-1; `MIN_WIND_UP_TICKS` owned here)
+> **Last Updated**: 2026-12-14 (CR-AI-10: a disconnected player's ghost stays a valid target; quick spec `ghost-entry-on-disconnect-2026-12-14.md`). Previous: 2026-10-30 (Hit Detection `/create-stories`: facing convention aligned with Movement — 0° = +Z, clockwise, no conversion from `eulerAngles.y`; `FacingAngle` stored as `short` ×10; `CheckHit` call matches CR-HD-1; `MIN_WIND_UP_TICKS` owned here)
 > **Implements Pillar**: Rhythm Mastery (primary), Earned Power (secondary)
 
 ## Overview
@@ -55,7 +55,9 @@ Each tick, `TargetEntityID` is validated. Invalidation cases and responses:
 
 **HP ≤ 0 (target killed):** Immediately re-scan for any player within `AggroRange` (same algorithm as CR-AI-3, excluding entities with HP ≤ 0). If a new target is found: assign as `TargetEntityID` and continue in the current state without interruption. If no player is within `AggroRange`: clear `TargetEntityID` and apply the standard invalidation response below. In `WindingUp` or `AttackExecution` when the target dies: set `pendingReturn`; complete the attack cycle; apply the re-scan-or-return logic on `Recovering` exit (not immediately).
 
-**Disconnected or target outside mob's `LeashRange` from spawn (standard invalidation):**
+**A ghost stays valid (changed 2026-12-14, quick spec `ghost-entry-on-disconnect-2026-12-14.md`):** a player in `Disconnected_SessionActive` can still be targeted and attacked, for new aggro and for an existing target (`networking-session.md` CR-NET-6.1, `networking-ghost-session.md` CR-GH-3 and CR-GH-5). Closing the connection is not an escape from a fight.
+
+**Target left the zone (logout, session end) or is outside mob's `LeashRange` from spawn (standard invalidation):**
 - In `Dormant`, `Pursuing`, `Recovering`, `Returning`: transition to `Returning` immediately; clear `TargetEntityID`.
 - In `WindingUp` or `AttackExecution`: set `pendingReturn` flag; complete the attack cycle; transition to `Returning` when it ends. On `AttackExecution` with an invalid target, `CheckHit` is skipped.
 
@@ -282,7 +284,7 @@ Registered once at server startup and injected into Mob Spawning during zone ini
 **EC-AI-1: Status effect kills mob before AttackExecution**
 Tick order is: (1) Status Effects, (2) Enemy AI. If a status effect drives mob HP to ≤ 0 before Enemy AI processes that mob in the same tick, the mob transitions to `Dead` at the start of its Enemy AI processing. `AttackExecution` does not fire. The player who killed the mob during its wind-up avoids the attack entirely — this is intentional.
 
-**EC-AI-2: Target disconnects during WindingUp or AttackExecution**
+**EC-AI-2: Target leaves the zone during WindingUp or AttackExecution**
 Target invalid flag is set (CR-AI-10). In `WindingUp` or `AttackExecution`: `pendingReturn` flag is set. On `AttackExecution` tick, Enemy AI checks target validity before calling `CheckHit`. If `TargetEntityID` no longer maps to a live entity: skip `CheckHit` call entirely, proceed to `Recovering` normally, then `Returning` via `pendingReturn`.
 
 **EC-AI-3: Mob spawned within AttackRange of a player**
@@ -484,8 +486,8 @@ Static analysis: assert that `IronGrind.ServerLogic` contains no references to c
 **AC-AI-22: Empty aggro scan — mob stays Dormant**
 Place mob in `Dormant`. Ensure no players exist within `AggroRange`. Wait `AGGRO_SCAN_INTERVAL_TICKS × 3` ticks. Assert mob remains in `Dormant`. Assert `TargetEntityID` is unset.
 
-**AC-AI-23: Target disconnects during Pursuing — mob transitions to Returning**
-Place mob in `Pursuing` with a valid target. Simulate target disconnect (remove entity from session). On the next tick, assert mob transitions to `Returning`. Assert `TargetEntityID` is cleared.
+**AC-AI-23: Target leaves the zone during Pursuing — mob transitions to Returning**
+Place mob in `Pursuing` with a valid target. Remove the target entity from the zone (session end, not a ghost). On the next tick, assert mob transitions to `Returning`. Assert `TargetEntityID` is cleared.
 
 **AC-AI-24: IsPathStale true → SetDestination called regardless of threshold**
 Place mob in `Pursuing`. Move target by less than `PURSUIT_REPOSITION_THRESHOLD`. Assert `SetDestination` is NOT called. Simulate `INavigationProvider.IsPathStale` returning `true`. Assert `SetDestination` IS called on the next tick regardless of target movement distance.

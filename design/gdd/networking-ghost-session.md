@@ -66,11 +66,12 @@ player can trust the infrastructure and stay immersed.
 A player session transitions to Ghost state when:
 - The server receives no HEARTBEAT message from the client for
   `HEARTBEAT_TIMEOUT_SECONDS` consecutive seconds (see networking-session.md
-  CR-NET-6.1), AND
-- The session state machine is in `Connected` state at the time of timeout.
+  CR-NET-6.1), **or the client's transport closes** (applied on the next tick;
+  added 2026-12-14, quick spec `ghost-entry-on-disconnect-2026-12-14.md`), AND
+- The session state machine is in `Connected` state at that time.
 
 Sessions in `Connecting` or `Disconnected_SessionExpired` state MUST NOT
-produce a Ghost Entity on timeout.
+produce a Ghost Entity on timeout or close.
 
 **CR-GH-2: Promotion sequence**
 On Ghost promotion, the server MUST execute the following in order:

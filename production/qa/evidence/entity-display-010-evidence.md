@@ -17,7 +17,7 @@
 
 - The zone closes itself after 2 min with no session (`Closed(Idle)` at tick 2400); a client then reports `entry failed reason=LoginFailed`. The zone was restarted right before each Play.
 - Leave only closes the connection (TD-103, no logout message): the server keeps the character as a ghost for 10 s heartbeat + 300 s `SESSION_TTL_SECONDS`.
-- Re-entering while the previous session is a ghost admits the character a second time (TD-136, logged during this run).
+- Re-entering while the previous session is a ghost admits the character again as a new entity. Logged as TD-136 during this run; corrected 2026-12-14: not a bug, the old entity is removed first (see Findings).
 - The Game view mouse drives the joystick ("Use Mouse Input", TD-135); both players used the mouse.
 
 ## Dev data change (local database only)
@@ -57,7 +57,7 @@ L5 threshold 1752 (`XpThresholdTable`); type-1 mob `KillXP` 20 (`MobRoster.asset
 
 ## Findings
 
-- **TD-136 (new, logged 2026-12-11)**: logging in again while the previous session is a ghost admits the same character as a new entity. Seen on the wire: A's entry snapshot at 18:14:45 listed B's old entity 50 (ghost, 420/420) and A then got `PlayerJoinedZone` for B's new entity 63.
+- **TD-136 (new, logged 2026-12-11)**: logging in again while the previous session is a ghost admits the same character as a new entity. Seen on the wire: A's entry snapshot at 18:14:45 listed B's old entity 50 (ghost, 420/420) and A then got `PlayerJoinedZone` for B's new entity 63. **Correction 2026-12-14: not a bug.** A's log also shows `entity removed id=50` at 18:14:47.574, before `entity added id=63` at 18:14:48.207: the gateway evicts the old session before it admits the new login. TD-136 closed.
 - **TD-103 (existing)**: Leave is a transport drop; the capsule disappears for others only after 5 min 10 s. User asked for faster removal → TD-103 is the next item (logout message → immediate `PlayerLeftZone`). The 300 s ghost for real drops is a GDD rule (`networking-session.md` CR-NET-6.1, safe range 60–600 s).
 - **Observation**: a remote player added by `PlayerJoinedZone` reads `hp=0/0` in the client registry until an `EntityHealthUpdate` arrives (the message carries no HP). Nothing displays it yet.
 - **Not a bug**: the first `target hp=` line of a full-health mob comes with its first hit (e.g. `27/55` after one 28-damage hit), because the registry raises `StateChanged` only on a change.

@@ -8792,3 +8792,9 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Not committed: the fix, the tests, this file. Next: AC-10 two-client run → evidence → mark TD-103 RESOLVED in docs/tech-debt-register.md → commit.
 - AC-10 two-client run 2026-12-14 12:50Z: PASS (B removed on A in ~0.32 s; clean-logout save; server close). Evidence `production/qa/evidence/td-103-client-logout-evidence.md`. TD-103 RESOLVED; spec ACs ticked. Finding logged as TD-137 (P2): stopping Play / quitting does not deliver the logout (`LeaveImmediately`), character ghosts.
 - TD-103 work committed to main (not pushed). Next candidates (roadmap step 2): TD-119 ghost slots (+TD-132), TD-107 loot wiring; TD-136 and TD-137 are related to the ghost work.
+
+## Session Extract — ghost entry quick spec 2026-12-14
+- Written (not committed): `design/quick-specs/ghost-entry-on-disconnect-2026-12-14.md` (TD-119, TD-132, TD-105; 11 ACs, ~6 h). User decisions: a closed connection ghosts on the next tick (reverses 2026-11-11); mobs keep attacking ghosts.
+- GDDs updated: networking-session.md ST-NET-1; enemy-ai.md CR-AI-10 / EC-AI-2 / AC-AI-23. No entities.yaml change (no new values). TD-136 closed as not a bug (Editor-prev.log proof).
+- networking-ghost-session.md CR-GH-1 and the entity-display-010 evidence corrected too. Open: CR-GH-3 (ghost does not attack) vs EC-NET-1 (ghost auto-attacks for GHOST_COMBAT_TTL) conflict, not part of this spec.
+- Next: implementation (quick spec is the source, no story file).
