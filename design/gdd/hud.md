@@ -152,7 +152,7 @@ Hosted in the HUD frame; fully specced in the Movement System GDD. HUD responsib
 The Player Fantasy of "sensing without looking" is supported by three concrete constraints that translate intent into implementable rules:
 1. HP Critical state uses **motion** (pulsing border at 2 Hz, CR-HUD-4) in addition to color — motion is detectable in peripheral vision where color alone may not register on mobile displays held at arm's length.
 2. Party member HP bars have a minimum 80dp width (TK-HUD-3) — a 10% fill-change segment at this width is visually distinguishable at arm's length on a 6-inch phone in landscape.
-3. All bar fills use distinct Art Bible colors (HP: Vital Amber `#E8A020`; MP: Skill Blue `#2E6EBF`; target: Danger Alert `#E84040`) — no two adjacent bars share the same fill color, enabling bar identification without directing gaze.
+3. All bar fills use distinct Art Bible colors (HP: HP Red `#B3262E`; MP: Skill Blue `#2E6EBF`; target: Danger Alert `#E84040`) — no two adjacent bars share the same fill color, enabling bar identification without directing gaze.
 
 **CR-HUD-22: Top-Right Column Height Budget**
 The minimap (CR-HUD-12) and party frame stack (CR-HUD-9) share the top-right column. Their combined rendered height MUST fit within `Screen.safeArea.height - 16dp` (safe area height minus 2× interior margin). The UX spec (`design/ux/hud.md`) must include an explicit height proof for the minimum supported device (iPhone SE 3rd gen in landscape: safe area height ≈ 320dp). The auto-run toggle is no longer part of this column (relocated to bottom-right per CR-HUD-20). Party frames MUST NOT overflow or overlap the bottom safe area boundary. Equivalently: the bottom edge of the lowest party frame must not exceed `safeArea.y + safeArea.height - 8dp` (bottom safe area boundary minus the 8dp interior margin).
@@ -368,8 +368,8 @@ Auto-Attack Combat, Movement System, and Party Chat appear in both tables becaus
 
 | Element | Color | Value |
 |---|---|---|
-| HP bar fill | Vital Amber | `#E8A020` |
-| HP bar fill (critical state) | Unchanged fill; border changes | Pulsing 1px Danger Alert `#E84040` border |
+| HP bar fill | HP Red | `#B3262E` |
+| HP bar fill (critical state) | Danger Alert | `#E84040`, with a pulsing 1px border in the same color |
 | MP bar fill | Skill Blue | `#2E6EBF` |
 | XP bar fill | TBD — deferred to `design/ux/hud.md` | — |
 | Gold display text | Primary Text | `#E8E6DF` |

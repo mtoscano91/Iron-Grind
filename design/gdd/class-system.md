@@ -386,7 +386,7 @@ Class selection is permanent. The confirmation feedback must communicate finalit
 
 **Design constraints:**
 - Must not use Ascension White — white is the pinnacle enhancement signal; a Level 1 class choice has not earned it.
-- Must not use Threat Red or Vital Amber — red signals loss; amber signals HP state.
+- Must not use Threat Red, HP Red or Vital Amber — red signals loss and HP state; amber signals recovery.
 - Must not loop — looping devalues permanence (see art-bible.md §2.5: "Do not loop. Loop = devalued.").
 - No fanfare, no multi-note sting. A single strike followed by silence. The silence is intentional.
 
@@ -411,9 +411,9 @@ No additional markers, silhouette changes, or armor-type differentiation are int
 
 **Player HUD (self):** Role icon at the left endcap of the player name/level row. Size: 16×16px visual within a 44pt touch-safe row. Color: Primary Text (`#E8E6DF`).
 
-**Party frames (others):** Role icon at the left endcap of each pill-shaped party frame. Size: 16×16px visual. Color: Primary Text. Frame border remains Panel Border (`#3A3D44`) regardless of class — no class-coded border color. HP bar fill remains Vital Amber for all party members.
+**Party frames (others):** Role icon at the left endcap of each pill-shaped party frame. Size: 16×16px visual. Color: Primary Text. Frame border remains Panel Border (`#3A3D44`) regardless of class — no class-coded border color. HP bar fill remains HP Red `#B3262E` for all party members.
 
-**Color coding rule:** Role is communicated by icon shape alone. No class-specific color is applied to frame backgrounds, borders, or HP bar fills. Amber = life state (not class). Red = threat or loss (not class affiliation).
+**Color coding rule:** Role is communicated by icon shape alone. No class-specific color is applied to frame backgrounds, borders, or HP bar fills. Red = life state, threat or loss (not class affiliation).
 
 Party frame role icon tap target: 24×24pt minimum. Display only at MVP — no interaction on role icon tap.
 

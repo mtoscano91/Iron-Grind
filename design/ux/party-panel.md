@@ -132,7 +132,7 @@ Full screen inside the Safe Area Container, with an 8 dp outer margin and the sa
 | H | Vital strip | Own HP and MP, thin bars with numbers. The edge flashes red on damage | No | Resource Bar compact variant (as in Inventory) |
 | H | Death line (replaces the vital strip while dead) | "Defeated · Respawning in {N} s" / "Defeated · Respawning…". Same clock and 300 ms grace as the death panel (`death-overlay.md`) | No | Status Countdown Panel (inline variant) |
 | H | Close | ✕, 44 × 44 | Yes | — |
-| R | **Member row** × 1–4 | Line 1: role badge 22 dp, name (14 sp Medium), "(you)" on your own row, crown 👑 on the leader, "Lv.24". Line 2: HP bar 120 × 8 dp (Vital Amber) or the status text: "Dead" / "Away 3:12" (Ghost) / "In another zone" (OutOfZone). Right side: "No XP · level range" when `xpEligible = false` | **No** at MVP (no kick or promote messages exist) | **New: Party Member Row** (flag for the library) |
+| R | **Member row** × 1–4 | Line 1: role badge 22 dp, name (14 sp Medium), "(you)" on your own row, crown 👑 on the leader, "Lv.24". Line 2: HP bar 120 × 8 dp (HP Red `#B3262E`) or the status text: "Dead" / "Away 3:12" (Ghost) / "In another zone" (OutOfZone). Right side: "No XP · level range" when `xpEligible = false` | **No** at MVP (no kick or promote messages exist) | **New: Party Member Row** (flag for the library) |
 | R | Empty slot row (in a party with < 4) | Faint "Open slot" | No | — |
 | R | Solo message (solo only, under your row) | "You're playing solo. Invite someone to form a party." | No | — |
 | R | XP-share line | "{N} sharing XP: {P}% each per kill." N = members with `xpEligible`, P from F-PS-1 (90 / 80 / 70). Hidden when solo or when N ≤ 1 | No | — |

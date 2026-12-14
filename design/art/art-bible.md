@@ -244,7 +244,7 @@ These seven colors form the world's visual bedrock. Every color in the game deri
 | **Iron Ground** | `#2B2D31` | Base environment, unenhanced gear metal, neutral UI chrome. The world at rest. |
 | **Ash Mid** | `#4A4E57` | Secondary surfaces, shadow fills, low-tier enemy skin. Recedes, never competes. |
 | **Threat Red** | `#C0392B` | Incoming damage, boss telltales, HP deficit. Reserved for "you are losing something." |
-| **Vital Amber** | `#E8A020` | HP bar fill, recovery pickups, warm system alerts. Alive but watchful. |
+| **Vital Amber** | `#E8A020` | Recovery (healing effects, pickups), warm system alerts. Alive but watchful. No longer the HP bar fill (2026-12-14, see 4.4 HP Red). |
 | **Enhancement Gold** | `#D4AF37` | The only warm saturated hue in the base world. Enhancement gain, loot tier (+4–+7). |
 | **Ascension White** | `#F0EFE8` | Maximum enhancement bloom, critical hit flash, legendary item text. The ceiling. |
 | **Skill Blue** | `#2E6EBF` | MP bar, active skill icons, cooldown rings. Controlled expenditure. |
@@ -257,9 +257,13 @@ These seven colors form the world's visual bedrock. Every color in the game deri
 
 **Red = Incoming Threat / Loss.** Threat Red is used only when the player is losing something or about to. Never used for player offensive actions — that would dilute the "you are being hurt" signal. Red communicates *to* the player, not *about* what the player does.
 
-**Exception: the hostile target.** The ring under the selected mob and the health bar in the target frame use Danger Alert `#E84040` (user decision 2026-12-14, `design/quick-specs/selection-ring-2026-12-14.md`). No other player-side element may use red.
+**Exception: the hostile target.** The ring under the selected mob and the health bar in the target frame use Danger Alert `#E84040` (user decision 2026-12-14, `design/quick-specs/selection-ring-2026-12-14.md`).
 
-**Amber = Current Life State.** HP bar fill. Desaturates toward grey as HP drops, visually narrowing the warm safety zone. Shifts to red at 30% — not a new color appearing, but the amber zone collapsing into threat territory.
+**Exception: HP bars.** The HP bars of the player and of party members use HP Red `#B3262E` (user decision 2026-12-14, after a play test with an amber bar; `design/quick-specs/player-resource-bars-2026-12-14.md`). It is darker than Danger Alert, so low health still reads as a change. No other player-side element may use red.
+
+**Amber = Recovery.** Healing effects and recovery pickups.
+
+**Deep Red = Current Life State.** HP bar fill, HP Red `#B3262E`. At 30% or less it brightens to Danger Alert `#E84040` and the border pulses: the pulse, not the hue, carries the warning.
 
 **Blue = Controlled Expenditure.** MP represents intentional resource use, unlike HP which is lost reactively. Cool mood rule reinforces this (cool = grind, controlled effort).
 
@@ -296,9 +300,10 @@ The UI palette diverges from the world palette at three points: panel background
 | **Primary Text** | `#E8E6DF` | Item names, stat values, menu labels | Warm off-white — saves Ascension White for enhancement pinnacle only |
 | **Secondary Text** | `#9A9DA6` | Descriptions, flavor text, inactive labels | Desaturated Ash Mid — recedes from primary text |
 | **Danger Alert (UI)** | `#E84040` | Low HP HUD flash, out-of-resource warning | Brighter than Threat Red for legibility against Panel Dark |
+| **HP Red** | `#B3262E` | HP bar fill of the player and party members | Darker than Danger Alert, so the low-health state and the target bar stay distinct. Added 2026-12-14 (user decision). |
 | **XP Bar Fill** | `#C4912A` | XP progress bar fill only | Muted amber-gold; warm hue signals earned progress. Darker/more brown than Vital Amber `#E8A020`; reserved exclusively for XP bar. Added 2026-06-20 per `design/ux/hud.md`. |
 
-**Colors that appear only in UI and must never appear in world space:** Panel Dark, UI Interactive Blue, Primary Text, Secondary Text, XP Bar Fill.
+**Colors that appear only in UI and must never appear in world space:** Panel Dark, UI Interactive Blue, Primary Text, Secondary Text, HP Red, XP Bar Fill.
 
 ---
 
@@ -306,8 +311,8 @@ The UI palette diverges from the world palette at three points: panel background
 
 Three critical pairs require non-color backup cues:
 
-**Pair 1: Threat Red vs. Vital Amber (HP bar)**
-Collapse under deuteranopia/protanopia into indistinguishable yellow-brown.
+**Pair 1: HP Red (normal) vs. Danger Alert (HP at 30% or less)**
+Two reds that differ mainly in lightness; not enough on their own, least of all under deuteranopia/protanopia.
 - Backup (shape): HP bar gains a pulsing 1px frame-border at 30% threshold (0.8s ease-in-out pulse, always present)
 - Backup (icon): Skull icon (`ui_icon_hplow_warning`) appears in HP bar left endcap below 30%
 
@@ -315,7 +320,7 @@ Collapse under deuteranopia/protanopia into indistinguishable yellow-brown.
 Gold shifts toward green-grey under tritanopia.
 - Backup (badge): Enhanced gear (+4+) always displays a numeric badge (`+4`…`+9`) in Primary Text on Panel Dark chip at item icon lower-right corner. The badge is the primary communicator; glow is accent.
 
-**Pair 3: Skill Blue (MP) vs. Vital Amber (HP)**
+**Pair 3: Skill Blue (MP) vs. HP Red (HP)**
 Bars must be spatially separated and labeled.
 - Backup (position + icon): HP bar always top, MP bar always below. Each has a permanent left-endcap icon (heart for HP, gem for MP) in Primary Text color, not colored to match the bar.
 

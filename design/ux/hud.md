@@ -160,7 +160,7 @@ Anchor: top-left corner, 8dp from each safe area edge. Panel shape: chamfered re
 - Gold display: right-aligned in row — icon `☿`, value in Primary Text 13sp, 7-digit capacity
 
 **Row 2 — HP Bar** (gap above: 4dp, height: 16dp)
-- Fill: Vital Amber `#E8A020`; width: 160dp
+- Fill: HP Red `#B3262E`; width: 160dp
 - Left endcap: heart icon (`ui_icon_hp_heart`), 14×14dp, always visible, Primary Text color
 - On the bar, centered: `current / max`, 10sp Bold with a dark outline (user decision 2026-12-14, `design/quick-specs/player-resource-bars-2026-12-14.md`; before: 13sp, right of the bar)
 - Critical state: red fill `#E84040`; skull replaces heart (no icon art yet); 1px Danger Alert `#E84040` pulsing border (2 Hz)
@@ -272,7 +272,7 @@ Anchor: top-right, left-aligned with minimap, 8dp below minimap bottom edge.
 **Per-frame internal layout:**
 - Left 8dp: role badge icon, 22×22dp, vertically centered
 - Right of badge (8dp gap): player name, 11sp Medium, Primary Text
-- Below name: HP bar, 80dp wide × 8dp tall (minimum 80dp per TK-HUD-3), Vital Amber fill
+- Below name: HP bar, 80dp wide × 8dp tall (minimum 80dp per TK-HUD-3), HP Red `#B3262E` fill
 - Right padding: 6dp
 
 **MemberStatus visual mapping:**
@@ -400,13 +400,13 @@ Anchor: bottom-center, 8dp above bottom safe area edge. Visible only when `IsSol
 
 **Decision: Muted Amber-Gold `#C4912A`**
 
-Rationale: Warm hue signals "earned reward" — consistent with the Art Bible rule (warm = reward/success, cool = controlled expenditure). Visually distinct from Vital Amber HP `#E8A020` (darker, more brown-orange) and Skill Blue MP `#2E6EBF` (separate hue family). Enhancement Gold `#D4AF37` is reserved for gear enhancement; XP uses a darker desaturated variant to avoid conflict.
+Rationale: Warm hue signals "earned reward" — consistent with the Art Bible rule (warm = reward/success, cool = controlled expenditure). Visually distinct from HP Red `#B3262E` (separate hue family) and Skill Blue MP `#2E6EBF` (separate hue family). Enhancement Gold `#D4AF37` is reserved for gear enhancement; XP uses a darker desaturated variant to avoid conflict.
 
-Colorblind safety: HP amber and XP muted-gold may appear similar under deutanopia/protanopia. Mitigation: XP bar is always the bottom-most and thinnest bar (4dp vs. 16dp HP bar) — spatial position and size differentiate it without color. No additional icon backup required.
+Colorblind safety: HP red and XP muted-gold may appear similar under deutanopia/protanopia. Mitigation: XP bar is always the bottom-most and thinnest bar (4dp vs. 16dp HP bar) — spatial position and size differentiate it without color. No additional icon backup required.
 
 | Bar | Color | Hex | Role |
 |-----|-------|-----|------|
-| HP | Vital Amber | `#E8A020` | Current life — immediate danger signal |
+| HP | HP Red | `#B3262E` | Current life — immediate danger signal |
 | MP | Skill Blue | `#2E6EBF` | Resource expenditure |
 | XP | Muted Amber-Gold | `#C4912A` | Earned progression toward next level |
 
@@ -555,8 +555,8 @@ Primary reference: Art Bible §4.5 (Colorblind Safety). WCAG 2.3.1 (flash rate �
 
 | Pair | Risk | Backup cue |
 |------|------|------------|
-| Vital Amber (HP) vs. Muted Amber-Gold (XP) | Similar under deutanopia | Spatial: XP always bottom-most, 4dp thin vs 16dp HP. Heart icon on HP endcap. |
-| Vital Amber (HP) vs. Skill Blue (MP) | Safe (different hue families) | Heart vs. gem endcap icons; HP always above MP |
+| HP Red (HP) vs. Muted Amber-Gold (XP) | Similar under deutanopia | Spatial: XP always bottom-most, 4dp thin vs 16dp HP. Heart icon on HP endcap. |
+| HP Red (HP) vs. Skill Blue (MP) | Safe (different hue families) | Heart vs. gem endcap icons; HP always above MP |
 | HP critical Danger Alert `#E84040` vs. normal fill | Risk under protanopia | Pulsing border (motion) + skull icon — both are non-color cues |
 | Target HP Danger Alert `#E84040` vs. normal context | Enemy HP is always this color | No confusion risk — target frame has dedicated zone and enemy name label |
 

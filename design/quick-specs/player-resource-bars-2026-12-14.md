@@ -12,8 +12,8 @@ Shows the player's own HP and MP, which the client already receives but does not
 
 ## New Rules
 
-1. A 178 × 46 dp panel at the top left, 8 dp from the safe area: an HP bar (160 × 16 dp, Vital Amber `#E8A020`) above an MP bar (160 × 12 dp, Skill Blue `#2E6EBF`).
-2. Both bars carry `current / max`, centered, like the target frame. The UX spec had the HP number to the right of the bar and none for MP; that leaves about 10 dp to the target frame on a small iPhone (user decision 2026-12-14). A dark outline keeps the text readable on the amber fill.
+1. A 178 × 46 dp panel at the top left, 8 dp from the safe area: an HP bar (160 × 16 dp, HP Red `#B3262E`; amber until the manual run, then changed by user decision 2026-12-14) above an MP bar (160 × 12 dp, Skill Blue `#2E6EBF`).
+2. Both bars carry `current / max`, centered, like the target frame. The UX spec had the HP number to the right of the bar and none for MP; that leaves about 10 dp to the target frame on a small iPhone (user decision 2026-12-14). A dark outline keeps the text readable on the fill.
 3. HP slides over 150 ms on damage and changes at once on healing. MP slides over 120 ms both ways. Numbers change at once. With Reduce Motion nothing slides.
 4. At 30% HP or less the fill turns Danger Alert `#E84040` and the border pulses in the same red at 2 Hz. With Reduce Motion the border stays lit.
 5. The MP bar flashes red for 500 ms when a skill fails for lack of mana.
@@ -34,9 +34,9 @@ Name, level, gold, XP bar and charge bar (open question OQ-UX-HUD-1), and the he
 - [x] AC-6: While dead, HP shows 0 without the alert.
 - [x] AC-7: No part of the panel takes a touch.
 - [x] AC-8: A frame without changes allocates nothing.
-- [ ] AC-9 (manual): in the ClientBootstrap scene the numbers are readable, the bars follow damage, healing and skill use, the low-health alert is noticeable, and nothing overlaps.
+- [ ] AC-9 (manual): in the ClientBootstrap scene the numbers are readable, the bars follow damage, healing and skill use, the low-health alert is noticeable, and nothing overlaps. **Partial** 2026-12-14: everything passed except the low-health alert and the death state, which the run never reached (lowest HP 35%); the red bar is also still to be seen. See `production/qa/evidence/player-resource-bars-evidence.md`.
 - [x] No regression: the EditMode suite passes (`!Database`): 10936 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?
 
-Yes, applied with this spec: `design/gdd/hud.md` CR-HUD-3 to CR-HUD-5 and CR-HUD-19; `design/ux/hud.md` Rows 2 and 3.
+Yes, applied with this spec: `design/gdd/hud.md` CR-HUD-3 to CR-HUD-5 and CR-HUD-19; `design/ux/hud.md` Rows 2 and 3. For the red bar: art bible 4.1, 4.2, 4.4 and 4.5, `design/gdd/class-system.md`, `design/ux/party-panel.md`.

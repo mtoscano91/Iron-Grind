@@ -690,7 +690,7 @@
     border-color: var(--color-danger-alert);
 }
 
-/* Dark outline: light text on the amber fill is not readable without it. */
+/* Dark outline: keeps the light text readable on every fill color. */
 .resource-bar__number {
     position: absolute;
     left: 0;
