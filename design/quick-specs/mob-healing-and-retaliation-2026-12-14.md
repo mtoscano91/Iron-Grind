@@ -76,7 +76,7 @@ The roster and loot tables keep their current test values (user decision 2026-12
 - [x] AC-7: A hit from a player beyond the leash causes no chase and starts the faster healing.
 - [x] AC-8: At full HP the damage record is gone: a second player who then kills the mob gets the loot. A partly healed mob keeps its record.
 - [x] AC-9: With every mob at full HP, the healing work allocates nothing.
-- [ ] AC-10 (manual): in the ClientBootstrap scene, a Bandicoot pulled past its leash walks home and its health visibly refills.
+- [x] AC-10 (manual): in the ClientBootstrap scene, a Bandicoot pulled past its leash walks home and its health visibly refills. PASS 2026-12-14, `production/qa/evidence/mob-healing-evidence.md`.
 - [x] No regression: the EditMode suite passes (`!Database`): 10860 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?

@@ -8828,3 +8828,5 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Button change committed 6cf06e7 (suite 10842/0). Mob healing and retaliation WRITTEN (not committed, suite NOT run: Editor open): `IMobHealer`, `MobRetaliationApplier`, `MobController` (GaveUp, NotifyHit, TakeHealDue), `EnemyAISystem` (NotifyMobHit, TickRegen), two config knobs, composition; tests `EnemyAI_HealingRetaliation_tests` + 1 wiring test. GDDs and registry updated (CR-AI-3, CR-AI-15, AC-AI-27..30, CR-LT-4).
 - Next: Editor closed → suite → commit (ask) → server rebuild → AC-10 manual run (also check the dimmed button).
 - Healing suite 10860 passed / 0 failed; committed; server rebuild running. Next: AC-10 manual run.
+- Server rebuilt with healing 3981f46, side effects reverted, services up (gateway, Caddy, PostgreSQL). Waiting for the user's AC-10 run.
+- AC-10 healing run PASS; spec complete; evidence mob-healing-evidence.md. Next (user): plan the target health bar (CR-HUD-11) + more space between the auto-run and auto-attack buttons.
