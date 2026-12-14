@@ -56,7 +56,7 @@ The player's own HP, MP and charge bars (still placeholders), the buff tray, tap
 - [x] AC-6: An unnamed mob type shows "Monster". Every mob in the shipped roster has a name.
 - [x] AC-7: The frame survives a rebuild of the HUD document.
 - [x] AC-8: The joystick does not start within 44 dp of the auto-run button, and still starts elsewhere on the left half.
-- [ ] AC-9 (manual): in the ClientBootstrap scene the frame follows a fight, tapping it deselects, and the auto-run button is at the bottom left, clear of the auto-attack button.
+- [x] AC-9 (manual): in the ClientBootstrap scene the frame follows a fight, tapping it deselects, and the auto-run button is at the bottom left, clear of the auto-attack button. PASS 2026-12-14, `production/qa/evidence/target-frame-evidence.md`.
 - [x] No regression: the EditMode suite passes (`!Database`): 10879 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?

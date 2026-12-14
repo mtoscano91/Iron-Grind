@@ -8832,3 +8832,4 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - AC-10 healing run PASS; spec complete; evidence mob-healing-evidence.md. Next (user): plan the target health bar (CR-HUD-11) + more space between the auto-run and auto-attack buttons.
 - Target frame + auto-run move WRITTEN (spec target-frame-2026-12-14.md; TargetFrameController/View, catalog names, joystick exclusion, harness); NOT tested in Unity, NOT committed.
 - Target frame suite 10879 passed / 0 failed; committed; services up. Next: AC-9 manual run (no server rebuild needed).
+- Target frame AC-9 PASS, evidence target-frame-evidence.md, spec complete. In progress: tap a mob to select it (tap-to-target-2026-12-14.md).
