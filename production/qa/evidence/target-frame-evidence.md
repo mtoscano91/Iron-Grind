@@ -15,7 +15,7 @@
 
 ## Limits
 
-- No screenshot was taken, so size and spacing rest on the user's report.
+- Screenshot added later the same day, from the tap-to-target run: `health-bar.png`.
 - Mouse input in the Editor; not tried on a device or with touch.
 
 ## Finding

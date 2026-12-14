@@ -38,7 +38,7 @@ Selecting players (needed for healing and the player card), a selection ring or 
 - [x] AC-6: Dead mobs, players and mobs behind the camera are never selected. Nothing is selected while the local player is dead.
 - [x] AC-7: A touch on a HUD element never selects a mob.
 - [x] AC-8: A second finger selects a mob while the first keeps the joystick.
-- [ ] AC-9 (manual): in the ClientBootstrap scene, mobs can be selected and switched by touch, and moving still works around them.
+- [x] AC-9 (manual): in the ClientBootstrap scene, mobs can be selected and switched by touch, and moving still works around them. PASS 2026-12-14, `production/qa/evidence/tap-to-target-evidence.md`.
 - [x] No regression: the EditMode suite passes (`!Database`): 10893 passed / 0 failed, 2026-12-14.
 
 ## GDD Update Required?

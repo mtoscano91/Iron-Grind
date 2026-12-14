@@ -8835,3 +8835,5 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Target frame AC-9 PASS, evidence target-frame-evidence.md, spec complete. In progress: tap a mob to select it (tap-to-target-2026-12-14.md).
 - Tap-to-target WRITTEN (MobTapSelector, EntityViewScreenBounds, router worldTap, harness), NOT tested, NOT committed. EntityEliteMob.mat modified by the Editor/user, not by me: leave out of commits until the user confirms.
 - Tap-to-target suite 10893 passed / 0 failed; committed. Next: AC-9 manual run (start zone 1 on 'ready'). EntityEliteMob.mat left uncommitted.
+- Tap-to-target AC-9 PASS; evidence tap-to-target-evidence.md + health-bar.png. User accepts that moving through a crowd is harder (auto-run is for that); re-check on a phone. Services stopped.
+- Next candidates: selection ring on the target mob (small), loot client job (visible drops, bag-full prompt, bidding), player HP/MP bars. EntityEliteMob.mat still modified, not committed.
