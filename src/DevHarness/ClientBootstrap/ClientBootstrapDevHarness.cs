@@ -9,6 +9,7 @@ using IronGrind.Client.Entities;
 using IronGrind.Client.Mirrors;
 using IronGrind.Client.Movement;
 using IronGrind.Client.Session;
+using IronGrind.Client.Targeting;
 using IronGrind.DevHarness.Movement;
 using IronGrind.DevHarness.Session;
 using IronGrind.ItemDatabase;
@@ -332,6 +333,10 @@ namespace IronGrind.DevHarness.ClientBootstrap
             _entityLifecycleLog = new EntityLifecycleLog(_composition.Entities, Milestone);
             _targetFrame = new TargetFrameController(targets, _composition.Entities, _composition.Death,
                 _entityCatalog.GetMobName, OnTargetFrameTapped);
+            var mobTap = new MobTapSelector(_composition.Entities,
+                new EntityViewScreenBounds(_pool, _cameraFollow.GetComponent<Camera>()), targets, _composition.Death,
+                PixelsPerDp, OnMobTapped);
+            _movement.SetWorldTap(mobTap.TryTap);
 
             // Null prohibited source = never prohibited (no client stun / root state yet; the server refuses movement anyway).
             _movement.Initialize(null, _composition.MovementSender);
@@ -406,6 +411,28 @@ namespace IronGrind.DevHarness.ClientBootstrap
             _targetFrame.Tick(reduceMotion: false);
         }
 
+        // Screen pixels per dp of the action bar panel (1 until it is laid out).
+        private float PixelsPerDp()
+        {
+            UIDocument document = _presenter != null ? _presenter.GetComponent<UIDocument>() : null;
+            IPanel panel = document != null ? document.rootVisualElement?.panel : null;
+            if (panel == null)
+            {
+                return 1f;
+            }
+
+            const float PROBE_PX = 100f;
+            float dp = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(PROBE_PX, 0f)).x
+                - RuntimePanelUtils.ScreenToPanel(panel, Vector2.zero).x;
+            return dp > 0f ? PROBE_PX / dp : 1f;
+        }
+
+        private void OnMobTapped(uint mobId)
+        {
+            _composition?.TargetSender.SendSetTarget(mobId);
+            Milestone("SetTarget sent id=" + mobId.ToString(CultureInfo.InvariantCulture) + " (tap)");
+        }
+
         private void OnTargetFrameTapped()
         {
             _composition?.TargetSender.SendSetTarget(0u);
@@ -429,6 +456,11 @@ namespace IronGrind.DevHarness.ClientBootstrap
 
         private void DisposeEntityDisplay()
         {
+            if (_movement != null)
+            {
+                _movement.SetWorldTap(null);
+            }
+
             _targetFrame?.Dispose();
             _targetFrame = null;
             _targetHealthLog?.Dispose();

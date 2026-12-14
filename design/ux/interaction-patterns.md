@@ -1376,7 +1376,7 @@ defined. Add them as new screens are designed.
 | Pattern Needed | Needed By | Notes |
 |---|---|---|
 | **Virtual Joystick** | Movement System, HUD GDD | Touch-based directional input for player movement; needs dead zone spec, visual appearance, and thumb-reach zone definition |
-| **Enemy Tap-to-Target** | Combat, Enemy AI | Tap on a world-space enemy entity to select it as the target; needs raycasting-to-UI event routing pattern. Decided 2026-12-10 (Entity Display story 008 readiness): a dead entity (`IClientEntityRegistry` `IsDead`) is not tappable; the tap selects nothing (death-and-respawn CR-DR-3) |
+| ~~**Enemy Tap-to-Target**~~ | Combat, Enemy AI | **Resolved 2026-12-14** — `design/quick-specs/tap-to-target-2026-12-14.md` (touch-down selects, 44 dp minimum area, empty ground keeps the target). Still open: the selection ring and selecting players. Earlier note: Tap on a world-space enemy entity to select it as the target; needs raycasting-to-UI event routing pattern. Decided 2026-12-10 (Entity Display story 008 readiness): a dead entity (`IClientEntityRegistry` `IsDead`) is not tappable; the tap selects nothing (death-and-respawn CR-DR-3) |
 | ~~**Inventory Grid**~~ | Inventory System | **Resolved 2026-11-27** — `design/ux/inventory-screen.md` (5 × 4 grid of Item Slot; Target-Pick Banner for moves) |
 | ~~**Equipment Slot Display**~~ | Equipment System | **Resolved 2026-11-27** — `design/ux/inventory-screen.md` (gear column of Item Slot; Stat Delta Row in the item card) |
 | **Loading Screen** | Zone Instancing | Transition between zones; progress indicator; Iron Grind visual branding |

@@ -22,6 +22,7 @@ namespace IronGrind.Client.Movement
         private readonly MovementTuningValues _tuning;
         private readonly IUiHitTest _hitTest;
         private readonly Func<Vector2, bool> _isJoystickExcluded;
+        private readonly Func<Vector2, bool> _worldTap;
 
         private bool _hasJoystickOwner;
         private int _joystickOwnerId;
@@ -37,8 +38,14 @@ namespace IronGrind.Client.Movement
         /// True for a screen position where the joystick must not start (hud.md CR-HUD-20: near the auto-run button); such a
         /// touch is ignored. Null for none.
         /// </param>
-        public TouchZoneRouter(MovementTuningValues tuning, IUiHitTest hitTest, Func<Vector2, bool> isJoystickExcluded = null)
+        /// <param name="worldTap">
+        /// Offered every new touch that is not on the HUD; true uses the touch up, so it starts neither the joystick nor the
+        /// camera drag (quick spec tap-to-target-2026-12-14). Null for none.
+        /// </param>
+        public TouchZoneRouter(MovementTuningValues tuning, IUiHitTest hitTest, Func<Vector2, bool> isJoystickExcluded = null,
+            Func<Vector2, bool> worldTap = null)
         {
+            _worldTap = worldTap;
             _isJoystickExcluded = isJoystickExcluded;
             _tuning = tuning;
             _hitTest = hitTest ?? throw new ArgumentNullException(nameof(hitTest));
@@ -79,6 +86,11 @@ namespace IronGrind.Client.Movement
             {
                 TouchInput e = events[i];
                 if (e.Phase != TouchInputPhase.Began || _hitTest.IsOnSkillButton(e.Position))
+                {
+                    continue;
+                }
+
+                if (_worldTap != null && _worldTap(e.Position))
                 {
                     continue;
                 }

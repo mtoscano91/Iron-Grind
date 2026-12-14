@@ -1,3 +1,4 @@
+using System;
 using IronGrind.MovementSystem;
 using IronGrind.UI;
 using UnityEngine;
@@ -50,6 +51,7 @@ namespace IronGrind.Client.Movement
         private MovementTuningValues _tuning;
         private ITouchFrameSource _source;
         private UiToolkitHitTest _hitTest;
+        private Func<Vector2, bool> _worldTap;
         private UIDocument _extraHitDocument;
         private TouchZoneRouter _router;
         private CameraYaw _cameraYaw;
@@ -149,6 +151,15 @@ namespace IronGrind.Client.Movement
             _hitTest?.SetExtraDocument(document);
         }
 
+        /// <summary>
+        /// Sets what a touch on the world can hit before it becomes a joystick or camera touch (tap to select a mob).
+        /// </summary>
+        /// <param name="worldTap">Gets the touch's screen position; true uses the touch up. Null for none.</param>
+        public void SetWorldTap(Func<Vector2, bool> worldTap)
+        {
+            _worldTap = worldTap;
+        }
+
         /// <summary>Zone entry / reconnect: drops touch owners and resets the producer and auto-run state.</summary>
         public void ResetMovement()
         {
@@ -210,7 +221,7 @@ namespace IronGrind.Client.Movement
 
             _hitTest = new UiToolkitHitTest(null);
             _hitTest.SetExtraDocument(_extraHitDocument);
-            _router = new TouchZoneRouter(_tuning, _hitTest, IsNearAutoRunButton);
+            _router = new TouchZoneRouter(_tuning, _hitTest, IsNearAutoRunButton, OnWorldTap);
             _cameraYaw = new CameraYaw(_tuning);
             _autoRun = new AutoRunState(_prohibited);
             _producer = new MovementIntentProducer(_autoRun, _sink);
@@ -331,6 +342,8 @@ namespace IronGrind.Client.Movement
             _stunOverlay.EnableInClassList(STUN_VISIBLE_CLASS, _shownProhibited);
             _viewsBound = true;
         }
+
+        private bool OnWorldTap(Vector2 screenPosition) => _worldTap != null && _worldTap(screenPosition);
 
         private bool IsNearAutoRunButton(Vector2 screenPosition)
         {

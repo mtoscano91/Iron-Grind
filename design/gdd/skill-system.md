@@ -654,7 +654,7 @@ Lowest row is most thumb-reachable; early-unlocked skills naturally populate it.
 
 **Target Selection:**
 
-- `SingleHostile` — tap an enemy in the world (touch-down). Sets hostile target, reveals Target Frame. Enemy world-space colliders must be minimum 44×44pt; inflate on small enemies. Tapping empty space clears hostile target.
+- `SingleHostile` — tap an enemy in the world (touch-down). Sets hostile target, reveals Target Frame. Enemy world-space colliders must be minimum 44×44pt; inflate on small enemies. Tapping empty space keeps the target; a tap on the Target Frame clears it *(changed 2026-12-14, user decision: every touch to move would otherwise drop the target; `design/quick-specs/tap-to-target-2026-12-14.md`)*.
 - `SingleFriendly` — tap a party portrait in the Party Frame (touch-down). Sets friendly target; portrait receives selection highlight. Tapping currently selected portrait de-selects.
 - `Self` — no target interaction required. Server auto-resolves to `casterEntityID`. Tapping a `Self` skill submits immediately.
 

@@ -8833,3 +8833,5 @@ Character Stats, Item Database, Currency System, Class System, Leveling System, 
 - Target frame + auto-run move WRITTEN (spec target-frame-2026-12-14.md; TargetFrameController/View, catalog names, joystick exclusion, harness); NOT tested in Unity, NOT committed.
 - Target frame suite 10879 passed / 0 failed; committed; services up. Next: AC-9 manual run (no server rebuild needed).
 - Target frame AC-9 PASS, evidence target-frame-evidence.md, spec complete. In progress: tap a mob to select it (tap-to-target-2026-12-14.md).
+- Tap-to-target WRITTEN (MobTapSelector, EntityViewScreenBounds, router worldTap, harness), NOT tested, NOT committed. EntityEliteMob.mat modified by the Editor/user, not by me: leave out of commits until the user confirms.
+- Tap-to-target suite 10893 passed / 0 failed; committed. Next: AC-9 manual run (start zone 1 on 'ready'). EntityEliteMob.mat left uncommitted.
